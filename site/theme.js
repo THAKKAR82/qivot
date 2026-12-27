@@ -21,9 +21,9 @@ function apply(theme) {
   root.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0e1013" : "#f5f5f2");
   for (const button of document.querySelectorAll("[data-theme-toggle]")) {
-    const next = theme === "dark" ? "light" : "dark";
-    button.setAttribute("aria-label", `Switch to ${next} theme`);
-    button.title = `Switch to ${next} theme`;
+    // A switch: "Dark mode", on or off.
+    button.setAttribute("aria-checked", String(theme === "dark"));
+    button.title = theme === "dark" ? "Switch to light mode" : "Switch to dark mode";
   }
   window.dispatchEvent(new CustomEvent("qivot:themechange", { detail: { theme } }));
 }

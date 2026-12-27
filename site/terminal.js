@@ -1,8 +1,7 @@
 // "Try it." terminal demo: click a qivot command, watch it type, then step through notes that
 // fade in under the line they explain, one at a time, before a one-line summary.
-// Every screen follows the plain-text output of Qivot 0.2.0 line for line: `qivot run` and
-// `qivot runs` (src/qivot/cli/app.py), `qivot show` (render_run), the `qivot compare` summary
-// (render_summary.py, as in tests/golden/cli/compare/*.summary.txt) and the pre-flight
+// Every screen follows the plain-text output of Qivot 0.2.0 line for line: the `qivot compare`
+// summary (render_summary.py, as in tests/golden/cli/compare/*.summary.txt) and the pre-flight
 // `qivot snapshot ages --workload` report (render_ages.py, tests/golden/ages/*.summary.txt).
 // Long outputs are shortened where a `⋮` line appears. The IDs, hashes and values are made up.
 
@@ -31,67 +30,6 @@ if (section) {
   const more = muted("  ⋮");
 
   const COMMANDS = {
-    run: {
-      typed: `qivot run bell.py --backend ${BACKEND} --seed 7 --seed-simulator 8`,
-      lines: [
-        plain(RUN_B, "", true),
-        { parts: [t("Run succeeded. Inspect it with: ", "muted"), t(`qivot show ${RUN_B}`)], hi: true },
-      ],
-      notes: [
-        { at: RUN_B, text: "Every run gets a permanent ID. Qivot never edits or deletes a record." },
-        { at: "Run succeeded", text: "Stored: the code, settings, circuits, calibration and counts." },
-      ],
-      callout: "Saved for good: code, settings, circuits, calibration and results.",
-    },
-    runs: {
-      typed: "qivot runs",
-      lines: [
-        muted("RUN ID                      CREATED (UTC)        STATUS     WORKLOAD          BACKEND             COMMIT"),
-        plain(`${RUN_B}  2026-12-26 14:07:35  succeeded  bell              ${BACKEND}            26b57305c3`, "", true),
-        plain(`${RUN_A}  2026-12-26 13:52:10  succeeded  bell              ${BACKEND}            26b57305c3`, "", true),
-        plain(`01M53RG3Q6KGR4B9YWPE1MGERZ  2026-12-26 13:44:21  failed     ghz_star_5        ${BACKEND}            c507fae415`),
-      ],
-      notes: [
-        { at: "RUN ID", text: "One row per run, newest first." },
-        { at: RUN_B, text: "The same workload, bell, run twice on the same simulator." },
-        { at: "failed", text: "Failed runs are kept too, with the stage where they stopped." },
-      ],
-      callout: "The same program, run twice. Newest first, and failed runs are kept too.",
-    },
-    show: {
-      typed: "qivot show latest",
-      lines: [
-        muted(`run: latest -> ${RUN_B}`),
-        plain(`Run ${RUN_B}`),
-        plain("  status:     succeeded"),
-        plain("  schema:     v1 (version 0.2.0)"),
-        plain("Workload:"),
-        plain("  name: bell  entrypoint: build"),
-        plain("  source sha256: 9a3e07d14b2c58f1e6a0c77d2b95e4f03c81a6d9e2f74b0c5a18d3e6f9b27c41", "", true),
-        plain("Provenance:"),
-        plain("  git: commit=26b57305c3e18d0a4f92b6c1d7e3a5f08b4c2e91 branch=main dirty=False remote=-", "", true),
-        plain("  python: CPython 3.13.9 on macOS-15.2-arm64-arm-64bit"),
-        more,
-        plain("Backend snapshot:"),
-        plain("  source: static_fake  (frozen fake calibration data, NOT live hardware)", "", true),
-        plain("Compilation:"),
-        plain("  config: optimization_level=2 seed_transpiler=7"),
-        plain("  layout: initial=[3, 2] final=[3, 2]", "", true),
-        plain("Execution:"),
-        plain("  config: shots=1000 seed_simulator=8"),
-        plain("Result (measured, total_shots=1000):"),
-        plain("  c: 00=488, 11=471, 01=22, 10=19", "", true),
-        more,
-      ],
-      notes: [
-        { at: "source sha256", text: "A hash of the workload file, so any edit to the code shows up." },
-        { at: "git: commit", text: "The commit it came from, and whether the tree was clean." },
-        { at: "static_fake", text: "The calibration it ran against: here, a simulator's frozen copy." },
-        { at: "layout: initial", text: "The physical qubits the compiler chose." },
-        { at: "c: 00=", text: "What was measured." },
-      ],
-      callout: "One record per run: which code, which qubits, which calibration, which answer.",
-    },
     // Pre-flight: compile a workload offline against a stored calibration snapshot of ibm_fez.
     ages: {
       typed: "qivot snapshot ages ibm_fez:latest --workload bell.py --seed 7 --as-of 2026-12-26T15:00:00Z",
@@ -365,8 +303,8 @@ if (section) {
   }
 
   // Guide people through the tour: once a command finishes, highlight the next one they haven't run
-  // (run → runs → show → compare → ages), then the compare scenarios they haven't tried.
-  const ORDER = ["run", "runs", "show", "compare", "ages"];
+  // (compare → ages), then the compare scenarios they haven't tried.
+  const ORDER = ["compare", "ages"];
   const playedCommands = new Set();
   const playedScenarios = new Set();
 

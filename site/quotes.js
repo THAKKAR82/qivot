@@ -1,5 +1,6 @@
 // Quotes section: rotating quotes with a pixel portrait drawn as particles.
 // Portraits come only from the pre-made bit maps in ./portraits (no photos are loaded or processed).
+import { currentTheme } from "./theme.js";
 
 const section = document.querySelector(".quotes");
 
@@ -41,9 +42,13 @@ if (section) {
     },
   };
 
-  const INK = [15, 17, 21];
-  const Q = [39, 76, 159]; // --q, the Bloch sphere's blue
-  const PAPER = [245, 245, 242];
+  // The pixels mark the dark parts of a face, so they stay dark in both themes (light pixels would
+  // make a photo negative). In the dark theme the paper is dimmed, and CSS gives it rounded corners.
+  const COLOURS = {
+    light: { ink: [15, 17, 21], q: [39, 76, 159], paper: [245, 245, 242] },
+    dark: { ink: [15, 17, 21], q: [39, 76, 159], paper: [214, 214, 208] },
+  };
+  let { ink: INK, q: Q, paper: PAPER } = COLOURS[currentTheme()];
   const MORPH_MS = 900;
   const RIPPLE_MS = 300;
   const ROTATE_MS = 8000;
@@ -459,4 +464,11 @@ if (section) {
   dots.forEach((dot, i) => dot.setAttribute("aria-current", String(i === current)));
   setPaused(userPaused);
   load().catch(() => {});
+
+  window.addEventListener("qivot:themechange", () => {
+    ({ ink: INK, q: Q, paper: PAPER } = COLOURS[currentTheme()]);
+    if (!ready) return;
+    if (revealed && !reducedMotion.matches) draw();
+    else drawBits(slides[current].dataset.portrait, 96);
+  });
 }

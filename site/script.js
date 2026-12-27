@@ -1,4 +1,5 @@
 import { githubStars, siteLinks } from "./site-config.js";
+import "./theme.js";
 import "./bloch-sphere.js";
 import "./quotes.js";
 import "./story.js";

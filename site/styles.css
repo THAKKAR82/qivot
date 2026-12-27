@@ -391,6 +391,11 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 .proof-item a { color: var(--ink); text-underline-offset: 3px; white-space: nowrap; }
 @media (min-width: 640px) { .proof-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 32px; } }
 @media (min-width: 1024px) { .proof-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* Why now: three sourced figures under the quotes, in the evidence strip's style. */
+.why-figures { margin-top: clamp(56px, 8vw, 88px); }
+@media (min-width: 1024px) { .why-figures { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.why-source { margin: 20px 0 0; color: var(--ink-2); font-size: 13px; }
+.why-source a { color: var(--ink); text-underline-offset: 3px; }
 
 /* Quotes, mobile first: portrait, button, credit, then quotes. */
 .quotes-inner > .section-label { margin-bottom: clamp(32px, 5vw, 56px); }

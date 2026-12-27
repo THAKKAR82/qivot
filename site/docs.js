@@ -2,6 +2,7 @@
 // "On this page" list for the current group, and the sidebar drawer on narrow screens.
 import { siteLinks } from "./site-config.js";
 import "./theme.js";
+import "./clocks.js";
 
 for (const link of document.querySelectorAll("[data-link]")) {
   const href = siteLinks[link.dataset.link];

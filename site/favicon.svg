@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="32" height="32">
+  <style>
+    g { fill: none; stroke: #0f1115; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    @media (prefers-color-scheme: dark) { g { stroke: #ecece6; } }
+  </style>
+  <g>
+    <circle cx="10" cy="10" r="8.5" />
+    <ellipse cx="10" cy="10" rx="8.5" ry="3" />
+    <path d="M10 10 14.6 4.2" />
+    <path d="M11.9 4.3 14.6 4.2 14.3 6.9" />
+  </g>
+</svg>

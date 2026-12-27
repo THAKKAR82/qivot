@@ -6,6 +6,11 @@
     <meta name="theme-color" content="#f5f5f2" />
     <meta name="description" content="Qivot documentation: install Qivot, record quantum runs, compare them, check calibration ages and drive Qivot from Python." />
     <title>Docs | Qivot</title>
+    <script>
+      // Set the theme before first paint (saved choice, else the system setting), so there is no flash.
+      try { var saved = localStorage.getItem("qivot-theme"); } catch (e) {}
+      document.documentElement.dataset.theme = saved === "dark" || saved === "light" ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=Geist+Mono:wght@400..600&display=swap" />
@@ -16,6 +21,13 @@
   <body class="docs-page">
     <a class="skip-link" href="#main">Skip to content</a>
 
+    <div class="topbar">
+      <div class="shell topbar-inner">
+        <a class="topbar-note" href="./docs.html#install">v0.2.0 · test release</a>
+        <ul class="clocks" aria-label="Local time in our cities"><li class="clock" data-clock="America/Toronto"><span class="clock-city">Toronto</span><time>--:--</time></li><li class="clock" data-clock="America/Los_Angeles"><span class="clock-city"><span class="city-long">San Francisco</span><abbr class="city-short" title="San Francisco">SF</abbr></span><time>--:--</time></li><li class="clock" data-clock="Asia/Shanghai"><span class="clock-city">Shanghai</span><time>--:--</time></li></ul>
+      </div>
+    </div>
+
     <header class="site-header">
       <div class="shell header-inner docs-header-inner">
         <a class="brand" href="./" aria-label="Qivot home">
@@ -23,20 +35,36 @@
           <span>qivot</span><span class="docs-badge">docs</span>
         </a>
         <nav class="primary-nav" aria-label="Main navigation">
+          <a href="./#problem">Problem</a>
           <a href="./#features">Features</a>
           <a href="./#example">Demo</a>
           <a href="./#direction">Roadmap</a>
           <a href="./docs.html" aria-current="page">Docs</a>
         </nav>
         <div class="header-actions">
+          <button class="docs-search-trigger" type="button" data-search-open aria-haspopup="dialog"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.6" /><path d="M10.4 10.4 14 14" /></svg><span>Search docs</span><kbd data-search-key>Ctrl K</kbd></button>
           <a class="nav-github" href="#" data-link="github">GitHub</a>
-          <button class="docs-menu-toggle" type="button" aria-expanded="false" aria-controls="docs-sidebar">
+          <button class="theme-switch" type="button" role="switch" aria-checked="false" aria-label="Dark mode" data-theme-toggle><span class="theme-switch-knob"><svg class="icon-sun" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="8" r="2.9" /><path d="M8 1.6v1.5M8 12.9v1.5M1.6 8h1.5M12.9 8h1.5M3.5 3.5l1 1M11.5 11.5l1 1M3.5 12.5l1-1M11.5 4.5l1-1" /></svg><svg class="icon-moon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M13.4 10.2A5.6 5.6 0 0 1 5.8 2.6a5.6 5.6 0 1 0 7.6 7.6Z" /></svg></span><span class="theme-switch-stars" aria-hidden="true"><i></i><i></i><i></i></span></button>
+          <button class="docs-menu-toggle" type="button" aria-expanded="false" aria-controls="docs-sidebar" aria-label="Contents">
             <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M2.5 4h11M2.5 8h11M2.5 12h11" /></svg>
             <span>Contents</span>
           </button>
         </div>
       </div>
     </header>
+
+    <div class="search" data-search hidden>
+      <div class="search-scrim" data-search-close></div>
+      <div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs">
+        <div class="search-field">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="7" cy="7" r="4.6" /><path d="M10.4 10.4 14 14" /></svg>
+          <input type="search" placeholder="Search the docs" autocomplete="off" spellcheck="false" aria-label="Search the docs" aria-controls="search-results" data-search-input />
+          <kbd>Esc</kbd>
+        </div>
+        <ul class="search-results" id="search-results" role="listbox" aria-label="Results" data-search-results></ul>
+        <p class="search-foot"><kbd>↑</kbd><kbd>↓</kbd> to move <kbd>Enter</kbd> to open</p>
+      </div>
+    </div>
 
     <div class="docs-layout">
       <nav class="docs-sidebar" id="docs-sidebar" aria-label="Documentation">
@@ -78,7 +106,7 @@
         <article class="docs-article">
 
           <section id="overview">
-            <p class="docs-eyebrow">Get started</p>
+            <p class="section-label"><span class="label-num">01</span>Get started</p>
             <h1>Qivot documentation</h1>
             <p class="docs-lede">Qivot records exactly what happened when a quantum workload ran, and reports precisely what differs between two runs.</p>
             <p>A quantum result can shift for several reasons at once: the code, the compiler's choices, the physical qubits, the device's calibration or plain sampling noise. Qivot keeps an immutable record of every run and compares two records section by section, so you see what changed, and by how much, before you decide what it means.</p>
@@ -138,7 +166,7 @@ qivot compare 'latest~1' latest --verbose</code></pre></div>
           </section>
 
           <section id="workloads">
-            <p class="docs-eyebrow">Guides</p>
+            <p class="section-label"><span class="label-num">02</span>Guides</p>
             <h2>Write a workload</h2>
             <p>Qivot imports the workload file as ordinary Python and calls its entrypoint with no arguments. The entrypoint must return a <code>QuantumCircuit</code>. It is <code>build</code> by default. Use <code>--entrypoint NAME</code> to call another function, so one file can hold several variants:</p>
             <div class="code" data-lang="python" data-file="ghz.py"><pre><code><span class="s">"""GHZ states of two sizes, in one workload file."""</span>
@@ -367,7 +395,7 @@ baseline = qivot(<span class="s">"run"</span>, <span class="s">"ghz.py"</span>, 
           </section>
 
           <section id="commands">
-            <p class="docs-eyebrow">Reference</p>
+            <p class="section-label"><span class="label-num">03</span>Reference</p>
             <h2>Commands</h2>
             <div class="table-wrap">
               <table>

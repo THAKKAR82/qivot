@@ -1,4 +1,13 @@
 // Illustrative Bloch sphere. Character changes are visual, not measured probabilities.
+import { currentTheme } from "./theme.js";
+
+// Colours for each theme: the dark one lifts the blues and turns the axes near-white.
+const PALETTES = {
+  light: { guide: [48, 89, 176], guideFront: 0.42, guideBack: 0.16, glyph: [35, 80, 190], ripple: [15, -8, 24], axis: [31, 42, 60], label: "#1f2a3c", vector: "#882644", ring: "rgba(39, 76, 159, 0.68)" },
+  dark: { guide: [139, 169, 240], guideFront: 0.38, guideBack: 0.14, glyph: [112, 146, 236], ripple: [40, 30, 19], axis: [226, 229, 236], label: "#e4e6ea", vector: "#f07a9a", ring: "rgba(139, 169, 240, 0.7)" },
+};
+let palette = PALETTES[currentTheme()];
+
 const canvas = document.querySelector("#bloch-sphere");
 
 if (canvas) {
@@ -80,7 +89,7 @@ if (canvas) {
         }
       }
       context.setLineDash(front ? [] : [4, 6]);
-      context.strokeStyle = front ? "rgba(48, 89, 176, 0.42)" : "rgba(48, 89, 176, 0.16)";
+      context.strokeStyle = `rgba(${palette.guide}, ${front ? palette.guideFront : palette.guideBack})`;
       context.stroke();
     }
     context.setLineDash([]);
@@ -121,9 +130,7 @@ if (canvas) {
         const rippleGlyph = ripple > 0.46 && seed % 2 === 0;
         const visibleGlyph = rippleGlyph ? activeGlyphs[seed % activeGlyphs.length] : glyph;
         const alpha = Math.min(0.94, 0.19 + depth * 0.42 + contour * 0.17 + ripple * 0.3);
-        const red = Math.round(35 + ripple * 15);
-        const green = Math.round(80 - ripple * 8);
-        const blue = Math.round(190 + ripple * 24);
+        const [red, green, blue] = palette.glyph.map((base, i) => Math.round(base + ripple * palette.ripple[i]));
         context.fillStyle = `rgba(${red}, ${green}, ${blue}, ${alpha})`;
         context.fillText(visibleGlyph, x, y);
         column += 1;
@@ -145,7 +152,7 @@ if (canvas) {
         const end = project({ x: axis.x * sign * 1.17, y: axis.y * sign * 1.17, z: axis.z * sign * 1.17 }, size, cx, cy);
         const front = end.depth > 0;
         context.setLineDash(front ? [] : [5, 6]);
-        context.strokeStyle = front ? "rgba(31, 42, 60, 0.82)" : "rgba(31, 42, 60, 0.42)";
+        context.strokeStyle = `rgba(${palette.axis}, ${front ? 0.82 : 0.42})`;
         context.beginPath();
         context.moveTo(cx, cy);
         context.lineTo(end.x, end.y);
@@ -156,7 +163,7 @@ if (canvas) {
   }
 
   function drawAxisLabels(size, cx, cy) {
-    context.fillStyle = "#1f2a3c";
+    context.fillStyle = palette.label;
     context.font = `600 ${Math.max(13, size * 0.07)}px Cambria Math, Segoe UI Symbol, serif`;
     context.textBaseline = "middle";
     for (const { text, point } of [
@@ -195,14 +202,14 @@ if (canvas) {
     const endX = cx + mouseVector.x;
     const endY = cy + mouseVector.y;
     context.globalAlpha = mouseVector.opacity;
-    context.strokeStyle = "#882644";
+    context.strokeStyle = palette.vector;
     context.lineWidth = Math.max(1.4, size * 0.005);
     context.lineCap = "round";
     context.beginPath();
     context.moveTo(cx, cy);
     context.lineTo(endX, endY);
     context.stroke();
-    context.fillStyle = "#882644";
+    context.fillStyle = palette.vector;
     context.beginPath();
     context.arc(endX, endY, Math.max(2.6, size * 0.011), 0, Math.PI * 2);
     context.fill();
@@ -220,7 +227,7 @@ if (canvas) {
     context.beginPath();
     context.arc(cx, cy, size, 0, Math.PI * 2);
     context.lineWidth = Math.max(1.8, size * 0.009);
-    context.strokeStyle = "rgba(39, 76, 159, 0.68)";
+    context.strokeStyle = palette.ring;
     context.stroke();
     drawAxes(size, cx, cy);
     drawMouseVector(size, cx, cy);
@@ -301,5 +308,10 @@ if (canvas) {
       lastFrame = 0;
       frame = requestAnimationFrame(animate);
     }
+  });
+
+  window.addEventListener("qivot:themechange", () => {
+    palette = PALETTES[currentTheme()];
+    render();
   });
 }

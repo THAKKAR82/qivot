@@ -7,7 +7,7 @@ if (clocks.length) {
   const formatFor = (timeZone) => {
     if (!formats.has(timeZone)) {
       formats.set(timeZone, {
-        time: new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "2-digit" }),
+        time: new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
         hour: new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }),
       });
     }

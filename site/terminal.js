@@ -236,7 +236,7 @@ if (section) {
     el.classList.add("is-visible");
     note = el;
     // Keep the note in view when the output is taller than the window.
-    const overflow = line.offsetTop + line.offsetHeight + 72 - body.clientHeight;
+    const overflow = line.offsetTop + line.offsetHeight + 48 - body.clientHeight;
     if (overflow > body.scrollTop) body.scrollTop = overflow;
   }
 

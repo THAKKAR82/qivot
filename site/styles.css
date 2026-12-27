@@ -527,8 +527,8 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 /* Fixed height so the page never jumps; the body scrolls sideways on narrow screens. */
 .term-viewport { position: relative; height: 380px; overflow: hidden; }
 /* Step notes: a light card that fades in under the line it explains, with a notch pointing at it. */
-.term-note { position: relative; width: fit-content; max-width: min(420px, 100%); max-height: 0; margin: 0 0 0 4px; padding: 0 14px; overflow: hidden; border-radius: 8px; background: var(--paper); color: var(--ink); font: 500 13.5px/1.4 var(--sans); white-space: normal; opacity: 0; transition: max-height .22s ease, margin .22s ease, padding .22s ease, opacity .22s ease; }
-.term-note.is-visible { max-height: 72px; margin: 8px 0 10px 4px; padding: 9px 14px; opacity: 1; }
+.term-note { position: relative; width: fit-content; max-width: min(360px, 100%); max-height: 0; margin: 0 0 0 4px; padding: 0 9px; overflow: hidden; border-radius: 6px; background: #f5f5f2; color: #0f1115; font: 500 12px/1.35 var(--sans); white-space: normal; opacity: 0; transition: max-height .22s ease, margin .22s ease, padding .22s ease, opacity .22s ease; }
+.term-note.is-visible { max-height: 56px; margin: 4px 0 6px 4px; padding: 5px 9px; opacity: 1; }
 .term-body { height: 100%; padding: 16px; overflow: auto; scrollbar-width: none; color: var(--term-text); font: 400 12px/1.6 var(--mono); white-space: pre; transition: opacity .15s ease, transform .4s ease; }
 .term-body.is-clearing { opacity: 0; }
 .term-line { width: max-content; min-width: 100%; padding-inline: 4px; border-radius: 4px; transition: opacity .3s ease, background-color .3s ease; }
@@ -545,9 +545,9 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 
 /* The callout sits directly under the terminal, so it reads as the answer to what is highlighted. */
 /* The summary is the terminal's own bottom strip, so everything stays inside the window. */
-.term-callout { display: flex; align-items: baseline; gap: 10px; padding: 14px 16px; border-top: 1px solid rgba(255, 255, 255, .08); background: #16191f; transition: opacity .2s ease; }
-.term-callout-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--term-accent); transform: translateY(-1px); }
-.term-callout p { margin: 0; color: var(--term-text); font-size: 15px; font-weight: 500; line-height: 1.4; }
+.term-callout { display: flex; align-items: baseline; gap: 8px; padding: 9px 16px; border-top: 1px solid rgba(255, 255, 255, .08); background: #16191f; transition: opacity .2s ease; }
+.term-callout-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--term-accent); transform: translateY(-1px); }
+.term-callout p { margin: 0; color: var(--term-text); font-size: 13px; font-weight: 500; line-height: 1.4; }
 .term-callout.is-muted p { color: var(--term-muted); font-weight: 400; }
 .term-callout.is-muted .term-callout-dot { background: var(--term-muted); }
 .demo-caption { margin: 12px 0 0; color: var(--ink-2); font-size: 13px; }

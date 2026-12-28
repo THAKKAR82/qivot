@@ -1,8 +1,9 @@
 """Pre-flight: ``qivot snapshot ages --workload`` (M1.6d, ADR 0011 section 7 and amendment f).
 
-The workload is compiled offline against a target built from the committed ``ibm_fez`` capture,
-or from a modified copy of it built here; the fixture itself is never changed. No live client
-is constructed and no network is used (session guard in ``conftest.py``).
+The workload is compiled offline against a target built from the committed synthetic
+``ibm_fez`` fixture, or from a modified copy of it built here; the fixture itself is never
+changed. No live client is constructed and no network is used (session guard in
+``conftest.py``).
 """
 
 import json
@@ -52,7 +53,7 @@ from test_footprint_ages import WORDS
 ROOT = Path(__file__).resolve().parents[1]
 GHZ_STAR = ROOT / "examples" / "ghz_star.py"
 BELL = ROOT / "examples" / "bell.py"
-GHZ_QUBITS = [136, 141, 142, 143, 144]
+GHZ_QUBITS = [56, 61, 62, 63, 64]
 """Chosen for the GHZ-star workload with seed 7 at optimization level 2 against the fixture's
 target (installed qiskit 2.6.3)."""
 
@@ -419,10 +420,9 @@ def test_default_text_puts_the_compilation_after_the_oldest_line(home: Path) -> 
     )
     assert lines[1].startswith("Oldest: qubit T1, 2.0 days old as of 2026-10-11 01:12:12Z")
     assert lines[2:4] == [
-        "Pre-flight, compiled offline and not executed: 5 qubits (136, 141, 142, 143, 144); 7 "
-        "two-qubit",
-        "  gates; transpiler seed 7 (given); optimization level 2. Another seed can choose other "
-        "qubits.",
+        "Pre-flight, compiled offline and not executed: 5 qubits (56, 61, 62, 63, 64); 7 "
+        "two-qubit gates;",
+        "  transpiler seed 7 (given); optimization level 2. Another seed can choose other qubits.",
     ]
     assert all(len(line) <= 100 for line in lines if not line.startswith("  qubit"))
     assert "Not applied: the" in result.stdout

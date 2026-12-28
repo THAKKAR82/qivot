@@ -3,8 +3,8 @@ amendments a and e), fully offline.
 
 History snapshots are synthetic: a small marker payload, a synthetic stamp and content hash,
 and measurement rows only for the footprint's resources, with chosen dates. The history read
-uses rows only, never payloads. The report's own snapshot is the committed capture, stored as
-``qivot snapshot capture`` stores it.
+uses rows only, never payloads. The report's own snapshot is the committed synthetic fixture
+(made-up values standing in for a live capture), stored as ``qivot snapshot capture`` stores it.
 """
 
 import hashlib
@@ -41,9 +41,9 @@ from test_footprint_ages import CZ, QUBITS, WORDS
 HOUR = timedelta(hours=1)
 DAY = timedelta(days=1)
 LIVE_STAMP = datetime(2026, 10, 10, 0, 19, 17, tzinfo=UTC)
-"""The committed capture's ``calibrated_at``."""
+"""The committed fixture's ``calibrated_at``."""
 START = datetime(2026, 10, 20, tzinfo=UTC)
-"""Synthetic history starts here, after every date of the committed capture."""
+"""Synthetic history starts here, after every date of the committed fixture."""
 QUBIT_PARAMETERS = (
     "T1",
     "T2",
@@ -125,7 +125,7 @@ def same_as_stamp(calibrated: datetime) -> datetime:
 
 @pytest.fixture
 def home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    """A store with the committed capture and the pinned seeded fake_fez run."""
+    """A store with the committed fixture and the pinned seeded fake_fez run."""
     path = tmp_path / "store"
     path.mkdir()
     monkeypatch.setenv("QIVOT_HOME", str(path))
@@ -183,11 +183,11 @@ def test_the_read_returns_only_the_requested_pairs_of_one_device(home: Path) -> 
         history = repository.measurement_history("qiskit_ibm", "ibm_fez", wanted)
     finally:
         repository.close()
-    assert len(history.snapshots) == 3  # the committed capture and two synthetic documents
+    assert len(history.snapshots) == 3  # the committed fixture and two synthetic documents
     assert {s.calibrated_at for s in history.snapshots} == {LIVE_STAMP, START, START + DAY}
     assert {(r.resource, r.parameter) for r in history.rows} == set(wanted)
     assert len(history.rows) == 6
-    # The committed capture keeps the date its payload gives.
+    # The committed fixture keeps the date its payload gives.
     live_rows = [r for r in history.rows if r.snapshot_id == LIVE_ID]
     assert all(r.measured_at is not None and r.measured_at < LIVE_STAMP for r in live_rows)
 
@@ -273,7 +273,7 @@ def test_the_read_adds_no_table_column_or_index(home: Path) -> None:
 
 def test_four_dates_give_interval_metrics_and_three_do_not(home: Path) -> None:
     add_history(home, [START + i * DAY for i in range(3)], same_as_stamp)
-    # Three synthetic dates; the committed capture adds a fourth, earlier one, so look at
+    # Three synthetic dates; the committed fixture adds a fourth, earlier one, so look at
     # history that starts after it.
     three = report_of("--as-of", iso(START + 3 * DAY), "--history-days", "5")
     s = series(three, None, "T1")
@@ -366,7 +366,7 @@ def test_a_mixed_store_with_and_without_a_window(home: Path) -> None:
     assert everything.history_coverage is not None
     assert everything.history_coverage.snapshots_read == 1 + 8 + 84
     s = series(everything, "sx", "gate_error")
-    # The committed capture's date, eight sparse dates and four daily ones: most intervals
+    # The committed fixture's date, eight sparse dates and four daily ones: most intervals
     # are the five days between sparse documents.
     assert s.interval_median is not None and s.interval_median.value == 5 * 86400.0
     g = group(everything, None, "readout_error")

@@ -180,6 +180,12 @@ used for P4 only. `gate_length`, `readout_length` and `threshold` are configured
 not estimates, and are out of scope (D24). The parameter names are those of the committed
 `ibm_fez` fixture (`tests/fixtures/snapshots/ibm_fez.json`).
 
+*Dated note (2026-12-28):* that fixture was removed from the current files by user decision
+(D29(c) in `PLAN.md`) and replaced by a synthetic fixture with the same parameter names and
+made-up values (ADR 0005, section 5). It remains in older commits. This record, including
+the coincidence scan below, describes the capture as it was. The analysis code in
+`experiments/calibration_history/` does not read the fixture.
+
 ### Exact statistics
 
 For a series with `n` measurement values `x_1, ..., x_n`, in date order:

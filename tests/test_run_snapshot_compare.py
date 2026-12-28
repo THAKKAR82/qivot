@@ -1,8 +1,9 @@
 """Fake-backend run calibration against a live snapshot (M1.4b, ADR 0007), fully offline.
 
 The baseline is a seeded GHZ-star run on ``fake_fez``, executed once per test session into a
-temporary store. The candidate is the committed ``ibm_fez`` capture, or a deterministic edit
-of it with its content hash recomputed. No live client is constructed and no network is used.
+temporary store. The candidate is the committed synthetic ``ibm_fez`` fixture, or a
+deterministic edit of it with its content hash recomputed. No live client is constructed and no
+network is used.
 """
 
 import json
@@ -46,7 +47,7 @@ from qivot.storage.snapshots import SqliteSnapshotRepository
 from qivot.storage.sqlite import SqliteRunRepository
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = ROOT / "tests" / "fixtures" / "snapshots" / "ibm_fez.json"
+FIXTURE = ROOT / "tests" / "fixtures" / "snapshots" / "synthetic_ibm_fez.json"
 GHZ_STAR = ROOT / "examples" / "ghz_star.py"
 SUPPORT = {"qiskit_ibm": run_snapshot_comparison_support()}
 MAPPING_NOTE = (
@@ -114,7 +115,8 @@ def _fixture() -> SnapshotFixture:
 
 
 def live(*edits: Edit, config: Edit | None = None, **fields: Any) -> CalibrationSnapshot:
-    """The committed ibm_fez capture, optionally edited, with its content hash recomputed."""
+    """The committed synthetic ibm_fez fixture, optionally edited, with its content hash
+    recomputed."""
     base = _fixture().snapshot
     raw: dict[str, Any] = json.loads(json.dumps(base.provider_raw))
     for edit in edits:
@@ -644,7 +646,7 @@ def test_output_carries_versions_and_provenance() -> None:
     assert b.qiskit_ibm_runtime_version == run.provenance.environment.packages["qiskit-ibm-runtime"]
     snapshot = live()
     assert (k.snapshot_id, k.provider, k.backend_name) == ("LIVE", "qiskit_ibm", "ibm_fez")
-    assert k.backend_version == "1.3.37" and k.source is SnapshotSource.LIVE_CALIBRATION
+    assert k.backend_version == "0.0.0-synthetic" and k.source is SnapshotSource.LIVE_CALIBRATION
     assert (k.content_hash, k.captured_at, k.calibrated_at) == (
         snapshot.content_hash,
         snapshot.captured_at,

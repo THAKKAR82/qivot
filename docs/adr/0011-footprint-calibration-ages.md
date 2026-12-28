@@ -36,6 +36,11 @@ Checked on 2026-12-25 against `main` at `0cb0467`, the installed `qiskit` 2.5.2 
 `qiskit-ibm-runtime` 0.50.0, and the committed fixture `tests/fixtures/snapshots/ibm_fez.json`.
 No store was opened and no network call was made.
 
+*Dated note (2026-12-28):* the `ibm_fez` fixture named here was removed from the current
+files by user decision (D29(c) in `PLAN.md`) and replaced by the synthetic
+`tests/fixtures/snapshots/synthetic_ibm_fez.json` (made-up values; ADR 0005, section 5).
+The facts below were read from the capture and stay as recorded.
+
 - `CalibrationSnapshot.captured_at` is when Qivot first stored this content, whatever the
   capture method. Content is deduplicated, so one snapshot can have several captures.
   `SnapshotRepository.captures(snapshot_id)` returns every capture, oldest first, with its
@@ -777,7 +782,9 @@ none changing a decision above:
 - **The compilation.** `transpile(circuit, target=..., optimization_level=...,
   seed_transpiler=...)`, `qivot run`'s call with `target=` in place of `backend=`. On the
   committed fixture, the GHZ-star workload with seed 7 at level 2 chooses qubits 136, 141, 142,
-  143 and 144, with 7 two-qubit gates; seed 9 chooses others.
+  143 and 144, with 7 two-qubit gates; seed 9 chooses others. (2026-12-28: on the synthetic
+  fixture that replaced the capture, the same compilation chooses qubits 56, 61, 62, 63 and 64,
+  with 7 two-qubit gates; `tests/test_preflight.py`.)
 - **Options pinned.** On the fixture, `include_fractional_gates` and `filter_faulty` give the
   same target (the fixture has no fractional gate and no non-operational gate or qubit). On
   copies built in the test, an added `rzz` is dropped and a `cz` marked `operational=0` is

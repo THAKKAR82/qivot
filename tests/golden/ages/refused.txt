@@ -1,5 +1,5 @@
 Calibration ages report sha256:6de00fac77be0d382a511ded57c2253a3b549d53cb7ade3d46eb1c648cb9180c (qivot.footprint_ages.1)
-snapshot: 01M16B0000000000000L1VE000, provider qiskit_ibm, backend ibm_fez 1.3.37, source live_calibration, content hash sha256:85bb9910694c2f178c434f7ffc4bcf396677b9d582c08dca61135e321f755245
+snapshot: 01M16B0000000000000L1VE000, provider qiskit_ibm, backend ibm_fez 0.0.0-synthetic, source live_calibration, content hash sha256:792379c74a35b08437eee8e34b1ea24b783f05f59ee76e0927e797002e941d5a
   calibrated 2026-10-10 00:19:17Z, first stored 2026-10-10 01:12:12Z, first live capture 2026-10-10 01:12:12Z
 footprint source: run 01M16B00000000000T0R1N0000 on fake_torino (calibration source static_fake, calibrated 2025-02-26 20:16:25Z, recorded device ibm_fez)
 device mapping: none

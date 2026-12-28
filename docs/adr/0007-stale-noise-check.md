@@ -40,6 +40,12 @@ qiskit-ibm-runtime 0.50.0, the committed fixture `tests/fixtures/snapshots/ibm_f
 (read-only) the user's stored run `01M4K9G88XK5DS4X23D7ZSH1T0` in `~/.qci-live`. The store's
 file size and modification time were unchanged afterwards. No network call was made.
 
+*Dated note (2026-12-28):* the `ibm_fez` fixture named here was removed from the current
+files by user decision (D29(c) in `PLAN.md`) and replaced by the synthetic
+`tests/fixtures/snapshots/synthetic_ibm_fez.json` (made-up values; ADR 0005, section 5).
+The findings below were read from the capture and stay as recorded; the tests now run on
+the synthetic fixture.
+
 ### What a fake-backend run record holds
 
 `QiskitFakeBackendCatalog.snapshot` (`adapters/qiskit_ibm/adapter.py`) builds

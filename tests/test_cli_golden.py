@@ -13,7 +13,7 @@ Since the summary (ADR 0009, section 6), the default text output is the summary
 - ``compare/``: ``qivot compare`` over the runs of the 13 service-level scenarios
   (``tests/test_compare_golden.py``).
 - ``snapshot_compare/``: ``qivot snapshot compare`` over the CLI cases of
-  ``tests/test_snapshot_compare.py`` on the committed ``ibm_fez`` fixture.
+  ``tests/test_snapshot_compare.py`` on the committed synthetic ``ibm_fez`` fixture.
 - ``compare_run/``: ``qivot snapshot compare-run`` over cases of
   ``tests/test_run_snapshot_compare.py``. The seeded ``fake_fez`` run gets a fixed run ID and
   fixed package versions, so the files depend on neither a random ULID nor the installed

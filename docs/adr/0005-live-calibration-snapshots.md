@@ -353,6 +353,14 @@ handler. The content hash covers `capture_options`, which is exactly
 
 ### 5. Fixture: one real capture, sanitized and committed
 
+*Dated note (2026-12-28, user decision, D29(c) in `PLAN.md`):* the committed `ibm_fez` capture
+was removed from the current files and replaced by `tests/fixtures/snapshots/synthetic_ibm_fez.json`, whose
+values and dates are made up by `scripts/generate_synthetic_fixture.py` with a fixed seed. It
+keeps the device layout and the edge cases the tests read, and is labeled `synthetic` in
+`fixture_origin`; its snapshot source stays `live_calibration` because the commands under test
+read live snapshots. No committed fixture holds IBM data now. The capture remains in older
+commits. This section and the findings below describe the capture as it was.
+
 1. The user runs this once, manually, with a throwaway store:
    ```bash
    export QCI_HOME=$(mktemp -d)
@@ -422,7 +430,8 @@ cited above:
 | Pairwise `general` entries (`jq_*`, `zz_*`). | Both fakes. | Stored as measurements with `resource_kind="general"`. In comparison they stay excluded, as now (D14). |
 
 **Observed in the committed `ibm_fez` capture (M1.3b, 2026-10-10).** Pinned by tests in
-`tests/test_snapshot_fixtures.py`:
+`tests/test_snapshot_fixtures.py` (since 2026-12-28 on the synthetic fixture, which reproduces
+these structural facts with made-up values; section 5):
 
 - Every CZ connection is listed in both directions: 352 ordered pairs (176 connections) in the
   `cz` entry's `coupling_map`, the top-level `coupling_map` and the properties `cz` entries,

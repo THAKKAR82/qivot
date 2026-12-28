@@ -7,7 +7,7 @@
     "snapshot_id": "FEZ-A",
     "provider": "qiskit_ibm",
     "backend_name": "ibm_fez",
-    "content_hash": "sha256:85bb9910694c2f178c434f7ffc4bcf396677b9d582c08dca61135e321f755245",
+    "content_hash": "sha256:792379c74a35b08437eee8e34b1ea24b783f05f59ee76e0927e797002e941d5a",
     "source": "live_calibration",
     "captured_at": "2026-10-10T01:12:12.959668Z",
     "calibrated_at": "2026-10-10T00:19:17Z"
@@ -16,7 +16,7 @@
     "snapshot_id": "FEZ-B",
     "provider": "qiskit_ibm",
     "backend_name": "ibm_fez",
-    "content_hash": "sha256:6eec43281fe689454d79f26f0792be57f69697e7ff805cfb03ad7f16b4308595",
+    "content_hash": "sha256:6fe7a8dbf80f5e08516aa2c28438beab382f8297f6a64895071ea229de4e632f",
     "source": "live_calibration",
     "captured_at": "2026-10-11T01:12:12.959668Z",
     "calibrated_at": "2026-10-10T00:19:17Z"

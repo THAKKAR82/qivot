@@ -17,7 +17,10 @@
   from `main` after the merge, by user decision; sections 8 and 10, recorded in Findings),
   2026-12-26 (the first PyPI release will be 0.2.0 or later, not the frozen 0.1.0; release
   0.2.0 to TestPyPI with an extended clean-machine test, by user decision; sections 8 and 10,
-  recorded in Findings)
+  recorded in Findings), 2026-12-28 (D29(a) no longer gates the PyPI release, and the IBM
+  fixture is replaced by a synthetic one so the repository may be public, D29(c), by user
+  decision; release 0.2.0 uploaded to PyPI by the user; sections 1, 8, 9 and 10, recorded in
+  Findings)
 - **Milestone:** R1, release 1 (`PLAN.md`). This ADR is R1a. R1b implements it, R1c is the
   clean-machine install test and the TestPyPI release, and R1d is the PyPI release.
 - **Resolves:** D5 in `PLAN.md` (project-local or user-global store), once R1b ships it.
@@ -112,7 +115,9 @@ The NOTICE needs no `site/` exclusion: both agreements are recorded (below). The
 that the IBM data under `tests/fixtures/` is not licensed by this project, and is provided by
 IBM under IBM's own terms, is not in the NOTICE. R1b puts it next to the data, in
 `tests/fixtures/snapshots/README.md`, and in `CONTRIBUTING.md`, not in the user-facing
-`README.md` (user decision, 2026-10-20).
+`README.md` (user decision, 2026-10-20). (2026-12-28: the committed fixture is now synthetic
+and holds no IBM data; both files keep the statement for the IBM capture in older commits;
+Findings.)
 
 `AUTHORS` (R1b) is a short file saying that the QCI Authors are the commit authors in the
 git history, which `git shortlog -sne` lists. It names no one itself, so it never goes out of
@@ -143,7 +148,9 @@ versions are 3.12 and 3.13: classifiers name exactly these, R1c installs on both
   `licenses/LICENSE` and `licenses/NOTICE`.
 
 **Project URLs.** None in 0.1.0: the repository is private until D29 is resolved, so the
-metadata has no `[project.urls]` until its visibility is settled.
+metadata has no `[project.urls]` until its visibility is settled. (2026-12-28: the repository
+may be public by user decision, D29(c); the released 0.2.0 metadata has no URLs, and adding
+them waits for the next version bump.)
 
 **sdist contents.** Exactly `pyproject.toml`, `README.md`, `CHANGELOG.md`, `LICENSE`,
 `NOTICE`, `AUTHORS`, `PKG-INFO`, `src/qci/**/*.py` and `src/qci/py.typed`, set with hatchling's
@@ -152,8 +159,8 @@ R1b: hatchling always adds the VCS ignore file to an sdist, whatever `only-inclu
 it holds no data; Findings). An allow-list, not an exclude list: a new top-level file or
 directory stays out unless it is added on purpose.
 
-**Excluded from both:** `tests/` (including `tests/fixtures/snapshots/ibm_fez.json` and
-`tests/golden/`), `experiments/`, `docs/` (including the M1.5d manifest), `site/`,
+**Excluded from both:** `tests/` (including `tests/fixtures/snapshots/ibm_fez.json`, since
+2026-12-28 `synthetic_ibm_fez.json`, and `tests/golden/`), `experiments/`, `docs/` (including the M1.5d manifest), `site/`,
 `examples/`, `scripts/`, `PLAN.md`, `CLAUDE.md`, `AGENTS.md`, and any store or backup
 (`*.db`, `.qci*/`). The sdist cannot run the test suite; the repository is where tests run.
 
@@ -605,6 +612,11 @@ qci snapshot compare-run latest ibm_fez:latest
   TestPyPI now, with the process of this section. After it, M2 starts with alerts
   (user-defined checks), design first; CUDA-Q follows M2. These may proceed while R1d waits on
   IBM; `PLAN.md` records the order.)
+  (Decided 2026-12-28 by the user, not an answer from IBM: D29(a) no longer gates the PyPI
+  release. The package is the project's own code and holds no IBM data, which the archive test
+  checks. The user uploaded the release 0.2.0 files to PyPI on 2026-12-28; Findings. D29(c)
+  is settled for the current files: the IBM fixture is replaced by a synthetic one, and the
+  repository may then be public. D29(b), (d) and (e) stay open.)
 - **Pinned build environment (decided 2026-12-26 by the user).** Every package in the build
   environment is pinned, indirect ones included, to the versions of the first 0.2.0 rehearsal,
   with hashes; the rehearsal and the release build both use this list. The interpreter is
@@ -669,7 +681,10 @@ qci snapshot compare-run latest ibm_fez:latest
   committed `ibm_fez` fixture is outside the packages; the repository is made private until
   D29 is resolved, and whether a public repository may hold the fixture is part of that
   review (since 2026-12-25, D29(c) in `PLAN.md`). A mitigating fact, not a resolution: Qiskit's own fake backends distribute
-  equivalent IBM calibration snapshots under Apache-2.0.
+  equivalent IBM calibration snapshots under Apache-2.0. (2026-12-28, user decision: the
+  committed fixture is replaced by a synthetic one with made-up values, and the repository
+  may then be public; older commits still contain the capture, which the user accepts for now
+  and would remove from the history if IBM objects. Findings.)
 - New providers, a Windows-specific installer, conda packages, and a `qci` example command
   (the quickstart writes the workload file instead).
 
@@ -845,26 +860,35 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
 
 #### R1d acceptance criteria (approved 2026-10-20; run by the user)
 
-- [ ] D29 is resolved for a public release, with the date and the outcome in `PLAN.md`.
-      (2026-12-25: only D29(a), publishing the package on PyPI, gates R1d; section 8.)
+- [x] D29 is resolved for a public release, with the date and the outcome in `PLAN.md`.
+      (2026-12-25: only D29(a), publishing the package on PyPI, gates R1d; section 8.
+      2026-12-28: D29(a) no longer gates R1d, by user decision, not an answer from IBM.)
 - [ ] Immediately before the PyPI upload, the full name check of section 8 is recorded
-      (added 2026-12-25).
+      (added 2026-12-25). (2026-12-28, in part: the user checked that `qivot` was unclaimed
+      on PyPI before the upload. The time of that check, the TestPyPI project and the search
+      for a top-level `qivot` package were not reported; Findings.)
 - [x] The comments by `toorha` and `dhruvhptl` on the pull request that adds `LICENSE`, each
       stating "I agree to license my contributions to this repository under the Apache
       License 2.0.", are recorded in this ADR's Findings (PR #5, 2026-10-20). The NOTICE
       has no `site/` exclusion, so no NOTICE change is needed.
-- [ ] No packaged file changed since R1c's build; otherwise R1c is repeated on the new build.
+- [x] No packaged file changed since R1c's build; otherwise R1c is repeated on the new build.
       (Clarified 2026-12-25 by user decision: 0.1.0 is frozen. Its release content is commit
       `d7fe531` and the two files recorded in `~/qivot-release/0.1.0/`; this criterion is
       checked against `d7fe531`, not against `main`, which moves on at `0.2.0.dev0`.)
+      (2026-12-28: met for 0.2.0. The user uploaded the frozen 0.2.0 files, built from
+      `main` at `244cdae` and tested in their own rehearsal, after checking both hashes.)
 - [ ] The user tags `v0.1.0` on the release commit and uploads to PyPI the two files R1c
       recorded; the hashes PyPI reports equal R1c's. (Clarified 2026-12-25: the tag is on
       `d7fe531` and the files are those in `~/qivot-release/0.1.0/`, whatever `main` contains
       by then. Replaced 2026-12-26 by user decision: the first PyPI release will be 0.2.0 or
       later, not 0.1.0; the user tags that release's commit and uploads its two recorded
-      files, and the criteria above that name 0.1.0 apply to those files in the same way.)
+      files, and the criteria above that name 0.1.0 apply to those files in the same way.
+      2026-12-28, in part: the user uploaded the two 0.2.0 files after checking both hashes.
+      The tag and the hashes PyPI reports were not reported; Findings.)
 - [ ] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
       `HOME`, give the same exit codes as in R1c, recorded in this ADR's Findings.
+      (2026-12-28, in part: the package installed from PyPI in a fresh environment; the
+      quickstart's steps and exit codes were not reported.)
 - [ ] `PLAN.md` marks R1 done.
 
 ## Findings
@@ -1356,6 +1380,31 @@ record was written without opening `~/qivot-release/` and without any network ca
   `~/qivot-release/0.2.0/`, 9 passed; `twine check --strict`, exit 0 for both files, with no
   warnings. (Corrected 2026-12-26: the first version of this entry said these checks were
   not recorded.)
+
+### PyPI upload of 0.2.0 and the D29 decisions (2026-12-28)
+
+As reported by the user on 2026-12-28 and recorded on branch `chore/public-ready`. This record
+was written without opening `~/qivot-release/` and without any network call.
+
+- **D29(a), user decision, not an answer from IBM.** D29(a) no longer gates the PyPI release.
+  The package is the project's own code and holds no IBM data (the archive test checks it).
+- **Upload.** The user uploaded the frozen 0.2.0 files (wheel `7f4b00de…07af5b4`, sdist
+  `4c2154d6…060c4bed`, Release 0.2.0 part 2 above) to PyPI on 2026-12-28, after checking both
+  hashes and that the name `qivot` was unclaimed, and the package installed in a fresh
+  environment.
+- **Name check.** `qivot` was unclaimed on PyPI before the upload (checked by the user; the
+  time was not reported). Not reported: the TestPyPI project check and a search of PyPI for a
+  distribution shipping a top-level `qivot` package. Another software project named Qivot
+  exists: `github.com/austinkottke/Qivot`, a C++ database library (reported by the user).
+- **Not reported, so R1d stays open** (section 10): the tag on the release commit, the hashes
+  PyPI reports for the two files, and the quickstart's offline steps from PyPI with their exit
+  codes.
+- **D29(c), user decision.** The IBM calibration fixture is removed from the current files and
+  replaced by `tests/fixtures/snapshots/synthetic_ibm_fez.json`, made-up values from
+  `scripts/generate_synthetic_fixture.py` (ADR 0005, section 5); then the repository may be
+  public. Older commits still contain the capture. The user accepts that for now; if IBM
+  objects, it is removed from the history.
+- **Still open:** D29(b), (d) and (e).
 
 ## Consequences
 

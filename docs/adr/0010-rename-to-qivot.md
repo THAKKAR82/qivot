@@ -88,6 +88,10 @@ and the command `qci` to `qivot`.
 The PyPI name `qivot` returned 404 on 2026-12-24 (checked by the user): no project existed
 then. R1c checks it again on PyPI and TestPyPI immediately before the first upload.
 
+*Dated note (2026-12-28):* the user checked that `qivot` was unclaimed on PyPI before uploading
+release 0.2.0 there on 2026-12-28 (ADR 0009 Findings). Another software project named Qivot
+exists: `github.com/austinkottke/Qivot`, a C++ database library (reported by the user).
+
 ## Findings
 
 Checked on 2026-12-24, offline. A store was written with the code before the rename

@@ -11,11 +11,16 @@ were built from `main` at `244cdae` (wheel `7f4b00de…07af5b4`, sdist `4c2154d6
 equal to the second rehearsal's) and uploaded to TestPyPI by the user, and the wheel
 downloaded from TestPyPI matched its hash and installed in a fresh environment; the sdist
 was not downloaded and checked (ADR 0009 Findings). CUDA-Q follows M2. Current milestone: R1 (release 1:
-packaging and first-run usability), whose last step, R1d (PyPI release, by the user), is
-gated on D29(a), publishing the package on PyPI, and on the full name check, and waits only
-on IBM's written answer. The first PyPI release will be 0.2.0 or later, not the frozen 0.1.0
-(user decision, 2026-12-26). Meanwhile M1.6 (done), this release, M2 and CUDA-Q may proceed
-(dated exceptions below). M1.6a is
+packaging and first-run usability). Its last step, R1d (PyPI release, by the user), is no
+longer gated on D29(a) (user decision of 2026-12-28, not an answer from IBM): the user
+uploaded the release 0.2.0 files to PyPI on 2026-12-28, and R1d's other criteria (the full
+name check record, the tag, the hashes PyPI reports and the offline quickstart from PyPI)
+are open (section "R1d acceptance criteria"). The chore public-ready is done on branch
+`chore/public-ready` (2026-12-28; section "Public-ready"): it records these decisions,
+replaces the IBM calibration fixture with made-up data so the repository may be public
+(D29(c)), and adds the files a public repository needs; the step after it is unchanged.
+M1.6 (done), release 0.2.0, M2 and CUDA-Q proceeded while R1d waited (dated exceptions
+below). M1.6a is
 done ([ADR 0011](docs/adr/0011-footprint-calibration-ages.md) accepted 2026-12-25 with
 amendments, branch `docs/m1.6a-staleness-design`). M1.6b is done (`qivot snapshot ages
 --footprint-run`, built on the same branch by user decision; live check by the user passed
@@ -971,6 +976,9 @@ Sub-steps, each reviewed separately:
   PyPI. (User decision, 2026-12-26: the first PyPI release will be 0.2.0 or later, not the
   frozen 0.1.0; R1d uploads the files of that release after their own clean-machine test and
   TestPyPI upload. R1d is still gated on D29(a) and the full name check.)
+  (User decision, 2026-12-28, not an answer from IBM: D29(a) no longer gates R1d. The user
+  uploaded the 0.2.0 files to PyPI on 2026-12-28; R1d's remaining criteria are below. The
+  repository may be public once the IBM fixture is removed from the current files, D29(c).)
 
 ### R1b acceptance criteria (approved 2026-10-20; ADR 0009 section 10)
 
@@ -1164,20 +1172,28 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
 
 ### R1d acceptance criteria (approved 2026-10-20; ADR 0009 section 10; run by the user)
 
-- [ ] D29(a), publishing the package on PyPI, is resolved, with the date and the outcome in
-      `PLAN.md` (D29 split into five questions on 2026-12-25; only (a) gates R1d).
+- [x] D29(a), publishing the package on PyPI, is resolved, with the date and the outcome in
+      `PLAN.md` (D29 split into five questions on 2026-12-25; only (a) gates R1d). (Resolved
+      2026-12-28 by user decision, not an answer from IBM: it no longer gates R1d; table
+      below.)
 - [ ] Immediately before the PyPI upload: the name `qivot` is unclaimed on PyPI, the TestPyPI
       project `qivot` is the user's own upload, and a search of PyPI for distributions shipping
       a top-level `qivot` package is recorded, with the time of each check (precondition added
-      2026-12-25 by user decision, as R1c's name check was not complete).
+      2026-12-25 by user decision, as R1c's name check was not complete). (2026-12-28, in part:
+      the user checked that `qivot` was unclaimed on PyPI before the upload; the time, the
+      TestPyPI project and the top-level-package search were not reported. Another software
+      project named Qivot exists: `github.com/austinkottke/Qivot`, a C++ database library,
+      reported by the user. ADR 0009 Findings.)
 - [x] The comments by `toorha` and `dhruvhptl` on the pull request that adds `LICENSE`, each
       stating "I agree to license my contributions to this repository under the Apache
       License 2.0.", are recorded in ADR 0009 Findings (PR #5, 2026-10-20). The NOTICE
       has no `site/` exclusion, so no NOTICE change is needed.
-- [ ] No packaged file changed since R1c's build; otherwise R1c is repeated on the new build.
+- [x] No packaged file changed since R1c's build; otherwise R1c is repeated on the new build.
       (Clarified 2026-12-25 by user decision: 0.1.0 is frozen. Its release content is commit
       `d7fe531` and the two files recorded in `~/qivot-release/0.1.0/`; this criterion is
       checked against `d7fe531`, not against `main`, which moves on at `0.2.0.dev0`.)
+      (2026-12-28: met for 0.2.0. The user uploaded the frozen 0.2.0 files, built from
+      `main` at `244cdae` and tested in their own rehearsal, after checking both hashes.)
 - [ ] The user tags `v0.1.0` on the release commit and uploads to PyPI the two files R1c
       recorded; the hashes PyPI reports equal R1c's. (Clarified 2026-12-25: the tag is on
       `d7fe531` and the files are those in `~/qivot-release/0.1.0/`, whatever `main` contains
@@ -1185,10 +1201,61 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       later, not 0.1.0. The user uploads to PyPI the two files of that release whose hashes
       its own rehearsal, release build and TestPyPI check recorded, and tags its release
       commit; the hashes PyPI reports equal the recorded ones. The two criteria above that
-      name 0.1.0 apply to that release's files in the same way.)
+      name 0.1.0 apply to that release's files in the same way. 2026-12-28, in part: the user
+      uploaded the frozen 0.2.0 files to PyPI after checking both hashes; the tag and the
+      hashes PyPI reports were not reported.)
 - [ ] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
-      `HOME`, give the same exit codes as in R1c, recorded in ADR 0009 Findings.
+      `HOME`, give the same exit codes as in R1c, recorded in ADR 0009 Findings. (2026-12-28,
+      in part: the package installed from PyPI in a fresh environment; the quickstart's steps
+      and exit codes were not reported.)
 - [ ] `PLAN.md` marks R1 done.
+
+## Public-ready (chore; user decisions of 2026-12-28; DONE on its branch)
+
+**Goal:** make the repository fit to be public, separately from M2a. Branch
+`chore/public-ready`, from `main` at `b209649`. No change to `src/`, `pyproject.toml` or
+`site/`, no version bump, no history rewrite, no IBM call, upload, push or merge.
+
+Decisions recorded 2026-12-28 (user decisions, not answers from IBM; also ADR 0009):
+
+- D29(a) no longer gates PyPI: the package is the project's own code and holds no IBM data.
+- The user uploaded the frozen 0.2.0 files to PyPI on 2026-12-28, after checking both hashes
+  and that the name was unclaimed, and it installed in a fresh environment.
+- D29(c): the IBM fixture is removed from the current files, and the repository may then be
+  public. Older commits still contain it; accepted for now; if IBM objects, it is removed from
+  the history.
+- D29(b), (d) and (e) stay open.
+- Name check: another software project named Qivot exists, `github.com/austinkottke/Qivot`, a
+  C++ database library.
+
+### Public-ready acceptance criteria (from the user's step prompt, 2026-12-28)
+
+- [x] The decisions above are recorded in `PLAN.md` (header, R1, R1d criteria, D29 rows) and
+      in ADR 0009 (sections 1, 8, 9 and 10, Findings), with the name check also in ADR 0010.
+- [x] `tests/fixtures/snapshots/ibm_fez.json` is replaced by `synthetic_ibm_fez.json`, made-up
+      values and dates written by the committed `scripts/generate_synthetic_fixture.py` (fixed
+      seed; `--check` confirms the committed file), with the device layout (from `FakeFez`)
+      and the edge cases the tests read; no value is derived from the old file. It is labeled
+      `synthetic` in `fixture_origin`, `fixture_note`, the configuration's `description` and
+      its recorded environment.
+- [x] Only the goldens under `tests/golden/ages/`, `tests/golden/cli/compare_run/` and
+      `tests/golden/cli/snapshot_compare/` are regenerated; every other golden is
+      byte-identical. Values the tests copied from the old file are updated (the one in
+      `tests/test_footprint_ages.py` and the others the change showed); no test is weakened
+      or deleted, and the suite collects the same number of tests as `main`.
+- [x] Before the old file was deleted, its measured values with 9 or more decimal places were
+      counted in every tracked file, before and after. After: none remains in any tracked file
+      except 11 values in the four `compare_run` goldens, each of which is `FakeFez`'s own
+      baseline value for that qubit and parameter (a multiple of 1/4096), not taken from the
+      old file.
+- [x] The fixture README, `CONTRIBUTING.md` and every document that described the old fixture
+      are updated, with dated notes where a record describes the capture as it was.
+- [x] `SECURITY.md`, issue templates for a bug and a feature request, and one GitHub Actions
+      workflow running the gates on Python 3.12 and 3.13 (offline tests, no secrets,
+      read-only permissions, actions pinned to full commit IDs).
+- [x] `README.md` checked as a stranger would read it; items in `PLAN.md`, `CLAUDE.md` and
+      `AGENTS.md` the user may not want public are listed in the step report, not removed.
+- [x] All gates and the neutral-wording check pass.
 
 ## PR #10: Interactive terminal (user-approved addition, DONE)
 
@@ -1805,9 +1872,9 @@ None of these are settled. Each one should be resolved by an ADR when it becomes
 | D26 | Show units in the text renderer (T1 and T2 in microseconds, lengths in nanoseconds). | Open. Checked on 2026-10-10: the JSON carries `unit` on every `hardware.shared_resource_parameters` entry (`us`, `ns`, or null for dimensionless values and unit mismatches). `unchanged_values` and `error_values_at_one` entries have no unit field. The text renderer shows the unit only on changed lines. `qivot snapshot compare-run` (M1.4b, ADR 0007) shows the unit on every value line. |
 | D27 | Research: estimate the noise in provider calibration estimates by tracking the same parameter across many recalibrations. | Partially addressed by M1.5d (2026-10-19, [results](docs/experiments/2026-10-calibration-history.md#results)). IBM publishes no uncertainty for these estimates: each parameter carries only `name`, `value`, `unit` and `date`. A `changed` value means only that the reported value changed. The spread across re-measurements is now quantified on 15 footprint qubits over one week (P1: median `T1` CV 0.19 to 0.27; `readout_error` CV and `d / m` larger on every device). Physical change and estimation noise are not separated. |
 | D28 | Historical snapshots have no configuration (ADR 0008 section 3): `qivot snapshot compare` with `--allow-footprint-backend-mismatch` lists every footprint resource as missing, and `elapsed_between_captures` is the difference of request times. | Open. Raised in M1.5a. Comparison code is unchanged in M1.5. Decide in a later step whether presence for a historical snapshot may use another snapshot's configuration, and how elapsed time is reported for lookups. |
-| D29 | Review the IBM Quantum service agreement for redistribution of calibration data and commercial use under the Open Plan before any public release, hosted service, or shared dataset. | Open. Raised 2026-10-18 by the terms finding in [ADR 0008](docs/adr/0008-historical-backfill.md) section 6: M1.5c proceeds for personal, local research use only, and backfilled data is never committed to the repository or redistributed. The committed M1.5d manifest contains, per backfilled document, IBM's last_update_date and Qivot's content hash, but no parameter values. These are treated as identifying metadata, not IBM data content; if the D29 review concludes otherwise, the provider_stamp column is removed. Split into five questions on 2026-12-25 (user decision), D29(a) to D29(e) below; only D29(a) gates the PyPI release (R1d, [ADR 0009](docs/adr/0009-packaging-and-first-run.md)). The built packages contain no IBM data, enforced by an archive test. The repository is made private until D29 is resolved (user decision, 2026-10-20); since 2026-12-25, until D29(c) is resolved. Mitigating fact, not a resolution: Qiskit's own fake backends distribute equivalent IBM calibration snapshots under Apache-2.0. |
-| D29(a) | May the `qivot` package be published on PyPI? It holds no IBM data (archive test). | Open, awaiting IBM's written answer (2026-12-25). Gates R1d, whose first PyPI release will be 0.2.0 or later, not the frozen 0.1.0 (user decision, 2026-12-26). |
-| D29(b) | May users use Qivot commercially with their own IBM Quantum accounts? | Open, awaiting IBM's written answer (2026-12-25). |
-| D29(c) | May a public repository hold the committed `ibm_fez` calibration fixture? | Open, awaiting IBM's written answer (2026-12-25). The repository stays private until it is resolved. |
-| D29(d) | May aggregate statistics derived from IBM calibration data be published? | Open, awaiting IBM's written answer (2026-12-25). |
-| D29(e) | May Qivot be offered as a hosted service that reads IBM calibration data? | Open, awaiting IBM's written answer (2026-12-25). |
+| D29 | Review the IBM Quantum service agreement for redistribution of calibration data and commercial use under the Open Plan before any public release, hosted service, or shared dataset. | Open. Raised 2026-10-18 by the terms finding in [ADR 0008](docs/adr/0008-historical-backfill.md) section 6: M1.5c proceeds for personal, local research use only, and backfilled data is never committed to the repository or redistributed. The committed M1.5d manifest contains, per backfilled document, IBM's last_update_date and Qivot's content hash, but no parameter values. These are treated as identifying metadata, not IBM data content; if the D29 review concludes otherwise, the provider_stamp column is removed. Split into five questions on 2026-12-25 (user decision), D29(a) to D29(e) below; only D29(a) gates the PyPI release (R1d, [ADR 0009](docs/adr/0009-packaging-and-first-run.md)). The built packages contain no IBM data, enforced by an archive test. The repository is made private until D29 is resolved (user decision, 2026-10-20); since 2026-12-25, until D29(c) is resolved. Mitigating fact, not a resolution: Qiskit's own fake backends distribute equivalent IBM calibration snapshots under Apache-2.0. User decisions of 2026-12-28 (not answers from IBM): D29(a) no longer gates PyPI, and D29(c) is settled for the current files, so the repository may be public; D29(b), (d) and (e) stay open. |
+| D29(a) | May the `qivot` package be published on PyPI? It holds no IBM data (archive test). | **Resolved 2026-12-28 by user decision, not an answer from IBM:** D29(a) no longer gates PyPI. The package is the project's own code and holds no IBM data. The user uploaded the frozen 0.2.0 files to PyPI on 2026-12-28, after checking both hashes and that the name was unclaimed, and it installed in a fresh environment ([ADR 0009](docs/adr/0009-packaging-and-first-run.md) Findings). Until then: open, awaiting IBM's written answer (2026-12-25); first PyPI release 0.2.0 or later, not the frozen 0.1.0 (user decision, 2026-12-26). |
+| D29(b) | May users use Qivot commercially with their own IBM Quantum accounts? | Open, awaiting IBM's written answer (2026-12-25; still open by user decision, 2026-12-28). |
+| D29(c) | May a public repository hold the committed `ibm_fez` calibration fixture? | **Settled for the current files 2026-12-28 by user decision, not an answer from IBM:** the IBM fixture is removed from the current files and replaced by a synthetic one with made-up values (branch `chore/public-ready`, ADR 0005 section 5), and the repository may then be public. Older commits still contain the capture; the user accepts that for now, and if IBM objects, it is removed from the history. Until then: open, awaiting IBM's written answer (2026-12-25), with the repository private. |
+| D29(d) | May aggregate statistics derived from IBM calibration data be published? | Open, awaiting IBM's written answer (2026-12-25; still open by user decision, 2026-12-28). |
+| D29(e) | May Qivot be offered as a hosted service that reads IBM calibration data? | Open, awaiting IBM's written answer (2026-12-25; still open by user decision, 2026-12-28). |

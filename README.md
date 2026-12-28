@@ -362,3 +362,6 @@ carries a `Signed-off-by:` line (`git commit -s`). `CONTRIBUTING.md` in the sour
 has the certificate, the developer install and the project's workflow. The design is
 documented in the source repository: `PLAN.md` (milestones), `docs/architecture.md`,
 `docs/data-model.md` and the decision records in `docs/adr/`.
+
+The source repository is <https://github.com/THAKKAR82/qivot>. Report problems in its issues,
+and security problems privately as `SECURITY.md` there describes; never post a token.

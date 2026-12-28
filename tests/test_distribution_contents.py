@@ -35,7 +35,7 @@ import qivot
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
-IBM_FEZ = FIXTURES / "snapshots" / "ibm_fez.json"
+IBM_FEZ = FIXTURES / "snapshots" / "synthetic_ibm_fez.json"
 VERSION = qivot.__version__
 SDIST_PREFIX = f"qivot-{VERSION}/"
 DIST_INFO = f"qivot-{VERSION}.dist-info/"
@@ -256,7 +256,7 @@ def _zip(members: dict[str, bytes]) -> bytes:
 
 
 def test_scanner_reports_the_fixture_under_tests_fixtures() -> None:
-    name = "tests/fixtures/snapshots/ibm_fez.json"
+    name = "tests/fixtures/snapshots/synthetic_ibm_fez.json"
     archive = read_sdist(_tar({"README.md": b"# Qivot\n", name: IBM_FEZ.read_bytes()}))
     reported = findings(archive)
     for condition in (
@@ -280,7 +280,7 @@ def test_scanner_reports_fixture_text_inside_a_python_file() -> None:
 
 
 def test_payload_markers_match_the_committed_fixture() -> None:
-    """Check 4 fires on the real, indented ibm_fez payload, not only on compact JSON."""
+    """Check 4 fires on the committed, indented fixture payload, not only on compact JSON."""
     data = IBM_FEZ.read_bytes()
     stamp, tagged, _ = PAYLOAD_MARKERS
     assert stamp.search(data) is not None

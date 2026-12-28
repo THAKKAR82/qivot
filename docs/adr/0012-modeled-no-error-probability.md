@@ -97,6 +97,11 @@ Checked on 2026-12-26 on this branch (from `main` at `be4e458`) with the install
 2.6.3, `qiskit-aer` 0.18.4 and `qiskit-ibm-runtime` 0.50.1, and the committed fixture
 `tests/fixtures/snapshots/ibm_fez.json`. No store was opened and no network call was made.
 
+*Dated note (2026-12-28):* the `ibm_fez` fixture named here was removed from the current
+files by user decision (D29(c) in `PLAN.md`) and replaced by the synthetic
+`tests/fixtures/snapshots/synthetic_ibm_fez.json` (made-up values; ADR 0005, section 5).
+The facts below were read from the capture and stay as recorded.
+
 - The footprint counts every operation on its ordered physical qubits
   (`PhysicalOperation(name, qubits, count)`). The ages report lists each resource once; an
   estimate must use the count.
@@ -347,7 +352,9 @@ about real hardware.
 
 - **Inputs.** The committed `ibm_fez` fixture; a target built from it as in ADR 0011 section 7;
   the stage 2 circuit set (below), compiled with fixed seeds and fixed layouts that avoid every
-  resource with a `gate_error` out of range.
+  resource with a `gate_error` out of range. (2026-12-28: the committed fixture is now
+  synthetic, with made-up values; which fixture stage 1 uses is decided when M1.6f is
+  scheduled.)
 - **Check A, independent recomputation.** A second implementation in the experiment script,
   written from section 2 alone, recomputes each estimate. Agreement to a relative 1e-12 is
   required for every circuit.

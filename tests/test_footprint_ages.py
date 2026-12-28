@@ -1,8 +1,8 @@
 """Calibration ages of a footprint in a stored snapshot (M1.6b, ADR 0011), fully offline.
 
 The footprint comes from the seeded GHZ-star run on ``fake_fez`` of
-``tests/test_run_snapshot_compare.py``; the snapshot is the committed ``ibm_fez`` capture, or
-a deterministic edit of it. No live client is constructed and no network is used.
+``tests/test_run_snapshot_compare.py``; the snapshot is the committed synthetic ``ibm_fez``
+fixture, or a deterministic edit of it. No live client is constructed and no network is used.
 """
 
 import inspect
@@ -64,7 +64,7 @@ from qivot.domain.snapshot import (
 SRC = Path(__file__).resolve().parents[1] / "src" / "qivot"
 SUPPORT = {"qiskit_ibm": footprint_age_support()}
 LIVE_AT = datetime(2026, 10, 10, 1, 12, 12, 959668, tzinfo=UTC)
-"""The fixture's one live capture."""
+"""The fixture's one capture, a synthetic stand-in for a live capture."""
 AS_OF = datetime(2026, 10, 11, 1, 12, 12, tzinfo=UTC)
 QUBITS = [136, 141, 142, 143, 144]
 CZ = [(142, 141), (142, 143), (143, 136), (143, 142), (143, 144)]
@@ -305,8 +305,8 @@ def test_every_age_is_a_calculated_metric_in_seconds() -> None:
 
 def test_t1_value_and_unit_as_the_provider_gave_them() -> None:
     (e,) = [e for e in group(ages(), None, "T1").entries if e.qubits == (136,)]
-    assert e.value == 97.85513846681525 and e.unit == "us"
-    assert e.measured_at == datetime(2026, 10, 9, 0, 12, 21, tzinfo=UTC)
+    assert e.value == 172.917 and e.unit == "us"
+    assert e.measured_at == datetime(2026, 10, 9, 1, 0, tzinfo=UTC)
 
 
 def test_ties_for_the_oldest_are_all_listed() -> None:
@@ -314,7 +314,7 @@ def test_ties_for_the_oldest_are_all_listed() -> None:
     assert g.oldest_at_as_of is not None and g.oldest_at_capture is not None
     assert g.oldest_at_as_of.resources == [(q,) for q in QUBITS]
     assert g.oldest_at_capture.resources == g.oldest_at_as_of.resources
-    assert g.oldest_at_as_of.measured_at == datetime(2026, 10, 9, 0, 12, 21, tzinfo=UTC)
+    assert g.oldest_at_as_of.measured_at == datetime(2026, 10, 9, 1, 0, tzinfo=UTC)
     sx = group(ages(), "sx", "gate_error")
     assert sx.oldest_at_as_of is not None and sx.oldest_at_as_of.resources == [(141,), (143,)]
 
@@ -329,7 +329,7 @@ def test_oldest_overall_names_its_group_and_every_resource() -> None:
 
 
 def test_oldest_overall_lists_every_group_sharing_the_earliest_date() -> None:
-    t1 = datetime(2026, 10, 9, 0, 12, 21, tzinfo=UTC)
+    t1 = datetime(2026, 10, 9, 1, 0, tzinfo=UTC)
     r = ages(snapshot=rsc.live(qubit_edit(141, "T2", date=t1)))
     assert [(o.operation, o.parameter, o.resources) for o in r.oldest_overall] == [
         (None, "T1", [(q,) for q in QUBITS]),
@@ -740,7 +740,7 @@ def test_output_contains_none_of_the_listed_words() -> None:
 def test_text_summary_puts_the_oldest_value_first() -> None:
     lines = render_ages_summary(ages()).splitlines()
     assert lines[1] == (
-        "Oldest: qubit T1, 2.0 days old as of 2026-10-11 01:12:12Z (25.0 h at capture), "
+        "Oldest: qubit T1, 2.0 days old as of 2026-10-11 01:12:12Z (24.2 h at capture), "
         "on all 5 qubits."
     )
 
@@ -769,7 +769,7 @@ def test_text_summary_table_units_and_short_notes() -> None:
             assert len(re.findall(r" h\b| days\b", line)) == 2, line
     assert "median" not in table.lower().replace("medians and interval series: --verbose", "")
     assert (
-        "qubit T1                5      25.0 h  2.0 days  not read"
+        "qubit T1                5      24.2 h  2.0 days  not read"
         "                      all 5 qubits" in summary
     )
     assert "qubits 141, 143" in summary

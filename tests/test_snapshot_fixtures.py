@@ -3,7 +3,9 @@
 Every committed ``*.json`` under ``tests/fixtures/snapshots/`` is checked, plus the SYNTHETIC
 FakeFez fixture, which is generated once per session and never committed. A file whose name
 starts with ``synthetic_`` was not read from live hardware and must say so in
-``fixture_origin``. Tests below the generic ones pin facts of the committed ``ibm_fez`` capture.
+``fixture_origin``. Since 2026-12-28 the only committed fixture is ``synthetic_ibm_fez.json``,
+made up by ``scripts/generate_synthetic_fixture.py`` (D29(c) in ``PLAN.md``); it replaced the
+``ibm_fez`` capture. Tests below the generic ones pin facts of that synthetic fixture.
 """
 
 import json
@@ -36,12 +38,14 @@ from snapshot_stubs import synthetic_fake_fez_fixture_text
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "snapshots"
 COMMITTED = sorted(FIXTURES.glob("*.json"))
 SYNTHETIC_NAME = "synthetic_fake_fez.json"
-IBM_FEZ = FIXTURES / "ibm_fez.json"
+SYNTHETIC_IBM_FEZ = FIXTURES / "synthetic_ibm_fez.json"
 
 
-def test_committed_fixtures_are_live_captures_only() -> None:
-    assert IBM_FEZ in COMMITTED
-    assert not [p for p in COMMITTED if p.name.startswith("synthetic_")]
+def test_committed_fixtures_are_synthetic_only() -> None:
+    """No committed fixture holds data read from IBM (user decision 2026-12-28, D29(c))."""
+    assert SYNTHETIC_IBM_FEZ in COMMITTED
+    assert [p for p in COMMITTED if not p.name.startswith("synthetic_")] == []
+    assert {_fixture(p).fixture_origin for p in COMMITTED} == {"synthetic"}
 
 
 @pytest.fixture(scope="session")
@@ -130,8 +134,17 @@ def test_fixture_is_labeled_by_origin(path: Path) -> None:
     synthetic = path.name.startswith("synthetic_")
     assert (fixture.fixture_origin == "synthetic") is synthetic
     if synthetic:
-        assert fixture.snapshot.source is not SnapshotSource.LIVE_CALIBRATION
         assert fixture.fixture_note and fixture.fixture_note.startswith("SYNTHETIC")
+        if fixture.snapshot.source is SnapshotSource.LIVE_CALIBRATION:
+            # A made-up stand-in for a live capture, which the commands under test require,
+            # also says so inside the payload and in its recorded environment.
+            configuration = fixture.snapshot.provider_raw["configuration"]
+            assert isinstance(configuration, dict)
+            description = configuration["description"]
+            assert isinstance(description, str) and description.startswith("SYNTHETIC")
+            assert set(fixture.snapshot.environment.values()) == {"synthetic"}
+        else:
+            assert fixture.snapshot.source is SnapshotSource.STATIC_FAKE
     else:
         assert fixture.snapshot.source is SnapshotSource.LIVE_CALIBRATION
 
@@ -221,11 +234,11 @@ def test_reader_and_measurement_rows_agree_on_every_selected_value(path: Path) -
     assert compared + unselected == len(fixture.measurements)
 
 
-# --- facts of the committed ibm_fez capture (a 156-qubit CZ device) ------------------------
+# --- facts of the committed synthetic ibm_fez fixture (156 qubits, CZ, FakeFez's layout) ----
 
 
 def _fez() -> SnapshotFixture:
-    return _fixture(IBM_FEZ)
+    return _fixture(SYNTHETIC_IBM_FEZ)
 
 
 def _fez_raw(name: str) -> dict[str, Any]:
@@ -243,7 +256,7 @@ def _config_coupling(gate: str) -> list[tuple[int, int]]:
     return _pairs(entry["coupling_map"])
 
 
-def test_fez_is_a_live_cz_device_captured_without_fractional_gates() -> None:
+def test_fez_is_a_cz_device_without_fractional_gates_in_its_configuration() -> None:
     snap = _fez().snapshot
     config = _fez_raw("configuration")
     assert snap.backend_name == "ibm_fez"

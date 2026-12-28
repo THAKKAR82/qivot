@@ -551,7 +551,9 @@ and `--max-requests` 30 (at most 100).
 
 - [x] `SnapshotSource.HISTORICAL_LOOKUP`, `SnapshotCapture.method` and
       `SnapshotCapture.requested_before` exist as in section 3, with the validator. The
-      committed `ibm_fez` fixture validates unchanged.
+      committed `ibm_fez` fixture validates unchanged. (2026-12-28: the committed fixture is
+      now synthetic; the same check runs on it with both capture fields removed,
+      `tests/test_no_backfilled_data.py`.)
 - [x] `snapshot_db_schema = 2` with the `snapshot_lookups` table. A test opens a version 1
       store read-only (every capture reads as `live_capture`, nothing is written) and for
       writing (the table is created, the version becomes 2, and every existing row is

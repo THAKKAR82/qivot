@@ -4,7 +4,7 @@ The hub calls the existing command function; these tests drive the real hub with
 compare what it shows with the command's own output, and check that opening the snapshot
 picker reads no raw payload. The pseudo-terminal tests at the end write real key bytes, as
 ``tests/test_cli_terminal_keys.py`` does. Fully offline: the store is built in the test from the
-committed ``ibm_fez`` fixture, a synthetic lookup of it and the pinned ``fake_fez`` run.
+committed synthetic ``ibm_fez`` fixture, a synthetic lookup of it and the pinned ``fake_fez`` run.
 """
 
 import json

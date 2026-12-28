@@ -7,7 +7,7 @@
     "snapshot_id": "FEZ-A",
     "provider": "qiskit_ibm",
     "backend_name": "ibm_fez",
-    "content_hash": "sha256:85bb9910694c2f178c434f7ffc4bcf396677b9d582c08dca61135e321f755245",
+    "content_hash": "sha256:792379c74a35b08437eee8e34b1ea24b783f05f59ee76e0927e797002e941d5a",
     "source": "live_calibration",
     "captured_at": "2026-10-10T01:12:12.959668Z",
     "calibrated_at": "2026-10-10T00:19:17Z"
@@ -16,7 +16,7 @@
     "snapshot_id": "FEZ-A",
     "provider": "qiskit_ibm",
     "backend_name": "ibm_fez",
-    "content_hash": "sha256:85bb9910694c2f178c434f7ffc4bcf396677b9d582c08dca61135e321f755245",
+    "content_hash": "sha256:792379c74a35b08437eee8e34b1ea24b783f05f59ee76e0927e797002e941d5a",
     "source": "live_calibration",
     "captured_at": "2026-10-10T01:12:12.959668Z",
     "calibrated_at": "2026-10-10T00:19:17Z"
@@ -104,11 +104,11 @@
         "parameter": "T1",
         "unit": "us",
         "status": "unchanged",
-        "baseline": 50.21397406575876,
-        "candidate": 50.21397406575876,
+        "baseline": 155.061,
+        "candidate": 155.061,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T00:12:18Z",
-        "candidate_calibrated_at": "2026-10-09T00:12:18Z"
+        "baseline_calibrated_at": "2026-10-09T01:00:00Z",
+        "candidate_calibrated_at": "2026-10-09T01:00:00Z"
       },
       {
         "resource_kind": "qubit",
@@ -119,11 +119,11 @@
         "parameter": "T2",
         "unit": "us",
         "status": "unchanged",
-        "baseline": 47.70126897741532,
-        "candidate": 47.70126897741532,
+        "baseline": 162.502,
+        "candidate": 162.502,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T00:12:23Z",
-        "candidate_calibrated_at": "2026-10-09T00:12:23Z"
+        "baseline_calibrated_at": "2026-10-09T03:00:00Z",
+        "candidate_calibrated_at": "2026-10-09T03:00:00Z"
       },
       {
         "resource_kind": "qubit",
@@ -134,11 +134,11 @@
         "parameter": "init_error",
         "unit": null,
         "status": "unchanged",
-        "baseline": 0.0013090237080800576,
-        "candidate": 0.0013090237080800576,
+        "baseline": 0.003966,
+        "candidate": 0.003966,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-09-11T13:38:03Z",
-        "candidate_calibrated_at": "2026-09-11T13:38:03Z"
+        "baseline_calibrated_at": "2026-10-09T04:00:00Z",
+        "candidate_calibrated_at": "2026-10-09T04:00:00Z"
       },
       {
         "resource_kind": "qubit",
@@ -149,11 +149,11 @@
         "parameter": "prob_meas0_prep1",
         "unit": null,
         "status": "unchanged",
-        "baseline": 0.03173828125,
-        "candidate": 0.03173828125,
+        "baseline": 0.00544,
+        "candidate": 0.00544,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T23:53:38Z",
-        "candidate_calibrated_at": "2026-10-09T23:53:38Z"
+        "baseline_calibrated_at": "2026-10-10T00:45:00Z",
+        "candidate_calibrated_at": "2026-10-10T00:45:00Z"
       },
       {
         "resource_kind": "qubit",
@@ -164,11 +164,11 @@
         "parameter": "prob_meas1_prep0",
         "unit": null,
         "status": "unchanged",
-        "baseline": 0.01806640625,
-        "candidate": 0.01806640625,
+        "baseline": 0.01518,
+        "candidate": 0.01518,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T23:54:22Z",
-        "candidate_calibrated_at": "2026-10-09T23:54:22Z"
+        "baseline_calibrated_at": "2026-10-10T00:45:00Z",
+        "candidate_calibrated_at": "2026-10-10T00:45:00Z"
       },
       {
         "resource_kind": "qubit",
@@ -179,11 +179,11 @@
         "parameter": "readout_error",
         "unit": null,
         "status": "unchanged",
-        "baseline": 0.02490234375,
-        "candidate": 0.02490234375,
+        "baseline": 0.01031,
+        "candidate": 0.01031,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T23:55:10Z",
-        "candidate_calibrated_at": "2026-10-09T23:55:10Z"
+        "baseline_calibrated_at": "2026-10-10T00:45:00Z",
+        "candidate_calibrated_at": "2026-10-10T00:45:00Z"
       },
       {
         "resource_kind": "qubit",
@@ -194,11 +194,11 @@
         "parameter": "readout_length",
         "unit": "ns",
         "status": "unchanged",
-        "baseline": 1660.0,
-        "candidate": 1660.0,
+        "baseline": 1600.0,
+        "candidate": 1600.0,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T23:55:10Z",
-        "candidate_calibrated_at": "2026-10-09T23:55:10Z"
+        "baseline_calibrated_at": "2026-10-10T00:45:00Z",
+        "candidate_calibrated_at": "2026-10-10T00:45:00Z"
       },
       {
         "resource_kind": "qubit",
@@ -209,11 +209,11 @@
         "parameter": "T1",
         "unit": "us",
         "status": "unchanged",
-        "baseline": 183.33975618046173,
-        "candidate": 183.33975618046173,
+        "baseline": 293.957,
+        "candidate": 293.957,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T00:12:18Z",
-        "candidate_calibrated_at": "2026-10-09T00:12:18Z"
+        "baseline_calibrated_at": "2026-10-09T01:00:00Z",
+        "candidate_calibrated_at": "2026-10-09T01:00:00Z"
       },
       {
         "resource_kind": "qubit",
@@ -224,11 +224,11 @@
         "parameter": "T2",
         "unit": "us",
         "status": "unchanged",
-        "baseline": 206.27037190903602,
-        "candidate": 206.27037190903602,
+        "baseline": 56.281,
+        "candidate": 56.281,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T00:12:22Z",
-        "candidate_calibrated_at": "2026-10-09T00:12:22Z"
+        "baseline_calibrated_at": "2026-10-09T02:00:00Z",
+        "candidate_calibrated_at": "2026-10-09T02:00:00Z"
       },
       {
         "resource_kind": "qubit",
@@ -239,11 +239,11 @@
         "parameter": "prob_meas0_prep1",
         "unit": null,
         "status": "unchanged",
-        "baseline": 0.0263671875,
-        "candidate": 0.0263671875,
+        "baseline": 0.0297,
+        "candidate": 0.0297,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T23:53:39Z",
-        "candidate_calibrated_at": "2026-10-09T23:53:39Z"
+        "baseline_calibrated_at": "2026-10-10T00:45:00Z",
+        "candidate_calibrated_at": "2026-10-10T00:45:00Z"
       },
       {
         "resource_kind": "qubit",
@@ -254,11 +254,11 @@
         "parameter": "prob_meas1_prep0",
         "unit": null,
         "status": "unchanged",
-        "baseline": 0.02587890625,
-        "candidate": 0.02587890625,
+        "baseline": 0.0075,
+        "candidate": 0.0075,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T23:54:22Z",
-        "candidate_calibrated_at": "2026-10-09T23:54:22Z"
+        "baseline_calibrated_at": "2026-10-10T00:45:00Z",
+        "candidate_calibrated_at": "2026-10-10T00:45:00Z"
       },
       {
         "resource_kind": "qubit",
@@ -269,11 +269,11 @@
         "parameter": "readout_error",
         "unit": null,
         "status": "unchanged",
-        "baseline": 0.026123046875,
-        "candidate": 0.026123046875,
+        "baseline": 0.0186,
+        "candidate": 0.0186,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T23:55:10Z",
-        "candidate_calibrated_at": "2026-10-09T23:55:10Z"
+        "baseline_calibrated_at": "2026-10-10T00:45:00Z",
+        "candidate_calibrated_at": "2026-10-10T00:45:00Z"
       },
       {
         "resource_kind": "qubit",
@@ -284,11 +284,11 @@
         "parameter": "readout_length",
         "unit": "ns",
         "status": "unchanged",
-        "baseline": 1660.0,
-        "candidate": 1660.0,
+        "baseline": 1600.0,
+        "candidate": 1600.0,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T23:55:10Z",
-        "candidate_calibrated_at": "2026-10-09T23:55:10Z"
+        "baseline_calibrated_at": "2026-10-10T00:45:00Z",
+        "candidate_calibrated_at": "2026-10-10T00:45:00Z"
       },
       {
         "resource_kind": "operation",
@@ -300,11 +300,11 @@
         "parameter": "gate_error",
         "unit": null,
         "status": "unchanged",
-        "baseline": 0.007505797542222803,
-        "candidate": 0.007505797542222803,
+        "baseline": 0.008487,
+        "candidate": 0.008487,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T03:44:22Z",
-        "candidate_calibrated_at": "2026-10-09T03:44:22Z"
+        "baseline_calibrated_at": "2026-10-09T14:00:00Z",
+        "candidate_calibrated_at": "2026-10-09T14:00:00Z"
       },
       {
         "resource_kind": "operation",
@@ -316,11 +316,11 @@
         "parameter": "gate_length",
         "unit": "ns",
         "status": "unchanged",
-        "baseline": 68.0,
-        "candidate": 68.0,
+        "baseline": 72.0,
+        "candidate": 72.0,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T03:44:22Z",
-        "candidate_calibrated_at": "2026-10-09T03:44:22Z"
+        "baseline_calibrated_at": "2026-10-09T14:00:00Z",
+        "candidate_calibrated_at": "2026-10-09T14:00:00Z"
       },
       {
         "resource_kind": "operation",
@@ -331,11 +331,11 @@
         "parameter": "gate_error",
         "unit": null,
         "status": "unchanged",
-        "baseline": 0.0016484727826683173,
-        "candidate": 0.0016484727826683173,
+        "baseline": 0.0002345,
+        "candidate": 0.0002345,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T00:55:16Z",
-        "candidate_calibrated_at": "2026-10-09T00:55:16Z"
+        "baseline_calibrated_at": "2026-10-09T08:30:00Z",
+        "candidate_calibrated_at": "2026-10-09T08:30:00Z"
       },
       {
         "resource_kind": "operation",
@@ -346,11 +346,11 @@
         "parameter": "gate_length",
         "unit": "ns",
         "status": "unchanged",
-        "baseline": 24.0,
-        "candidate": 24.0,
+        "baseline": 32.0,
+        "candidate": 32.0,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T00:55:16Z",
-        "candidate_calibrated_at": "2026-10-09T00:55:16Z"
+        "baseline_calibrated_at": "2026-10-09T08:30:00Z",
+        "candidate_calibrated_at": "2026-10-09T08:30:00Z"
       },
       {
         "resource_kind": "operation",
@@ -361,11 +361,11 @@
         "parameter": "gate_error",
         "unit": null,
         "status": "unchanged",
-        "baseline": 0.0003806704831889462,
-        "candidate": 0.0003806704831889462,
+        "baseline": 0.0011651,
+        "candidate": 0.0011651,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T00:55:14Z",
-        "candidate_calibrated_at": "2026-10-09T00:55:14Z"
+        "baseline_calibrated_at": "2026-10-09T07:00:00Z",
+        "candidate_calibrated_at": "2026-10-09T07:00:00Z"
       },
       {
         "resource_kind": "operation",
@@ -376,11 +376,11 @@
         "parameter": "gate_length",
         "unit": "ns",
         "status": "unchanged",
-        "baseline": 24.0,
-        "candidate": 24.0,
+        "baseline": 32.0,
+        "candidate": 32.0,
         "delta": 0.0,
-        "baseline_calibrated_at": "2026-10-09T00:55:14Z",
-        "candidate_calibrated_at": "2026-10-09T00:55:14Z"
+        "baseline_calibrated_at": "2026-10-09T07:00:00Z",
+        "candidate_calibrated_at": "2026-10-09T07:00:00Z"
       }
     ],
     "calibration_date_changes": [],
@@ -397,10 +397,10 @@
         0
       ],
       "parameter": "T1",
-      "value": 50.21397406575876,
+      "value": 155.061,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T00:12:18Z",
-      "candidate_measured_at": "2026-10-09T00:12:18Z"
+      "baseline_measured_at": "2026-10-09T01:00:00Z",
+      "candidate_measured_at": "2026-10-09T01:00:00Z"
     },
     {
       "resource_kind": "qubit",
@@ -409,10 +409,10 @@
         0
       ],
       "parameter": "T2",
-      "value": 47.70126897741532,
+      "value": 162.502,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T00:12:23Z",
-      "candidate_measured_at": "2026-10-09T00:12:23Z"
+      "baseline_measured_at": "2026-10-09T03:00:00Z",
+      "candidate_measured_at": "2026-10-09T03:00:00Z"
     },
     {
       "resource_kind": "qubit",
@@ -421,10 +421,10 @@
         0
       ],
       "parameter": "init_error",
-      "value": 0.0013090237080800576,
+      "value": 0.003966,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-09-11T13:38:03Z",
-      "candidate_measured_at": "2026-09-11T13:38:03Z"
+      "baseline_measured_at": "2026-10-09T04:00:00Z",
+      "candidate_measured_at": "2026-10-09T04:00:00Z"
     },
     {
       "resource_kind": "qubit",
@@ -433,10 +433,10 @@
         0
       ],
       "parameter": "prob_meas0_prep1",
-      "value": 0.03173828125,
+      "value": 0.00544,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T23:53:38Z",
-      "candidate_measured_at": "2026-10-09T23:53:38Z"
+      "baseline_measured_at": "2026-10-10T00:45:00Z",
+      "candidate_measured_at": "2026-10-10T00:45:00Z"
     },
     {
       "resource_kind": "qubit",
@@ -445,10 +445,10 @@
         0
       ],
       "parameter": "prob_meas1_prep0",
-      "value": 0.01806640625,
+      "value": 0.01518,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T23:54:22Z",
-      "candidate_measured_at": "2026-10-09T23:54:22Z"
+      "baseline_measured_at": "2026-10-10T00:45:00Z",
+      "candidate_measured_at": "2026-10-10T00:45:00Z"
     },
     {
       "resource_kind": "qubit",
@@ -457,10 +457,10 @@
         0
       ],
       "parameter": "readout_error",
-      "value": 0.02490234375,
+      "value": 0.01031,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T23:55:10Z",
-      "candidate_measured_at": "2026-10-09T23:55:10Z"
+      "baseline_measured_at": "2026-10-10T00:45:00Z",
+      "candidate_measured_at": "2026-10-10T00:45:00Z"
     },
     {
       "resource_kind": "qubit",
@@ -469,10 +469,10 @@
         0
       ],
       "parameter": "readout_length",
-      "value": 1660.0,
+      "value": 1600.0,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T23:55:10Z",
-      "candidate_measured_at": "2026-10-09T23:55:10Z"
+      "baseline_measured_at": "2026-10-10T00:45:00Z",
+      "candidate_measured_at": "2026-10-10T00:45:00Z"
     },
     {
       "resource_kind": "qubit",
@@ -481,10 +481,10 @@
         1
       ],
       "parameter": "T1",
-      "value": 183.33975618046173,
+      "value": 293.957,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T00:12:18Z",
-      "candidate_measured_at": "2026-10-09T00:12:18Z"
+      "baseline_measured_at": "2026-10-09T01:00:00Z",
+      "candidate_measured_at": "2026-10-09T01:00:00Z"
     },
     {
       "resource_kind": "qubit",
@@ -493,10 +493,10 @@
         1
       ],
       "parameter": "T2",
-      "value": 206.27037190903602,
+      "value": 56.281,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T00:12:22Z",
-      "candidate_measured_at": "2026-10-09T00:12:22Z"
+      "baseline_measured_at": "2026-10-09T02:00:00Z",
+      "candidate_measured_at": "2026-10-09T02:00:00Z"
     },
     {
       "resource_kind": "qubit",
@@ -505,10 +505,10 @@
         1
       ],
       "parameter": "prob_meas0_prep1",
-      "value": 0.0263671875,
+      "value": 0.0297,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T23:53:39Z",
-      "candidate_measured_at": "2026-10-09T23:53:39Z"
+      "baseline_measured_at": "2026-10-10T00:45:00Z",
+      "candidate_measured_at": "2026-10-10T00:45:00Z"
     },
     {
       "resource_kind": "qubit",
@@ -517,10 +517,10 @@
         1
       ],
       "parameter": "prob_meas1_prep0",
-      "value": 0.02587890625,
+      "value": 0.0075,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T23:54:22Z",
-      "candidate_measured_at": "2026-10-09T23:54:22Z"
+      "baseline_measured_at": "2026-10-10T00:45:00Z",
+      "candidate_measured_at": "2026-10-10T00:45:00Z"
     },
     {
       "resource_kind": "qubit",
@@ -529,10 +529,10 @@
         1
       ],
       "parameter": "readout_error",
-      "value": 0.026123046875,
+      "value": 0.0186,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T23:55:10Z",
-      "candidate_measured_at": "2026-10-09T23:55:10Z"
+      "baseline_measured_at": "2026-10-10T00:45:00Z",
+      "candidate_measured_at": "2026-10-10T00:45:00Z"
     },
     {
       "resource_kind": "qubit",
@@ -541,10 +541,10 @@
         1
       ],
       "parameter": "readout_length",
-      "value": 1660.0,
+      "value": 1600.0,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T23:55:10Z",
-      "candidate_measured_at": "2026-10-09T23:55:10Z"
+      "baseline_measured_at": "2026-10-10T00:45:00Z",
+      "candidate_measured_at": "2026-10-10T00:45:00Z"
     },
     {
       "resource_kind": "operation",
@@ -554,10 +554,10 @@
         1
       ],
       "parameter": "gate_error",
-      "value": 0.007505797542222803,
+      "value": 0.008487,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T03:44:22Z",
-      "candidate_measured_at": "2026-10-09T03:44:22Z"
+      "baseline_measured_at": "2026-10-09T14:00:00Z",
+      "candidate_measured_at": "2026-10-09T14:00:00Z"
     },
     {
       "resource_kind": "operation",
@@ -567,10 +567,10 @@
         1
       ],
       "parameter": "gate_length",
-      "value": 68.0,
+      "value": 72.0,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T03:44:22Z",
-      "candidate_measured_at": "2026-10-09T03:44:22Z"
+      "baseline_measured_at": "2026-10-09T14:00:00Z",
+      "candidate_measured_at": "2026-10-09T14:00:00Z"
     },
     {
       "resource_kind": "operation",
@@ -579,10 +579,10 @@
         0
       ],
       "parameter": "gate_error",
-      "value": 0.0016484727826683173,
+      "value": 0.0002345,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T00:55:16Z",
-      "candidate_measured_at": "2026-10-09T00:55:16Z"
+      "baseline_measured_at": "2026-10-09T08:30:00Z",
+      "candidate_measured_at": "2026-10-09T08:30:00Z"
     },
     {
       "resource_kind": "operation",
@@ -591,10 +591,10 @@
         0
       ],
       "parameter": "gate_length",
-      "value": 24.0,
+      "value": 32.0,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T00:55:16Z",
-      "candidate_measured_at": "2026-10-09T00:55:16Z"
+      "baseline_measured_at": "2026-10-09T08:30:00Z",
+      "candidate_measured_at": "2026-10-09T08:30:00Z"
     },
     {
       "resource_kind": "operation",
@@ -603,10 +603,10 @@
         1
       ],
       "parameter": "gate_error",
-      "value": 0.0003806704831889462,
+      "value": 0.0011651,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T00:55:14Z",
-      "candidate_measured_at": "2026-10-09T00:55:14Z"
+      "baseline_measured_at": "2026-10-09T07:00:00Z",
+      "candidate_measured_at": "2026-10-09T07:00:00Z"
     },
     {
       "resource_kind": "operation",
@@ -615,10 +615,10 @@
         1
       ],
       "parameter": "gate_length",
-      "value": 24.0,
+      "value": 32.0,
       "measurement": "not_re_measured",
-      "baseline_measured_at": "2026-10-09T00:55:14Z",
-      "candidate_measured_at": "2026-10-09T00:55:14Z"
+      "baseline_measured_at": "2026-10-09T07:00:00Z",
+      "candidate_measured_at": "2026-10-09T07:00:00Z"
     }
   ],
   "error_parameters": [

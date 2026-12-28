@@ -1,8 +1,9 @@
 """Footprint-scoped snapshot comparison (M1.3c, ADR 0005 section 7), fully offline.
 
-The baseline is the committed ``ibm_fez`` capture. Candidates are deterministic edits of it
-(perturbed values, changed and unchanged dates, a unit change, a removed parameter), each with
-its content hash recomputed, so every status is exercised without a live capture.
+The baseline is the committed synthetic ``ibm_fez`` fixture. Candidates are deterministic
+edits of it (perturbed values, changed and unchanged dates, a unit change, a removed
+parameter), each with its content hash recomputed, so every status is exercised without a live
+capture.
 """
 
 import inspect
@@ -42,7 +43,7 @@ from qivot.domain.snapshot import (
 from qivot.storage.snapshots import SqliteSnapshotRepository
 from qivot.storage.sqlite import SqliteRunRepository
 
-FIXTURE = Path(__file__).resolve().parent / "fixtures" / "snapshots" / "ibm_fez.json"
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "snapshots" / "synthetic_ibm_fez.json"
 SUPPORT = {"qiskit_ibm": snapshot_comparison_support()}
 LATER = timedelta(days=1)
 NEW_DATE = {"$datetime": "2026-10-11T00:00:00+00:00"}
@@ -376,7 +377,8 @@ def test_error_values_outside_the_footprint_are_not_listed() -> None:
 
 
 def test_fez_error_values_of_one_by_physical_connection() -> None:
-    """The committed capture's gate_error = 1 entries, as recorded in the M1.3c report."""
+    """The fixture's gate_error = 1 entries, at the positions the M1.3c report recorded for the
+    ibm_fez capture this synthetic fixture replaced (2026-12-28)."""
     properties = _raw(fez())
     at_one = [
         (g["gate"], tuple(g["qubits"]))

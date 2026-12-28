@@ -70,20 +70,36 @@ def _json_files() -> list[Path]:
 
 def test_no_tracked_json_file_holds_a_historical_lookup() -> None:
     files = _json_files()
-    assert ROOT / "tests" / "fixtures" / "snapshots" / "ibm_fez.json" in files
+    assert ROOT / "tests" / "fixtures" / "snapshots" / "synthetic_ibm_fez.json" in files
     holding = [
         str(p.relative_to(ROOT)) for p in files if p.is_file() and MARKER in p.read_text("utf-8")
     ]
     assert holding == []
 
 
-def test_the_committed_ibm_fez_fixture_validates_unchanged_as_a_live_capture() -> None:
+def test_the_committed_fixture_validates_as_a_synthetic_live_capture() -> None:
+    """The committed fixture is made up (2026-12-28, D29(c)) and stands in for a live capture.
+
+    The capture it replaced was exported before captures had ``method`` and
+    ``requested_before``; an export without them still validates, with the defaults.
+    """
+    import json
+
     from qivot.domain.backend import SnapshotSource
     from qivot.domain.snapshot import SnapshotFixture
 
-    path = ROOT / "tests" / "fixtures" / "snapshots" / "ibm_fez.json"
-    fixture = SnapshotFixture.model_validate_json(path.read_text("utf-8"))
-    assert fixture.fixture_origin == "live_capture"
-    assert fixture.snapshot.source is SnapshotSource.LIVE_CALIBRATION
-    assert fixture.captures
-    assert all(c.method == "live_capture" and c.requested_before is None for c in fixture.captures)
+    path = ROOT / "tests" / "fixtures" / "snapshots" / "synthetic_ibm_fez.json"
+    text = path.read_text("utf-8")
+    data = json.loads(text)
+    for capture in data["captures"]:
+        del capture["method"], capture["requested_before"]
+    for fixture in (
+        SnapshotFixture.model_validate_json(text),
+        SnapshotFixture.model_validate(data),
+    ):
+        assert fixture.fixture_origin == "synthetic"
+        assert fixture.snapshot.source is SnapshotSource.LIVE_CALIBRATION
+        assert fixture.captures
+        assert all(
+            c.method == "live_capture" and c.requested_before is None for c in fixture.captures
+        )

@@ -50,11 +50,17 @@ By making a contribution to this project, I certify that:
     this project or the open source license(s) involved.
 ```
 
-## IBM data in the test fixtures
+## Test fixtures and IBM data
 
-**The IBM data under `tests/fixtures/` is not licensed by this project.** It is provided by
-IBM under IBM's own terms; see `tests/fixtures/snapshots/README.md`. It is excluded from the
-built packages. Never commit backfilled calibration data or a store (D29 in `PLAN.md`).
+The calibration fixture under `tests/fixtures/snapshots/` is synthetic: its values are made up
+by `scripts/generate_synthetic_fixture.py` and it holds no IBM data (since 2026-12-28; see
+`tests/fixtures/snapshots/README.md`). Never commit calibration data read from IBM, backfilled
+calibration data or a store (D29 in `PLAN.md`); a test that needs a new calibration case edits
+the synthetic fixture in the test or extends the script.
+
+Commits before 2026-12-28 contain `tests/fixtures/snapshots/ibm_fez.json`, a calibration
+document published by IBM. **That IBM data is not licensed by this project.** It is provided by
+IBM under IBM's own terms. Fixtures are excluded from the built packages.
 
 ## Development setup
 

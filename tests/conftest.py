@@ -366,3 +366,13 @@ def physical_run(
         result=result,
         logical_circuit=base.logical_circuit.model_copy(update={"qasm3": logical_qasm3}),
     )
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _plain_command_output() -> Iterator[None]:
+    """Typer forces colored output when these variables are set, as GitHub Actions does."""
+    with pytest.MonkeyPatch.context() as mp:
+        for name in ("GITHUB_ACTIONS", "FORCE_COLOR", "PY_COLORS"):
+            mp.delenv(name, raising=False)
+        mp.setattr("typer.rich_utils.FORCE_TERMINAL", None)
+        yield

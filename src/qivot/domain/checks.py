@@ -10,6 +10,7 @@ exists.
 import math
 import re
 import tomllib
+from datetime import date, datetime, time
 from enum import StrEnum
 from typing import Any, Literal
 
@@ -33,6 +34,9 @@ RUN_ID_LENGTH = 26
 _RUN_ID = re.compile(r"[0-9A-Z]{26}")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 NAME_MAX_LENGTH = 64
+TOML_INT_MIN = -(2**63)
+TOML_INT_MAX = 2**63 - 1
+"""TOML 1.0 integers are 64-bit; ``tomllib`` reads larger ones without complaint."""
 
 LIMITATIONS: dict[int, str] = {
     1: (
@@ -110,9 +114,19 @@ _UNSUPPORTED_KINDS = {"observable"}
 
 
 def _kind_name(value: object) -> str:
-    return {bool: "a boolean", int: "a whole number", float: "a number", str: "a string"}.get(
-        type(value), f"a TOML {type(value).__name__}"
-    )
+    """The TOML type of a value, in TOML's own words."""
+    names = {
+        bool: "a boolean",
+        int: "a whole number",
+        float: "a number",
+        str: "a string",
+        list: "an array",
+        dict: "a table",
+        datetime: "a date-time",
+        date: "a date",
+        time: "a time",
+    }
+    return names.get(type(value), f"a TOML {type(value).__name__}")
 
 
 class _Checker:
@@ -136,11 +150,25 @@ class _Checker:
             return None
         return value
 
+    def in_range(self, key: str, value: int) -> bool:
+        """Whether a whole number is in TOML's 64-bit range; records the error if not."""
+        if TOML_INT_MIN <= value <= TOML_INT_MAX:
+            return True
+        digits = len(str(abs(value)))
+        self.error(
+            key,
+            f"must be a whole number from -2**63 to 2**63 - 1 (TOML's integer range), not a "
+            f"whole number of {digits} digits",
+        )
+        return False
+
     def number(self, key: str) -> int | float | None:
         """A finite number. Booleans, nan and infinities are refused (amendment b)."""
         value = self.table.get(key)
         if isinstance(value, bool) or not isinstance(value, int | float):
             self.error(key, f"must be a finite number, not {_kind_name(value)}")
+            return None
+        if isinstance(value, int) and not self.in_range(key, value):
             return None
         if not math.isfinite(value):
             self.error(key, f"must be a finite number, not {value}")
@@ -162,6 +190,8 @@ class _Checker:
             if isinstance(value, str):
                 shown = repr(value)
             self.error(key, f"must be {allowed}, not {shown}")
+            return None
+        if not self.in_range(key, value):
             return None
         if value < 0:
             self.error(key, f"must be {allowed}, not {value}")
@@ -188,15 +218,16 @@ def _check(table: dict[str, Any], index: int, errors: list[str]) -> CalibrationC
     if "name" not in table:
         errors.append(f"check {index}: key 'name': missing")
     label = f"check '{name}'" if name else f"check {index}"
-    kind = table.get("kind")
+    raw_kind = table.get("kind")
+    kind = raw_kind if isinstance(raw_kind, str) else None
     if kind in _UNSUPPORTED_KINDS:
         errors.append(
             f"{label}: key 'kind': {kind!r} is a kind of ADR 0013, and this version does not "
             "support it yet; this version evaluates 'calibration_value' and 'calibration_age'"
         )
         return None
-    if kind not in _KEYS:
-        shown = repr(kind) if isinstance(kind, str) else _kind_name(kind)
+    if kind is None or kind not in _KEYS:
+        shown = repr(kind) if kind is not None else _kind_name(raw_kind)
         if "kind" not in table:
             shown = "missing"
         errors.append(
@@ -272,12 +303,30 @@ def parse_check_file(data: bytes) -> CheckFile:
         raise CheckFileError([f"the file is not UTF-8 text: {exc}"]) from exc
     except tomllib.TOMLDecodeError as exc:
         raise CheckFileError([f"the file is not valid TOML: {exc}"]) from exc
+    except ValueError as exc:
+        # tomllib's int() refuses an integer over Python's digit limit (4300 by default).
+        raise CheckFileError(
+            [
+                "the file cannot be read: it holds a whole number too long to read (TOML integers "
+                "are 64-bit)"
+            ]
+        ) from exc
+    except RecursionError as exc:
+        raise CheckFileError(
+            ["the file cannot be read: its arrays or tables are nested too deeply"]
+        ) from exc
     errors: list[str] = []
     for key in sorted(set(document) - {"schema", "check"}):
         errors.append(f"file: key '{key}': not a top-level key of {CHECK_FILE_SCHEMA}")
     schema = document.get("schema")
     if schema != CHECK_FILE_SCHEMA:
-        shown = "missing" if "schema" not in document else repr(schema)
+        shown = (
+            "missing"
+            if "schema" not in document
+            else repr(schema)
+            if isinstance(schema, str)
+            else _kind_name(schema)
+        )
         errors.append(f"file: key 'schema': {shown}; must be {CHECK_FILE_SCHEMA!r}")
     tables = document.get("check")
     if not isinstance(tables, list) or not tables:

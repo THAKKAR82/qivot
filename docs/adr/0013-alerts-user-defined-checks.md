@@ -653,8 +653,15 @@ uses of the named operation, each with its qubits.
 
 **Command:** `qivot check FILE [--as-of TIME] [--json] [--verbose]`. Read-only: both stores
 are opened with SQLite `mode=ro`, nothing is written, no workload is loaded and no network
-call is made. `--as-of` works as in `qivot snapshot ages` (explicit UTC offset; default now,
-to the second, always printed with `as_of_source`).
+call is made. `--as-of` needs an explicit UTC offset, and `as_of` is always printed with
+`as_of_source`. Without `--as-of`, as-of is the current time at full precision, not rounded,
+and is printed exactly (text and JSON), so that passing the printed time back through
+`--as-of` gives the same outcomes. (Corrected in M2a, 2026-12-28: the earlier text said "as
+in `qivot snapshot ages`", whose default is rounded down to the second. With that rounding, a
+capture made earlier in the same second as the check looked later than as-of and was skipped;
+an outside test saw this in 18 of 30 tries. `qivot snapshot ages` and ADR 0011 are
+unchanged.) The same rule applies in M2c to candidate runs: a run created earlier in the same
+second as a check without `--as-of` is at or before as-of.
 
 Names considered: `check` (recommended: says what it does), `alert` (promises a notification
 that Qivot does not send), `watch` (suggests a process that keeps running), `test` (section i).
@@ -666,7 +673,7 @@ that Qivot does not send), `watch` (suggests a process that keeps running), `tes
 | 0 | Every check in the file was evaluated, and no condition is met. |
 | 3 | At least one condition is met, whatever the other checks gave. |
 | 4 | No condition is met, and at least one check could not be evaluated. This includes a run named in the file (baseline, footprint) that is not in the store; the message names the missing ID. |
-| 2 | Usage error: the file cannot be read or parsed, a key is unknown, missing or of the wrong type, a value is out of range (a number that is `nan`, `inf`, `-inf` or a boolean, amendment b; a rate outside (0, 1); a bitstring with other characters than 0 and 1, a selector or prefix where a full run ID is required, the key combinations of section g), two checks share a name, or `--as-of` has no offset. Checked before the store is opened. |
+| 2 | Usage error: the file cannot be read or parsed, a key is unknown, missing or of the wrong type, a value is out of range (a number that is `nan`, `inf`, `-inf` or a boolean, amendment b; a whole number outside TOML's 64-bit range, which `tomllib` does not enforce (2026-12-28); a rate outside (0, 1); a bitstring with other characters than 0 and 1, a selector or prefix where a full run ID is required, the key combinations of section g), two checks share a name, or `--as-of` has no offset. Checked before the store is opened. |
 | 1 | The store is damaged or has another schema version, or any other error reaches `main()`. Nothing is evaluated. |
 
 0, 1 and 2 keep the meaning they have for every Qivot command; 3 and 4 are new and used by no
@@ -707,7 +714,11 @@ says what produced a difference and never proposes a value of n, k, the shift or
 hardware it watches: the footprint run, its backend and, for a fake, the device it is mapped
 to, and the qubits of each matching resource (`gate_error of cz on (0,1) (1,2)`, or `T1 of
 qubits 0, 1, 2`); with more than 12, the default text prints the first 12 in sorted order and
-how many more `--verbose` lists. Whatever the outcome, it prints the figure on the watched
+how many more `--verbose` lists. When nothing matched, no qubits are named as watched
+(`watched_resources` is empty), and the reason and the footprint's available operations and
+parameters are printed instead (2026-12-28). Durations of 72 h or more also give days,
+rounded down to one decimal (`1697 h 46 min 31 s (70.7 days)`); JSON keeps seconds.
+Whatever the outcome, it prints the figure on the watched
 side: the largest value for `any_above`, the smallest for `any_below`, or the oldest age with
 its provider date, each with every resource holding it. When some matching resources have no
 usable value or age, the figure is labeled as covering only those that have one. With "met",

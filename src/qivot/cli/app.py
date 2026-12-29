@@ -1235,8 +1235,8 @@ def check(
         str | None,
         typer.Option(
             "--as-of",
-            help="Evaluate as of this time, with an explicit UTC offset (default: now, to the "
-            "second).",
+            help="Evaluate as of this time, with an explicit UTC offset (default: now, at full "
+            "precision, printed exactly so that passing it back gives the same outcomes).",
         ),
     ] = None,
     as_json: Annotated[bool, typer.Option("--json", help="Print the report as JSON.")] = False,
@@ -1256,8 +1256,8 @@ def check(
     from qivot.cli.render_check import render_check
     from qivot.core.hashing import HASH_PREFIX, sha256_hex
     from qivot.domain.checks import CheckFileError, CheckOutcome, parse_check_file
+    from qivot.services import check_service
     from qivot.services.check_service import CheckService
-    from qivot.services.footprint_age_service import default_as_of
 
     when = parse_as_of(as_of)
     try:
@@ -1283,7 +1283,7 @@ def check(
             checks,
             file,
             HASH_PREFIX + sha256_hex(data),
-            default_as_of() if when is None else when,
+            check_service.utc_now() if when is None else when,
             "now" if when is None else "given",
         )
     finally:

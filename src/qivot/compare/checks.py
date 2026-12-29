@@ -56,10 +56,17 @@ def unit_label(unit: str | None) -> str:
     return f'"{unit}"' if unit else '"" (no unit)'
 
 
+DAYS_FROM_HOURS = 72
+"""From this many hours on, a duration also gives days."""
+SECONDS_PER_DAY = 86400
+
+
 def duration(seconds: float) -> str:
     """Hours, minutes and seconds, rounded down to the second, without trailing zero parts:
-    ``5 min``, ``48 h 5 min``, ``26 h 0 min 1 s``."""
-    hours, rest = divmod(int(seconds), SECONDS_PER_HOUR)
+    ``5 min``, ``48 h 5 min``, ``26 h 0 min 1 s``. From 72 h on, days follow, rounded down to
+    one decimal: ``1697 h 46 min 31 s (70.7 days)``."""
+    whole = int(seconds)
+    hours, rest = divmod(whole, SECONDS_PER_HOUR)
     minutes, secs = divmod(rest, 60)
     parts = []
     if hours:
@@ -68,7 +75,11 @@ def duration(seconds: float) -> str:
         parts.append(f"{minutes} min")
     if secs or not parts:
         parts.append(f"{secs} s")
-    return " ".join(parts)
+    text = " ".join(parts)
+    if hours >= DAYS_FROM_HOURS:
+        tenths = whole * 10 // SECONDS_PER_DAY
+        text += f" ({tenths // 10}.{tenths % 10} days)"
+    return text
 
 
 def stamp(value: datetime) -> str:
@@ -460,10 +471,11 @@ def evaluate(check: CalibrationCheck, report: FootprintAgeReport) -> Evaluation:
             if not resources
             else f"nothing matched: no footprint resource reports {asked}"
         )
+        # Nothing is watched: the hardware is not named for a parameter it does not report.
         return Evaluation(
             not_evaluated,
             footprint,
-            resources,
+            [],
             [],
             [f"{reason} (asked for: {asked})"],
             _available(report),

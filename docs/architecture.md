@@ -150,7 +150,7 @@ The exit codes are a contract.
 | `qivot check` | 0 | Every check in the file was evaluated, and no condition is met. Nothing is stored. |
 | `qivot check` | 3 | At least one condition is met, whatever the other checks gave. The first three lines of the text output (and the JSON `summary`) give the count and names of each outcome. |
 | `qivot check` | 4 | No condition is met, and at least one check could not be evaluated, including a footprint run named in the file that is not in the store. |
-| `qivot check` | 2 | The file cannot be read, is not TOML, or is invalid (an unknown, missing or wrongly typed key; `nan`, `inf`, `-inf` or a boolean in a numeric key; hours that are not whole or are negative; a run ID that is not full; two checks with one name; `kind = "observable"`, which this version does not support yet); or `--as-of` has no UTC offset. Every error names the check and the key. Checked before the store is opened. |
+| `qivot check` | 2 | The file cannot be read, is not TOML, or is invalid (an unknown, missing or wrongly typed key; `nan`, `inf`, `-inf` or a boolean in a numeric key; a whole number outside TOML's 64-bit range; hours that are not whole or are negative; a run ID that is not full; two checks with one name; `kind = "observable"`, which this version does not support yet); or `--as-of` has no UTC offset. Every error names the check and the key. Checked before the store is opened. |
 | `qivot snapshot show`, `qivot snapshot export` | 1 | A snapshot matches nothing or a selector is ambiguous, the saved account could not be read for the export scan, or the export was unsafe or holds historical lookup data. Export writes nothing. |
 | `qivot where` | 0 | Always. It prints the path and opens nothing. |
 | `qivot doctor` | 0 | No check reports `problem`; notes are allowed. Nothing is written. |
@@ -474,7 +474,7 @@ no notification: the user's script, cron job or CI job acts on the exit code or 
 
 ```
 qivot check FILE [--as-of TIME] [--json] [--verbose]
-  0. parse --as-of (offset required; default now, to the second)   → exit 2 if malformed
+  0. parse --as-of (offset required; default now, at full precision) → exit 2 if malformed
      read FILE; tomllib; validate every check (domain/checks.py)    → exit 2, every error
        naming the check and the key; no store opened
   1. open both stores read-only                                     → exit 1 if damaged

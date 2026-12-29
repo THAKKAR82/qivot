@@ -19,9 +19,9 @@ from qiskit_ibm_runtime.utils.backend_converter import convert_to_target
 
 from qivot.adapters.qiskit_ibm.adapter import (
     QiskitWorkloadLoader,
-    _native_circuit,
     compiler_info,
     layout_of,
+    native_circuit,
 )
 from qivot.adapters.qiskit_ibm.jsonable import from_jsonable
 from qivot.adapters.qiskit_ibm.redact import is_redaction_tag
@@ -94,7 +94,7 @@ def compile_for_target(
     workload: LoadedWorkload, target: Target, config: CompileConfig
 ) -> PreflightOutput:
     """``qivot run``'s transpiler call, with ``target`` in place of the backend."""
-    circuit = _native_circuit(workload.native)
+    circuit = native_circuit(workload.native)
     try:
         compiled = transpile(
             circuit,

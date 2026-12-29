@@ -1,24 +1,23 @@
 """IBM/Qiskit provider adapter (M0: local IBM fake backends only, no network)."""
 
-import importlib.util
 import inspect
-import sys
 import time
 from datetime import UTC, datetime
-from pathlib import Path
 
 import qiskit
-from qiskit import QuantumCircuit, transpile
+from qiskit import transpile
 from qiskit.primitives import BackendSamplerV2
 from qiskit.providers import BackendV2
 from qiskit_ibm_runtime import fake_provider
 from qiskit_ibm_runtime.fake_provider.fake_backend import FakeBackendV2
 
+from qivot.adapters.qiskit_common.circuits import layout_of, native_circuit
+from qivot.adapters.qiskit_common.workload import QiskitWorkloadLoader
 from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
 from qivot.adapters.qiskit_ibm.jsonable import to_jsonable
 from qivot.adapters.qiskit_ibm.summarize import summarize_circuit
-from qivot.core.errors import UnknownBackendError, WorkloadLoadError
-from qivot.core.hashing import hash_json, sha256_hex
+from qivot.core.errors import UnknownBackendError
+from qivot.core.hashing import hash_json
 from qivot.core.ports import (
     CompiledCircuit,
     ExecutionOutput,
@@ -26,9 +25,21 @@ from qivot.core.ports import (
     ResolvedBackend,
 )
 from qivot.domain.backend import Backend, BackendSnapshot, SnapshotSource
-from qivot.domain.circuit import CompilationRecord, CompileConfig, CompilerInfo, Layout
+from qivot.domain.circuit import CompilationRecord, CompileConfig, CompilerInfo
 from qivot.domain.execution import ExecutionConfig, ExecutionResult
-from qivot.domain.provenance import WorkloadSource
+
+# Re-exported for existing imports: the loader and layout_of are shared with the IQM adapter.
+__all__ = [
+    "QiskitFakeBackendCatalog",
+    "QiskitIbmAdapter",
+    "QiskitSamplerExecutor",
+    "QiskitTranspiler",
+    "QiskitWorkloadLoader",
+    "compiler_info",
+    "fake_backend_classes",
+    "layout_of",
+    "native_circuit",
+]
 
 # Qiskit core's backend sampler. The deprecated qiskit_ibm_runtime.SamplerV2 "local testing
 # mode" delegates to exactly this class for fake backends; calling it directly avoids the
@@ -36,71 +47,10 @@ from qivot.domain.provenance import WorkloadSource
 PRIMITIVE_NAME = "qiskit.primitives.BackendSamplerV2"
 
 
-def _native_circuit(handle: object) -> QuantumCircuit:
-    if not isinstance(handle, QuantumCircuit):
-        raise TypeError(f"expected a Qiskit QuantumCircuit handle, got {type(handle).__name__}")
-    return handle
-
-
 def _native_backend(handle: object) -> BackendV2:
     if not isinstance(handle, BackendV2):
         raise TypeError(f"expected a Qiskit BackendV2 handle, got {type(handle).__name__}")
     return handle
-
-
-class QiskitWorkloadLoader:
-    """Loads a Python file and calls ``entrypoint()``, which must return a QuantumCircuit."""
-
-    def load(self, path: Path, entrypoint: str) -> LoadedWorkload:
-        path = path.resolve()
-        try:
-            source = path.read_bytes()
-        except OSError as exc:
-            raise WorkloadLoadError(f"cannot read workload file {path}: {exc}") from exc
-        digest = sha256_hex(source)
-
-        module_name = f"qivot_workload_{digest[:16]}"
-        spec = importlib.util.spec_from_file_location(module_name, path)
-        if spec is None or spec.loader is None:
-            raise WorkloadLoadError(f"cannot import workload file {path}")
-        module = importlib.util.module_from_spec(spec)
-        sys.modules[module_name] = module
-        try:
-            spec.loader.exec_module(module)
-            build = getattr(module, entrypoint, None)
-            if not callable(build):
-                raise WorkloadLoadError(f"{path} has no callable {entrypoint!r}")
-            circuit = build()
-        except WorkloadLoadError:
-            raise
-        except SystemExit as exc:
-            # sys.exit() in a workload, at import or in the entrypoint, is a load error, not the
-            # end of Qivot. KeyboardInterrupt is not caught: Ctrl-C still stops Qivot.
-            code = "" if exc.code is None else repr(exc.code)
-            raise WorkloadLoadError(
-                f"workload {path}:{entrypoint} called sys.exit({code}) while loading"
-            ) from exc
-        except Exception as exc:
-            raise WorkloadLoadError(
-                f"workload {path}:{entrypoint} raised {type(exc).__name__}: {exc}"
-            ) from exc
-        finally:
-            sys.modules.pop(module_name, None)
-
-        if not isinstance(circuit, QuantumCircuit):
-            raise WorkloadLoadError(
-                f"{entrypoint}() must return a qiskit QuantumCircuit, got {type(circuit).__name__}"
-            )
-        return LoadedWorkload(
-            source=WorkloadSource(
-                source_path=str(path),
-                source_sha256=digest,
-                entrypoint=entrypoint,
-                name=circuit.name or path.stem,
-            ),
-            logical=summarize_circuit(circuit),
-            native=circuit,
-        )
 
 
 def fake_backend_classes() -> dict[str, type[FakeBackendV2]]:
@@ -179,21 +129,11 @@ def compiler_info() -> CompilerInfo:
     return CompilerInfo(name="qiskit.transpile", version=qiskit.__version__)
 
 
-def layout_of(compiled: QuantumCircuit) -> Layout | None:
-    """The physical layout the transpiler reports, or None when it reports none."""
-    if compiled.layout is None:
-        return None
-    return Layout(
-        initial=[int(q) for q in compiled.layout.initial_index_layout(filter_ancillas=True)],
-        final=[int(q) for q in compiled.layout.final_index_layout()],
-    )
-
-
 class QiskitTranspiler:
     def compile(
         self, workload: LoadedWorkload, backend: ResolvedBackend, config: CompileConfig
     ) -> CompiledCircuit:
-        circuit = _native_circuit(workload.native)
+        circuit = native_circuit(workload.native)
         native_backend = _native_backend(backend.native)
         start = time.perf_counter()
         compiled = transpile(
@@ -219,7 +159,7 @@ class QiskitSamplerExecutor:
     def execute(
         self, compiled: CompiledCircuit, backend: ResolvedBackend, config: ExecutionConfig
     ) -> ExecutionOutput:
-        circuit = _native_circuit(compiled.native)
+        circuit = native_circuit(compiled.native)
         options: dict[str, object] = {"default_shots": config.shots}
         if config.seed_simulator is not None:
             options["seed_simulator"] = config.seed_simulator

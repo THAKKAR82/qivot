@@ -2,6 +2,9 @@
 
 import hashlib
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -198,3 +201,50 @@ def test_seed_on_a_backend_that_honors_it_seeds_both_stages(
     record = stored(store, result.stdout.strip())
     assert record["compilation"]["config"]["seed_transpiler"] == 7  # type: ignore[index]
     assert record["execution"]["config"]["seed_simulator"] == 7  # type: ignore[index]
+
+
+# --- the IQM entry, with the IQM SDK blocked ----------------------------------------------
+
+SRC = Path(__file__).resolve().parents[1] / "src"
+BLOCKED_LAUNCH = (
+    "import sys\n"
+    "sys.modules['iqm'] = None\n"
+    "from qivot.cli.app import main\n"
+    "sys.argv = ['qivot', *sys.argv[1:]]\n"
+    "main()\n"
+)
+
+
+def test_iqm_fake_garnet_without_the_iqm_extra_exits_2_before_any_store_exists(
+    tmp_path: Path,
+) -> None:
+    env = {
+        "PATH": os.environ.get("PATH", ""),
+        "PYTHONPATH": str(SRC),
+        "HOME": str(tmp_path),
+        "QIVOT_HOME": str(tmp_path / "store"),
+    }
+    if (systemroot := os.environ.get("SYSTEMROOT")) is not None:
+        env["SYSTEMROOT"] = systemroot
+    out = subprocess.run(
+        [sys.executable, "-c", BLOCKED_LAUNCH, "run", "absent.py", "--backend", "iqm_fake_garnet"],
+        capture_output=True,
+        text=True,
+        env=env,
+        cwd=tmp_path,
+        timeout=300,
+        check=False,
+    )
+    assert out.returncode == 2
+    assert out.stderr == "error: this command needs the iqm extra: pip install 'qivot[iqm]'\n"
+    assert not (tmp_path / "store").exists()
+
+
+def test_the_registry_lists_iqm_with_its_withheld_reason() -> None:
+    assert providers.IQM in providers.PROVIDERS
+    assert provider_for_backend("iqm_fake_garnet") is providers.IQM
+    assert withheld_resource_comparisons() == {
+        "qiskit_iqm": "IQM physical resources are compared by name from IQM-1b"
+    }
+    assert providers.IQM.simulator_seed_ignored_by("iqm_fake_garnet") == "iqm-client 37.1.1"
+    assert IBM.simulator_seed_ignored_by("fake_fez") is None

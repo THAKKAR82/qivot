@@ -9,16 +9,20 @@ The ``ibm`` and ``iqm`` extras cannot share an environment, so this drives both 
    runs, and ``qivot compare`` (text and ``--json``) on the IQM pair, the IBM pair and one
    IQM-IBM pair.
 
-Every output of step 3 must be byte-identical between the two environments, and the store's
-bytes must not change during step 3. Offline: no network, no account. Run from the checkout:
+Every output of step 3 must be byte-identical between the two environments, except the numpy
+version a comparison's sampling floor records in ``rng`` (each environment records its own),
+and the store's bytes must not change during step 3. Offline: no network, no account. Run
+from the checkout:
 
     .venv/bin/python scripts/check_cross_environment.py \\
         --ibm .venv/bin/qivot --iqm .venv-iqm/bin/qivot
 """
 
 import argparse
+import difflib
 import hashlib
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -44,6 +48,15 @@ def record(command: Path, store: Path, backend: str) -> str:
     return qivot(command, store, "run", str(BELL), "--backend", backend, "--seed", "7").strip()
 
 
+RNG_VERSION = re.compile(r'("rng": "[^"]*; numpy )[^"]+"')
+
+
+def _without_rng_version(output: str) -> str:
+    """A comparison records the numpy version that drew its sampling floor (``rng``); each
+    environment records its own. Every number must still be equal."""
+    return RNG_VERSION.sub(r'\1<version>"', output)
+
+
 def digest(store: Path) -> str:
     return hashlib.sha256((store / "qci.db").read_bytes()).hexdigest()
 
@@ -64,16 +77,30 @@ def main() -> int:
             for extra in ([], ["--json"], ["--verbose"]):
                 reads.append(["compare", baseline, candidate, "--observable", "bell=00,11", *extra])
         before = digest(store)
-        differ = []
+        differ: list[list[str]] = []
+        numpy_only: list[list[str]] = []
         for read in reads:
             ibm_out, iqm_out = qivot(args.ibm, store, *read), qivot(args.iqm, store, *read)
-            status = "same" if ibm_out == iqm_out else "DIFFERS"
+            if ibm_out == iqm_out:
+                status = "same"
+            elif _without_rng_version(ibm_out) == _without_rng_version(iqm_out):
+                status = "same, except the recorded numpy version"
+                numpy_only.append(read)
+            else:
+                status = "DIFFERS"
             print(f"{status:8} qivot {' '.join(read)}")
-            if ibm_out != iqm_out:
+            if status == "DIFFERS":
                 differ.append(read)
+                diff = difflib.unified_diff(
+                    ibm_out.splitlines(), iqm_out.splitlines(), "ibm", "iqm", lineterm="", n=1
+                )
+                print("\n".join(f"         {line}" for line in list(diff)[:40]))
         unchanged = digest(store) == before
         print(f"IQM runs: {', '.join(iqm_runs)}; IBM runs: {', '.join(ibm_runs)}")
-        print(f"{len(reads) - len(differ)} of {len(reads)} reads identical in both environments")
+        print(
+            f"{len(reads) - len(differ)} of {len(reads)} reads identical in both environments, "
+            f"{len(numpy_only)} of them except the numpy version a comparison records"
+        )
         print(f"store bytes unchanged by the reads: {unchanged}")
         return 0 if not differ and unchanged else 1
 

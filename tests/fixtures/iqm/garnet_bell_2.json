@@ -1,0 +1,1271 @@
+{
+  "run_id": "01MAZZKHFN23DHYQST2D8AASMR",
+  "schema_version": 1,
+  "qci_version": "0.3.0.dev0",
+  "created_at": "2026-12-29T04:05:47.125081Z",
+  "status": "succeeded",
+  "error": null,
+  "tags": {},
+  "workload": {
+    "source_path": "examples/bell.py",
+    "source_sha256": "9dc3da4c42cf2146f52c9728a66f7754a9015f4df224f8913d31fbd084af0374",
+    "entrypoint": "build",
+    "name": "bell"
+  },
+  "provenance": {
+    "git": {
+      "commit": "0ae9677bbda29c7c29a2ebedd555cfd3d61c1dca",
+      "branch": "feat/iqm-1a-offline-runs",
+      "dirty": false,
+      "remote": null
+    },
+    "environment": {
+      "python_version": "3.13.18",
+      "python_implementation": "CPython",
+      "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+      "packages": {
+        "iqm-client": "37.1.1",
+        "qci": "0.3.0.dev0",
+        "qiskit": "2.1.2",
+        "qiskit-aer": "0.17.2"
+      },
+      "config_hash": "sha256:640bf53159f111519b05d520dd4c0a73fca0a97682c6e81126858301f6bb9846"
+    }
+  },
+  "logical_circuit": {
+    "num_qubits": 2,
+    "num_clbits": 2,
+    "depth": 3,
+    "size": 4,
+    "op_counts": {
+      "cx": 1,
+      "h": 1,
+      "measure": 2
+    },
+    "two_qubit_gate_count": 1,
+    "two_qubit_edges": [
+      [
+        0,
+        1
+      ]
+    ],
+    "qasm3": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\nbit[2] c;\nqubit[2] q;\nh q[0];\ncx q[0], q[1];\nc[0] = measure q[0];\nc[1] = measure q[1];\n",
+    "qasm3_error": null,
+    "exporter": {
+      "name": "qiskit.qasm3",
+      "version": "2.1.2"
+    }
+  },
+  "backend": {
+    "provider": "qiskit_iqm",
+    "name": "iqm_fake_garnet",
+    "version": null,
+    "num_qubits": 20,
+    "is_simulator": true
+  },
+  "backend_snapshot": {
+    "source": "static_fake",
+    "captured_at": "2026-12-29T04:05:48.166473Z",
+    "calibrated_at": null,
+    "basis_gates": [
+      "cz",
+      "delay",
+      "id",
+      "measure",
+      "r"
+    ],
+    "coupling_edges": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        1,
+        4
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        5,
+        6
+      ],
+      [
+        7,
+        2
+      ],
+      [
+        7,
+        8
+      ],
+      [
+        7,
+        12
+      ],
+      [
+        8,
+        3
+      ],
+      [
+        8,
+        9
+      ],
+      [
+        8,
+        13
+      ],
+      [
+        9,
+        4
+      ],
+      [
+        9,
+        10
+      ],
+      [
+        9,
+        14
+      ],
+      [
+        10,
+        5
+      ],
+      [
+        10,
+        11
+      ],
+      [
+        11,
+        6
+      ],
+      [
+        12,
+        13
+      ],
+      [
+        13,
+        14
+      ],
+      [
+        15,
+        10
+      ],
+      [
+        15,
+        14
+      ],
+      [
+        15,
+        16
+      ],
+      [
+        15,
+        19
+      ],
+      [
+        16,
+        11
+      ],
+      [
+        17,
+        13
+      ],
+      [
+        17,
+        18
+      ],
+      [
+        18,
+        14
+      ],
+      [
+        18,
+        19
+      ]
+    ],
+    "provider_raw": {
+      "qiskit_backend_name": "IQMFakeGarnetBackend",
+      "iqm_component_indexes": {
+        "0": "QB1",
+        "1": "QB2",
+        "2": "QB3",
+        "3": "QB4",
+        "4": "QB5",
+        "5": "QB6",
+        "6": "QB7",
+        "7": "QB8",
+        "8": "QB9",
+        "9": "QB10",
+        "10": "QB11",
+        "11": "QB12",
+        "12": "QB13",
+        "13": "QB14",
+        "14": "QB15",
+        "15": "QB16",
+        "16": "QB17",
+        "17": "QB18",
+        "18": "QB19",
+        "19": "QB20"
+      },
+      "calibration_set_id": {
+        "$uuid": "00000000-0000-0000-0000-000000000000"
+      },
+      "dynamic_quantum_architecture": {
+        "calibration_set_id": {
+          "$uuid": "00000000-0000-0000-0000-000000000000"
+        },
+        "qubits": [
+          "QB1",
+          "QB2",
+          "QB3",
+          "QB4",
+          "QB5",
+          "QB6",
+          "QB7",
+          "QB8",
+          "QB9",
+          "QB10",
+          "QB11",
+          "QB12",
+          "QB13",
+          "QB14",
+          "QB15",
+          "QB16",
+          "QB17",
+          "QB18",
+          "QB19",
+          "QB20"
+        ],
+        "computational_resonators": [],
+        "gates": {
+          "prx": {
+            "implementations": {
+              "__fake": {
+                "loci": [
+                  [
+                    "QB1"
+                  ],
+                  [
+                    "QB2"
+                  ],
+                  [
+                    "QB3"
+                  ],
+                  [
+                    "QB4"
+                  ],
+                  [
+                    "QB5"
+                  ],
+                  [
+                    "QB6"
+                  ],
+                  [
+                    "QB7"
+                  ],
+                  [
+                    "QB8"
+                  ],
+                  [
+                    "QB9"
+                  ],
+                  [
+                    "QB10"
+                  ],
+                  [
+                    "QB11"
+                  ],
+                  [
+                    "QB12"
+                  ],
+                  [
+                    "QB13"
+                  ],
+                  [
+                    "QB14"
+                  ],
+                  [
+                    "QB15"
+                  ],
+                  [
+                    "QB16"
+                  ],
+                  [
+                    "QB17"
+                  ],
+                  [
+                    "QB18"
+                  ],
+                  [
+                    "QB19"
+                  ],
+                  [
+                    "QB20"
+                  ]
+                ]
+              }
+            },
+            "default_implementation": "__fake",
+            "override_default_implementation": {}
+          },
+          "cz": {
+            "implementations": {
+              "__fake": {
+                "loci": [
+                  [
+                    "QB1",
+                    "QB2"
+                  ],
+                  [
+                    "QB1",
+                    "QB4"
+                  ],
+                  [
+                    "QB2",
+                    "QB5"
+                  ],
+                  [
+                    "QB3",
+                    "QB4"
+                  ],
+                  [
+                    "QB8",
+                    "QB3"
+                  ],
+                  [
+                    "QB4",
+                    "QB5"
+                  ],
+                  [
+                    "QB9",
+                    "QB4"
+                  ],
+                  [
+                    "QB5",
+                    "QB6"
+                  ],
+                  [
+                    "QB10",
+                    "QB5"
+                  ],
+                  [
+                    "QB6",
+                    "QB7"
+                  ],
+                  [
+                    "QB11",
+                    "QB6"
+                  ],
+                  [
+                    "QB12",
+                    "QB7"
+                  ],
+                  [
+                    "QB8",
+                    "QB9"
+                  ],
+                  [
+                    "QB8",
+                    "QB13"
+                  ],
+                  [
+                    "QB9",
+                    "QB10"
+                  ],
+                  [
+                    "QB9",
+                    "QB14"
+                  ],
+                  [
+                    "QB10",
+                    "QB11"
+                  ],
+                  [
+                    "QB10",
+                    "QB15"
+                  ],
+                  [
+                    "QB11",
+                    "QB12"
+                  ],
+                  [
+                    "QB16",
+                    "QB11"
+                  ],
+                  [
+                    "QB17",
+                    "QB12"
+                  ],
+                  [
+                    "QB13",
+                    "QB14"
+                  ],
+                  [
+                    "QB14",
+                    "QB15"
+                  ],
+                  [
+                    "QB18",
+                    "QB14"
+                  ],
+                  [
+                    "QB16",
+                    "QB15"
+                  ],
+                  [
+                    "QB19",
+                    "QB15"
+                  ],
+                  [
+                    "QB16",
+                    "QB17"
+                  ],
+                  [
+                    "QB16",
+                    "QB20"
+                  ],
+                  [
+                    "QB18",
+                    "QB19"
+                  ],
+                  [
+                    "QB19",
+                    "QB20"
+                  ]
+                ]
+              }
+            },
+            "default_implementation": "__fake",
+            "override_default_implementation": {}
+          },
+          "measure": {
+            "implementations": {
+              "__fake": {
+                "loci": [
+                  [
+                    "QB1"
+                  ],
+                  [
+                    "QB2"
+                  ],
+                  [
+                    "QB3"
+                  ],
+                  [
+                    "QB4"
+                  ],
+                  [
+                    "QB5"
+                  ],
+                  [
+                    "QB6"
+                  ],
+                  [
+                    "QB7"
+                  ],
+                  [
+                    "QB8"
+                  ],
+                  [
+                    "QB9"
+                  ],
+                  [
+                    "QB10"
+                  ],
+                  [
+                    "QB11"
+                  ],
+                  [
+                    "QB12"
+                  ],
+                  [
+                    "QB13"
+                  ],
+                  [
+                    "QB14"
+                  ],
+                  [
+                    "QB15"
+                  ],
+                  [
+                    "QB16"
+                  ],
+                  [
+                    "QB17"
+                  ],
+                  [
+                    "QB18"
+                  ],
+                  [
+                    "QB19"
+                  ],
+                  [
+                    "QB20"
+                  ]
+                ]
+              }
+            },
+            "default_implementation": "__fake",
+            "override_default_implementation": {}
+          }
+        }
+      },
+      "static_quantum_architecture": {
+        "dut_label": "M153_W0_P06_Z99",
+        "qubits": [
+          "QB1",
+          "QB2",
+          "QB3",
+          "QB4",
+          "QB5",
+          "QB6",
+          "QB7",
+          "QB8",
+          "QB9",
+          "QB10",
+          "QB11",
+          "QB12",
+          "QB13",
+          "QB14",
+          "QB15",
+          "QB16",
+          "QB17",
+          "QB18",
+          "QB19",
+          "QB20"
+        ],
+        "computational_resonators": [],
+        "connectivity": [
+          [
+            "QB1",
+            "QB2"
+          ],
+          [
+            "QB1",
+            "QB4"
+          ],
+          [
+            "QB2",
+            "QB5"
+          ],
+          [
+            "QB3",
+            "QB4"
+          ],
+          [
+            "QB3",
+            "QB8"
+          ],
+          [
+            "QB4",
+            "QB5"
+          ],
+          [
+            "QB4",
+            "QB9"
+          ],
+          [
+            "QB5",
+            "QB6"
+          ],
+          [
+            "QB5",
+            "QB10"
+          ],
+          [
+            "QB6",
+            "QB7"
+          ],
+          [
+            "QB6",
+            "QB11"
+          ],
+          [
+            "QB7",
+            "QB12"
+          ],
+          [
+            "QB8",
+            "QB9"
+          ],
+          [
+            "QB8",
+            "QB13"
+          ],
+          [
+            "QB9",
+            "QB10"
+          ],
+          [
+            "QB9",
+            "QB14"
+          ],
+          [
+            "QB10",
+            "QB11"
+          ],
+          [
+            "QB10",
+            "QB15"
+          ],
+          [
+            "QB11",
+            "QB12"
+          ],
+          [
+            "QB11",
+            "QB16"
+          ],
+          [
+            "QB12",
+            "QB17"
+          ],
+          [
+            "QB13",
+            "QB14"
+          ],
+          [
+            "QB14",
+            "QB15"
+          ],
+          [
+            "QB14",
+            "QB18"
+          ],
+          [
+            "QB15",
+            "QB16"
+          ],
+          [
+            "QB15",
+            "QB19"
+          ],
+          [
+            "QB16",
+            "QB17"
+          ],
+          [
+            "QB16",
+            "QB20"
+          ],
+          [
+            "QB18",
+            "QB19"
+          ],
+          [
+            "QB19",
+            "QB20"
+          ]
+        ]
+      },
+      "error_profile": {
+        "t1s": {
+          "QB1": 37741.0,
+          "QB2": 32584.0,
+          "QB3": 24468.0,
+          "QB4": 11555.0,
+          "QB5": 34257.0,
+          "QB6": 40051.0,
+          "QB7": 35708.0,
+          "QB8": 25686.0,
+          "QB9": 34113.0,
+          "QB10": 37391.0,
+          "QB11": 25809.0,
+          "QB12": 60725.0,
+          "QB13": 44802.0,
+          "QB14": 48137.0,
+          "QB15": 39052.0,
+          "QB16": 43968.0,
+          "QB17": 36670.0,
+          "QB18": 38151.0,
+          "QB19": 50012.0,
+          "QB20": 54911.0
+        },
+        "t2s": {
+          "QB1": 9180.0,
+          "QB2": 10040.0,
+          "QB3": 10950.0,
+          "QB4": 9670.0,
+          "QB5": 8960.0,
+          "QB6": 10130.0,
+          "QB7": 8590.0,
+          "QB8": 9050.0,
+          "QB9": 9380.0,
+          "QB10": 9820.0,
+          "QB11": 9460.0,
+          "QB12": 9940.0,
+          "QB13": 10070.0,
+          "QB14": 9030.0,
+          "QB15": 9590.0,
+          "QB16": 9710.0,
+          "QB17": 10180.0,
+          "QB18": 9250.0,
+          "QB19": 8270.0,
+          "QB20": 11930.0
+        },
+        "single_qubit_gate_depolarizing_error_parameters": {
+          "prx": {
+            "QB1": 0.00085,
+            "QB2": 0.00183,
+            "QB3": 0.00165,
+            "QB4": 0.00111,
+            "QB5": 0.00114,
+            "QB6": 0.00384,
+            "QB7": 0.00265,
+            "QB8": 0.00084,
+            "QB9": 0.00122,
+            "QB10": 0.00113,
+            "QB11": 0.00274,
+            "QB12": 0.00076,
+            "QB13": 0.00089,
+            "QB14": 0.00074,
+            "QB15": 0.00278,
+            "QB16": 0.00067,
+            "QB17": 0.00085,
+            "QB18": 0.00061,
+            "QB19": 0.00069,
+            "QB20": 0.00088
+          }
+        },
+        "two_qubit_gate_depolarizing_error_parameters": {
+          "cz": {
+            "$items": [
+              [
+                [
+                  "QB1",
+                  "QB2"
+                ],
+                0.00578
+              ],
+              [
+                [
+                  "QB1",
+                  "QB4"
+                ],
+                0.00804
+              ],
+              [
+                [
+                  "QB2",
+                  "QB5"
+                ],
+                0.00749
+              ],
+              [
+                [
+                  "QB3",
+                  "QB4"
+                ],
+                0.00809
+              ],
+              [
+                [
+                  "QB8",
+                  "QB3"
+                ],
+                0.00599
+              ],
+              [
+                [
+                  "QB4",
+                  "QB5"
+                ],
+                0.00431
+              ],
+              [
+                [
+                  "QB9",
+                  "QB4"
+                ],
+                0.0065
+              ],
+              [
+                [
+                  "QB5",
+                  "QB6"
+                ],
+                0.00474
+              ],
+              [
+                [
+                  "QB10",
+                  "QB5"
+                ],
+                0.00339
+              ],
+              [
+                [
+                  "QB6",
+                  "QB7"
+                ],
+                0.00527
+              ],
+              [
+                [
+                  "QB11",
+                  "QB6"
+                ],
+                0.01401
+              ],
+              [
+                [
+                  "QB12",
+                  "QB7"
+                ],
+                0.00294
+              ],
+              [
+                [
+                  "QB8",
+                  "QB9"
+                ],
+                0.00399
+              ],
+              [
+                [
+                  "QB8",
+                  "QB13"
+                ],
+                0.00485
+              ],
+              [
+                [
+                  "QB9",
+                  "QB10"
+                ],
+                0.00638
+              ],
+              [
+                [
+                  "QB9",
+                  "QB14"
+                ],
+                0.00548
+              ],
+              [
+                [
+                  "QB10",
+                  "QB11"
+                ],
+                0.00682
+              ],
+              [
+                [
+                  "QB10",
+                  "QB15"
+                ],
+                0.00961
+              ],
+              [
+                [
+                  "QB11",
+                  "QB12"
+                ],
+                0.00899
+              ],
+              [
+                [
+                  "QB16",
+                  "QB11"
+                ],
+                0.00712
+              ],
+              [
+                [
+                  "QB17",
+                  "QB12"
+                ],
+                0.00407
+              ],
+              [
+                [
+                  "QB13",
+                  "QB14"
+                ],
+                0.00251
+              ],
+              [
+                [
+                  "QB14",
+                  "QB15"
+                ],
+                0.00506
+              ],
+              [
+                [
+                  "QB18",
+                  "QB14"
+                ],
+                0.0042
+              ],
+              [
+                [
+                  "QB16",
+                  "QB15"
+                ],
+                0.00771
+              ],
+              [
+                [
+                  "QB19",
+                  "QB15"
+                ],
+                0.00711
+              ],
+              [
+                [
+                  "QB16",
+                  "QB17"
+                ],
+                0.00643
+              ],
+              [
+                [
+                  "QB16",
+                  "QB20"
+                ],
+                0.00562
+              ],
+              [
+                [
+                  "QB18",
+                  "QB19"
+                ],
+                0.00507
+              ],
+              [
+                [
+                  "QB19",
+                  "QB20"
+                ],
+                0.00578
+              ]
+            ]
+          }
+        },
+        "single_qubit_gate_durations": {
+          "prx": 20.0
+        },
+        "two_qubit_gate_durations": {
+          "cz": 40.0
+        },
+        "readout_errors": {
+          "QB1": {
+            "0": 0.0255,
+            "1": 0.026
+          },
+          "QB2": {
+            "0": 0.0245,
+            "1": 0.024
+          },
+          "QB3": {
+            "0": 0.0285,
+            "1": 0.0245
+          },
+          "QB4": {
+            "0": 0.0245,
+            "1": 0.024
+          },
+          "QB5": {
+            "0": 0.025,
+            "1": 0.0255
+          },
+          "QB6": {
+            "0": 0.0265,
+            "1": 0.0275
+          },
+          "QB7": {
+            "0": 0.0255,
+            "1": 0.026
+          },
+          "QB8": {
+            "0": 0.029,
+            "1": 0.025
+          },
+          "QB9": {
+            "0": 0.026,
+            "1": 0.0245
+          },
+          "QB10": {
+            "0": 0.022,
+            "1": 0.0245
+          },
+          "QB11": {
+            "0": 0.028,
+            "1": 0.0245
+          },
+          "QB12": {
+            "0": 0.0255,
+            "1": 0.025
+          },
+          "QB13": {
+            "0": 0.0265,
+            "1": 0.0255
+          },
+          "QB14": {
+            "0": 0.024,
+            "1": 0.0245
+          },
+          "QB15": {
+            "0": 0.023,
+            "1": 0.0245
+          },
+          "QB16": {
+            "0": 0.022,
+            "1": 0.0255
+          },
+          "QB17": {
+            "0": 0.024,
+            "1": 0.024
+          },
+          "QB18": {
+            "0": 0.0245,
+            "1": 0.026
+          },
+          "QB19": {
+            "0": 0.025,
+            "1": 0.0255
+          },
+          "QB20": {
+            "0": 0.028,
+            "1": 0.0285
+          }
+        },
+        "name": "Garnet"
+      }
+    }
+  },
+  "compilation": {
+    "compiler": {
+      "name": "iqm.qiskit_iqm.transpile_to_IQM",
+      "version": "37.1.1"
+    },
+    "config": {
+      "optimization_level": 2,
+      "seed_transpiler": 7
+    },
+    "config_hash": "sha256:86a6213975ebd884547e1830a0aca4d608d2af6e89d2afd5e4d36157a43fcfef",
+    "output": {
+      "num_qubits": 20,
+      "num_clbits": 2,
+      "depth": 4,
+      "size": 6,
+      "op_counts": {
+        "cz": 1,
+        "measure": 2,
+        "r": 3
+      },
+      "two_qubit_gate_count": 1,
+      "two_qubit_edges": [
+        [
+          3,
+          4
+        ]
+      ],
+      "qasm3": "OPENQASM 3.0;\ninclude \"stdgates.inc\";\ngate r(p0, p1) _gate_q_0 {\n  U(p0, -pi/2 + p1, pi/2 - p1) _gate_q_0;\n}\nbit[2] c;\nr(pi/2, 3*pi/2) $3;\nr(pi/2, 3*pi/2) $4;\ncz $3, $4;\nr(pi/2, 5*pi/2) $4;\nc[0] = measure $3;\nc[1] = measure $4;\n",
+      "qasm3_error": null,
+      "exporter": {
+        "name": "qiskit.qasm3",
+        "version": "2.1.2"
+      }
+    },
+    "layout": {
+      "initial": [
+        3,
+        4
+      ],
+      "final": [
+        3,
+        4
+      ]
+    },
+    "duration_ms": 6.325833033770323
+  },
+  "execution": {
+    "config": {
+      "shots": 1000,
+      "seed_simulator": null
+    },
+    "config_hash": "sha256:91d13bc3c5be3877744a0e00659d1bccab8b26cab9cf1a4fc1f614027fd16359",
+    "primitive": "iqm.qiskit_iqm.IQMFakeBackend.run",
+    "started_at": "2026-12-29T04:05:48.175210Z",
+    "finished_at": "2026-12-29T04:05:48.615232Z",
+    "provider_job_id": "f6192253-9576-424b-944f-b3602a3f0f1c"
+  },
+  "result": {
+    "counts": {
+      "c": {
+        "00": 464,
+        "01": 39,
+        "10": 19,
+        "11": 478
+      }
+    },
+    "total_shots": 1000,
+    "provider_metadata": {
+      "simulator_seed": {
+        "honored": false,
+        "note": "iqm_fake_garnet ignores a simulator seed (iqm-client 37.1.1); no simulator seed is recorded"
+      },
+      "aer_result": {
+        "backend_name": "aer_simulator",
+        "backend_version": "0.17.2",
+        "date": "2026-12-28T23:05:48.614816",
+        "header": null,
+        "job_id": "f6192253-9576-424b-944f-b3602a3f0f1c",
+        "status": "COMPLETED",
+        "success": true,
+        "results": [
+          {
+            "shots": 1000,
+            "success": true,
+            "data": {
+              "counts": {
+                "0x1": 39,
+                "0x2": 19,
+                "0x3": 478,
+                "0x0": 464
+              }
+            },
+            "meas_level": {
+              "$enum": [
+                "qiskit.result.models.MeasLevel",
+                2
+              ]
+            },
+            "header": {
+              "creg_sizes": [
+                [
+                  "c",
+                  2
+                ]
+              ],
+              "global_phase": 1.5707963267948966,
+              "memory_slots": 2,
+              "n_qubits": 20,
+              "name": "bell",
+              "qreg_sizes": [
+                [
+                  "q",
+                  20
+                ]
+              ],
+              "metadata": {}
+            },
+            "status": "DONE",
+            "seed_simulator": 4059281891,
+            "metadata": {
+              "num_bind_params": 1,
+              "runtime_parameter_bind": false,
+              "parallel_state_update": 10,
+              "parallel_shots": 1,
+              "sample_measure_time": 0.00015725,
+              "noise": "superop",
+              "batched_shots_optimization": false,
+              "remapped_qubits": true,
+              "active_input_qubits": [
+                3,
+                4
+              ],
+              "device": "CPU",
+              "time_taken": 0.000717708,
+              "measure_sampling": true,
+              "num_clbits": 2,
+              "max_memory_mb": 24576,
+              "input_qubit_map": [
+                [
+                  4,
+                  1
+                ],
+                [
+                  3,
+                  0
+                ]
+              ],
+              "num_qubits": 2,
+              "method": "density_matrix",
+              "required_memory_mb": 1,
+              "fusion": {
+                "enabled": true,
+                "threshold": 7,
+                "applied": false,
+                "max_fused_qubits": 2
+              }
+            },
+            "time_taken": 0.000717708
+          }
+        ],
+        "qobj_id": "",
+        "metadata": {
+          "time_taken_parameter_binding": 7.458e-6,
+          "max_memory_mb": 24576,
+          "time_taken_execute": 0.009380583,
+          "omp_enabled": true,
+          "max_gpu_memory_mb": 0,
+          "parallel_experiments": 1
+        },
+        "time_taken": 0.4392430782318115
+      }
+    }
+  },
+  "metrics": [
+    {
+      "name": "total_shots",
+      "value": 1000,
+      "unit": "shots",
+      "kind": "measured",
+      "method": "sum of counts in first classical register",
+      "method_version": "1",
+      "uncertainty": null
+    },
+    {
+      "name": "logical_depth",
+      "value": 3,
+      "unit": "layers",
+      "kind": "calculated",
+      "method": "circuit depth of logical circuit",
+      "method_version": "1",
+      "uncertainty": null
+    },
+    {
+      "name": "transpiled_depth",
+      "value": 4,
+      "unit": "layers",
+      "kind": "calculated",
+      "method": "transpiled_depth from transpiled circuit summary",
+      "method_version": "1",
+      "uncertainty": null
+    },
+    {
+      "name": "transpiled_size",
+      "value": 6,
+      "unit": "instructions",
+      "kind": "calculated",
+      "method": "transpiled_size from transpiled circuit summary",
+      "method_version": "1",
+      "uncertainty": null
+    },
+    {
+      "name": "transpiled_two_qubit_gates",
+      "value": 1,
+      "unit": "gates",
+      "kind": "calculated",
+      "method": "transpiled_two_qubit_gates from transpiled circuit summary",
+      "method_version": "1",
+      "uncertainty": null
+    }
+  ]
+}

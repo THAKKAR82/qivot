@@ -48,8 +48,16 @@ def _native_backend(handle: object) -> IQMFakeBackend:
 
 def component_indexes(native: IQMFakeBackend) -> dict[str, str]:
     """Qiskit index -> IQM component name, for every index of the backend object used
-    (ADR 0014, section d). The keys are decimal text, as JSON keys must be strings."""
-    return {str(index): native.index_to_qubit_name(index) for index in range(native.num_qubits)}
+    (ADR 0014, section d): the qubits, then the computational resonators. A resonator has an
+    index in compiled circuits (Deneb's CR1 is ``$6``) but is not counted in ``num_qubits``.
+    The keys are decimal text, as JSON keys must be strings."""
+    architecture = native.architecture
+    count = len(architecture.qubits) + len(architecture.computational_resonators)
+    return {str(index): native.index_to_qubit_name(index) for index in range(count)}
+
+
+OPAQUE_GATES = ("move",)
+"""IQM gates Qiskit has no definition for; exported as basis gates when used (F8)."""
 
 
 def static_architecture(native: IQMFakeBackend) -> Any:
@@ -125,7 +133,10 @@ class IqmTranspiler:
             compiler=compiler_info(),
             config=config,
             config_hash=hash_json(config),
-            output=summarize_circuit(compiled),
+            output=summarize_circuit(
+                compiled,
+                extra_basis_gates=tuple(g for g in OPAQUE_GATES if g in compiled.count_ops()),
+            ),
             layout=layout_of(compiled),
             duration_ms=duration_ms,
         )

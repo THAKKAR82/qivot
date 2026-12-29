@@ -870,3 +870,56 @@ accepted decisions were built; none changes a decision.
   sampling floor records in `rng`; the numbers were equal.
 - **Qivot 0.2.0** reads a store with IQM runs (`runs`, `show`, `compare` exit 0). It compares
   two IQM runs' footprints by Qiskit index, which IQM-1a withholds.
+
+## IQM-1b findings (2026-12-29)
+
+Recorded while building IQM-1b on branch `feat/iqm-1b-compare-by-name`. They clarify how the
+accepted decisions were built, and they name where the build differs from the text above.
+
+- **F1 port and scope.** The port is `ComponentNames` (`core/ports.py`), not
+  `PhysicalResourceNames`, since an IQM index can name a computational resonator. It applies
+  to `qivot compare` only (`compare/by_name.py`). Snapshot comparison, ages and checks are not
+  offered for IQM before IQM-2 and IQM-4, and they take names when they are.
+  `CalibrationReader.select` still receives indexes: each side is selected with its own
+  indexes, and the IQM reader translates them with that snapshot's map. The IQM-1a
+  withholding (`IQM_WITHHELD`) is removed.
+- **Different devices.** Two runs whose backend names differ are `not_comparable` by name,
+  since two devices can both have a `QB1`. This covers an IQM run against an IBM run, whose
+  footprint IQM-1a withheld.
+- **F2.** A component's kind comes from the stored static architecture (`qubits`,
+  `computational_resonators`). `ResourceKind` gains `computational_resonator`, and output
+  never calls a resonator a qubit. The transpiled `CircuitSummary.num_qubits` of a Deneb run
+  is Qiskit's circuit width and counts `CR1` (7). That field is unchanged; `Backend.num_qubits`
+  is 6.
+- **F8.** The exporter name is `qiskit.qasm3 basis_gates=U,move`, not `basis_gates=move`:
+  `qasm3.dumps` keeps `U` as its default basis gate, and the name records the exact option.
+  It is used only when the compiled circuit uses `move`.
+- **Fake-profile values.** The error profile's numbers are the inputs of the fake's noise
+  model. The hardware section labels them (`value_origin`) as simulator model inputs, not
+  device measurements or reported fidelities, and the summary heads their magnitudes
+  "Model-input magnitudes". `r` reads the profile's `prx`; `cz` is read in either order and
+  `move` only in its own.
+- **Engine version.** Unchanged (`qci.compare.engine.4`), so every comparison without names
+  keeps its ID and output byte for byte; every IBM golden file is unchanged. A comparison by
+  name has different content than IQM-1a gave for the same runs, so it adds its naming
+  method (`qiskit_iqm.component_names.v1`) to `comparison_id` and to the new
+  `resource_naming` field.
+- **Seed note on other versions** (F9). The note names the installed iqm-client. That a fake
+  ignores the simulator seed was checked on 37.1.1 only; on any other version in the allowed
+  range, Qivot still neither applies nor records a seed, and the note says that the version
+  was not checked.
+- **Unlisted names.** In an environment where another provider is installed, an unlisted
+  name exits 2 with the names the environment supports and the statement that IBM backend
+  names need a separate environment with the `ibm` extra. The IBM and core-only environments
+  keep their messages.
+- **No measurements** (provider conformance, which replaces build item 6). One rule on every
+  provider, in `RunService`: the run is succeeded, with no counts and a note. Register values
+  that no measurement wrote are kept raw under the note. This changes IBM runs of a circuit
+  with classical bits but no measurement, which stored those values as counts. No golden
+  file covers such a run.
+- **F5.** Doctor reports the `iqm` extra and whether `IQM_TOKEN` or `IQM_TOKENS_FILE` is set.
+  It looks up the name only, never the value, and says that no Qivot command uses an IQM
+  service yet. The hub runs IQM workloads.
+- **Fixture provenance.** The committed Garnet fixtures record git commit `0ae9677` of the
+  IQM-1a branch. The rebase merge gave that commit a new hash on `main` (`9a65b5e`), so the
+  recorded commit is not on `main`; the tree is the same.

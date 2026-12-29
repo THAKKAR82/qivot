@@ -47,11 +47,18 @@ python3.13 -m venv .venv-iqm && .venv-iqm/bin/pip install -e '.[iqm,dev]'
 .venv/bin/python scripts/check_cross_environment.py --ibm .venv/bin/qivot --iqm .venv-iqm/bin/qivot
 ```
 
-On an IQM fake, `--seed` sets the transpiler seed only (the fake ignores a simulator seed, so
-none is recorded) and `--seed-simulator` exits 2. `qivot compare` of IQM runs reports the
-distribution and observables; the footprint and hardware sections are unavailable until
-IQM-1b. A backend name selects its provider from the explicit lists in the provider registry
-(`src/qivot/cli/providers.py`).
+The IQM fakes are `iqm_fake_adonis`, `_apollo`, `_aphrodite`, `_deneb` and `_garnet`. On an
+IQM fake, `--seed` sets the transpiler seed only (the fake ignores a simulator seed, so none is
+recorded; the note names the installed iqm-client) and `--seed-simulator` exits 2. `qivot
+compare` compares IQM footprints and hardware by component name (IQM-1b; ADR 0014, F1;
+`compare/by_name.py`): a renumbering is a note, a damaged map or another device is
+not_comparable, and a resonator is never called a qubit. Hardware values of an IQM fake are
+simulator model inputs, and the output says so. A backend name selects its provider from the
+explicit lists in the provider registry (`src/qivot/cli/providers.py`); in an environment
+where another provider is installed, an unlisted name exits 2 with the names it supports. A
+circuit with no measurements is recorded with no counts and a note, on every provider
+(`core/measurements.py`). `tests/test_provider_conformance.py` is the minimum a provider's
+fakes must pass to be called supported (`docs/architecture.md`).
 
 `qivot` without arguments and `qivot browse` open the interactive command hub, which needs a
 terminal (`browse` exits 1 without one); in a terminal, `qivot compare` without selectors

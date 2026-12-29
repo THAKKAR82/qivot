@@ -6,6 +6,7 @@ or worse and never attributes cause.
 
 from collections.abc import Mapping, Sequence
 
+from qivot.compare.by_name import compare_by_name
 from qivot.compare.distribution import SAMPLING_FLOOR_CAVEATS, compare_distributions
 from qivot.compare.footprint import footprint_for_run
 from qivot.compare.hardware import compare_footprints, compare_hardware
@@ -20,19 +21,21 @@ from qivot.compare.sections import (
     compare_source,
 )
 from qivot.core.hashing import hash_json
-from qivot.core.ports import CalibrationReader, RunRepository
+from qivot.core.ports import CalibrationReader, ComponentNames, RunRepository
 from qivot.domain.comparison import (
     Comparison,
     ComparisonPolicy,
     ComparisonStatus,
-    FootprintComparison,
-    HardwareComparison,
     ObservableSpec,
 )
 from qivot.domain.run import Run
 
 ENGINE_VERSION = "qci.compare.engine.4"
-"""Engine 4 adds compare-time observables and includes their request in ``comparison_id``."""
+"""Engine 4 adds compare-time observables and includes their request in ``comparison_id``.
+
+Comparison by component name (IQM-1b) leaves the engine version as it is, so every ID and
+output of runs without names stays the same; a comparison by name instead adds its naming
+method to ``comparison_id`` (``resource_naming``)."""
 
 LIMITATIONS = [
     "This comparison reports what differs between the baseline and candidate runs.",
@@ -74,16 +77,20 @@ def comparison_id(
     candidate_run_id: str,
     policy_hash: str,
     observables: Sequence[ObservableSpec] = (),
+    resource_naming: str | None = None,
 ) -> str:
-    return hash_json(
-        {
-            "baseline_run_id": baseline_run_id,
-            "candidate_run_id": candidate_run_id,
-            "engine_version": ENGINE_VERSION,
-            "observables_hash": observables_hash(observables),
-            "policy_hash": policy_hash,
-        }
-    )
+    """``resource_naming`` enters the hash only when components are compared by name, so the
+    IDs of every other comparison are unchanged."""
+    fields = {
+        "baseline_run_id": baseline_run_id,
+        "candidate_run_id": candidate_run_id,
+        "engine_version": ENGINE_VERSION,
+        "observables_hash": observables_hash(observables),
+        "policy_hash": policy_hash,
+    }
+    if resource_naming is not None:
+        fields["resource_naming"] = resource_naming
+    return hash_json(fields)
 
 
 def _provider(run: Run) -> str | None:
@@ -97,12 +104,14 @@ class CompareService:
         calibration_readers: Mapping[str, CalibrationReader],
         policy: ComparisonPolicy | None = None,
         *,
-        withheld_resource_comparisons: Mapping[str, str] | None = None,
+        component_names: Mapping[str, ComponentNames] | None = None,
     ) -> None:
+        """``component_names``: provider ID -> how to name its components. Runs of such a
+        provider have footprints and hardware compared by name (IQM-1b, F1)."""
         self._repository = repository
         self._readers = dict(calibration_readers)
         self._policy = policy or ComparisonPolicy()
-        self._withheld = dict(withheld_resource_comparisons or {})
+        self._names = dict(component_names or {})
 
     def compare(
         self,
@@ -113,7 +122,9 @@ class CompareService:
         baseline = self._repository.get(baseline_run_id)
         candidate = self._repository.get(candidate_run_id)
         policy_hash = hash_json(self._policy)
-        cid = comparison_id(baseline.run_id, candidate.run_id, policy_hash, observables)
+        namer = self._namer(baseline, candidate)
+        naming = namer.method if namer else None
+        cid = comparison_id(baseline.run_id, candidate.run_id, policy_hash, observables, naming)
 
         b_fp, c_fp = footprint_for_run(baseline), footprint_for_run(candidate)
         source = compare_source(baseline, candidate)
@@ -122,16 +133,13 @@ class CompareService:
         compilation = compare_compilation(baseline, candidate)
         execution = compare_execution(baseline, candidate)
         backend = compare_backend(baseline, candidate)
-        withheld = self._withheld_reason(baseline, candidate)
-        if withheld is None:
+        if namer is None:
             footprint = compare_footprints(b_fp, c_fp)
-        else:
-            footprint = FootprintComparison(status=ComparisonStatus.UNAVAILABLE, reason=withheld)
-        if withheld is not None and _provider(baseline) == _provider(candidate):
-            hardware = HardwareComparison(status=ComparisonStatus.UNAVAILABLE, reason=withheld)
-        else:
-            # Runs of two providers keep compare_hardware's cross-provider result.
             hardware = compare_hardware(baseline, candidate, b_fp, c_fp, self._readers.get)
+        else:
+            named = compare_by_name(baseline, candidate, b_fp, c_fp, namer, self._readers.get)
+            footprint, hardware = named.footprint, named.hardware
+            b_fp, c_fp = named.baseline_footprint, named.candidate_footprint
         distribution = compare_distributions(
             baseline, candidate, b_fp, c_fp, self._policy, seed=seed_from_comparison_id(cid)
         )
@@ -181,13 +189,14 @@ class CompareService:
             hardware=hardware,
             distribution=distribution,
             observables=observable_comparisons,
+            resource_naming=naming,
         )
 
-    def _withheld_reason(self, baseline: Run, candidate: Run) -> str | None:
-        """Why the footprint and hardware sections are withheld for a provider of either run
-        (ADR 0014, build plan step 1), or None when they are compared."""
+    def _namer(self, baseline: Run, candidate: Run) -> ComponentNames | None:
+        """How to name components when either run's provider names them, else None. A run of
+        another provider is then on a different device, and nothing is compared by index."""
         for run in (baseline, candidate):
-            reason = self._withheld.get(_provider(run) or "")
-            if reason is not None:
-                return reason
+            namer = self._names.get(_provider(run) or "")
+            if namer is not None:
+                return namer
         return None

@@ -6,7 +6,7 @@ mean candidate minus baseline.
 """
 
 from enum import StrEnum
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import AwareDatetime, Field, JsonValue, NonNegativeInt, field_validator
 
@@ -158,6 +158,41 @@ class BackendComparison(DomainModel):
 # --- physical footprint --------------------------------------------------------------------
 
 
+def _is_none(value: object) -> bool:
+    return value is None
+
+
+def omitted_when_none() -> Any:
+    """A field that is None by default and left out of the JSON when None. Fields added for
+    comparison by component name (IQM-1b) use it, so output without names stays
+    byte-identical."""
+    return Field(default=None, exclude_if=_is_none)
+
+
+class ComponentKind(StrEnum):
+    """What a named physical component is. A computational resonator is never a qubit (F2)."""
+
+    QUBIT = "qubit"
+    COMPUTATIONAL_RESONATOR = "computational_resonator"
+
+
+class NamedComponent(DomainModel):
+    """A circuit index of one run and the provider's name for the component behind it."""
+
+    index: int
+    name: str
+    kind: ComponentKind
+
+
+class ComponentIndex(DomainModel):
+    """One component used by either run, with its index in each run (null where unused)."""
+
+    name: str
+    kind: ComponentKind
+    baseline_index: int | None
+    candidate_index: int | None
+
+
 class FootprintStatus(StrEnum):
     AVAILABLE = "available"
     UNSUPPORTED_DYNAMIC = "unsupported_dynamic"
@@ -188,11 +223,15 @@ class PhysicalFootprint(DomainModel):
     """Logical qubit index -> physical qubit holding its state at the end."""
     method: str
     method_version: str
+    components: list[NamedComponent] | None = omitted_when_none()
+    """The provider's name for each index the footprint uses (comparison by name only)."""
 
 
 class OperationRef(DomainModel):
     name: str
     qubits: tuple[int, ...]
+    """By name: the baseline's indexes, or the candidate's for a candidate-only operation."""
+    names: tuple[str, ...] | None = omitted_when_none()
 
 
 class OperationCountChange(DomainModel):
@@ -201,6 +240,7 @@ class OperationCountChange(DomainModel):
     baseline: int
     candidate: int
     delta: int
+    names: tuple[str, ...] | None = omitted_when_none()
 
 
 class FootprintComparison(DomainModel):
@@ -216,6 +256,13 @@ class FootprintComparison(DomainModel):
     operation_count_changes: list[OperationCountChange] = Field(default_factory=list)
     initial_layout: ValueComparison | None = None
     final_layout: ValueComparison | None = None
+    resonators: SetComparison | None = omitted_when_none()
+    """By name only, when either run uses a computational resonator; ``qubits`` then holds
+    qubits only."""
+    components: list[ComponentIndex] | None = omitted_when_none()
+    """By name only: every component either run uses, with its index in each run."""
+    notes: list[str] | None = omitted_when_none()
+    """By name only: facts that are not changes, such as a renumbering."""
 
 
 # --- calibration and hardware --------------------------------------------------------------
@@ -256,6 +303,8 @@ class FootprintCalibration(DomainModel):
 class ResourceKind(StrEnum):
     QUBIT = "qubit"
     OPERATION = "operation"
+    COMPUTATIONAL_RESONATOR = "computational_resonator"
+    """By name only (IQM-1b): never reported as a qubit."""
 
 
 class ParameterComparison(DomainModel):
@@ -273,6 +322,10 @@ class ParameterComparison(DomainModel):
     delta: float | None = None
     baseline_calibrated_at: AwareDatetime | None = None
     candidate_calibrated_at: AwareDatetime | None = None
+    names: tuple[str, ...] | None = omitted_when_none()
+    """By name only: the components; ``qubits`` then holds the baseline's indexes."""
+    candidate_qubits: tuple[int, ...] | None = omitted_when_none()
+    """By name only, when the candidate's indexes differ from the baseline's."""
 
 
 class HardwareComparison(DomainModel):
@@ -292,6 +345,9 @@ class HardwareComparison(DomainModel):
     calibration_date_changes: list[str] = Field(default_factory=list)
     unavailable: list[str] = Field(default_factory=list)
     excluded: list[str] = Field(default_factory=list)
+    value_origin: str | None = omitted_when_none()
+    """What the compared values are, when the provider's reader states it (an IQM fake's
+    values are simulator model inputs, not device measurements)."""
 
 
 # --- results -------------------------------------------------------------------------------
@@ -465,6 +521,9 @@ class Comparison(DomainModel):
     candidate_counts: dict[str, dict[str, int]] | None
     distribution: DistributionComparison
     observables: list[ObservableComparison] = Field(default_factory=list)
+    resource_naming: str | None = omitted_when_none()
+    """The method that named physical components, when they were compared by name; it is
+    then part of ``comparison_id``."""
     """One entry per requested observable, sorted by name. The request is part of
     ``comparison_id``."""
     limitations: list[str]

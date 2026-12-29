@@ -3,15 +3,19 @@
 The ``ibm`` and ``iqm`` extras cannot share an environment, so this drives both environments'
 ``qivot`` commands against one temporary store (``QIVOT_HOME``):
 
-1. the IQM environment records two runs of ``examples/bell.py`` on ``iqm_fake_garnet``;
-2. the IBM environment records two runs on ``fake_fez``;
-3. each environment then runs ``qivot runs``, ``qivot show`` (text and ``--json``) on all four
-   runs, and ``qivot compare`` (text and ``--json``) on the IQM pair, the IBM pair and one
-   IQM-IBM pair.
+1. the IQM environment records runs of ``examples/bell.py``: two on ``iqm_fake_garnet``, two
+   on ``iqm_fake_deneb`` and one on ``iqm_fake_adonis`` (IQM-1b);
+2. the script stores a renumbered copy of the second Garnet run: the same components at other
+   indexes (the fake refuses an edited profile, so the record is edited, as in
+   ``tests/test_compare_by_name.py``);
+3. the IBM environment records two runs on ``fake_fez``;
+4. each environment then runs ``qivot runs``, ``qivot show`` (text and ``--json``) on every
+   run, and ``qivot compare`` (summary, ``--json`` and ``--verbose``) on the Garnet pair, the
+   renumbered pair, the Deneb pair, Garnet against Adonis, the IBM pair and one IQM-IBM pair.
 
-Every output of step 3 must be byte-identical between the two environments, except the numpy
+Every output of step 4 must be byte-identical between the two environments, except the numpy
 version a comparison's sampling floor records in ``rng`` (each environment records its own),
-and the store's bytes must not change during step 3. Offline: no network, no account. Run
+and the store's bytes must not change during step 4. Offline: no network, no account. Run
 from the checkout:
 
     .venv/bin/python scripts/check_cross_environment.py \\
@@ -57,6 +61,42 @@ def _without_rng_version(output: str) -> str:
     return RNG_VERSION.sub(r'\1<version>"', output)
 
 
+RENUMBERING = {3: 10, 10: 3, 4: 11, 11: 4}
+"""The renumbered copy moves the components at indexes 3 and 4 (Bell on Garnet with seed 7
+uses QB4 and QB5) to indexes 10 and 11, and the reverse."""
+
+
+def store_renumbered(store: Path, run_id: str) -> str:
+    """Store a copy of ``run_id`` with ``RENUMBERING`` applied to its map, its compiled
+    circuit and its layout. Uses the checkout's own code, as the IBM environment's
+    ``qivot`` does."""
+    sys.path.insert(0, str(ROOT / "src"))
+    from qivot.domain.run import Run
+    from qivot.storage.sqlite import SqliteRunRepository
+
+    def move(index: int) -> int:
+        return RENUMBERING.get(index, index)
+
+    repository = SqliteRunRepository(store / "qci.db")
+    try:
+        data = repository.get(run_id).model_dump(mode="json")
+        data["run_id"] = f"{run_id[:-1]}R"
+        raw = data["backend_snapshot"]["provider_raw"]
+        raw["iqm_component_indexes"] = {
+            str(move(int(k))): v for k, v in raw["iqm_component_indexes"].items()
+        }
+        output = data["compilation"]["output"]
+        output["qasm3"] = re.sub(r"\$(\d+)", lambda m: f"${move(int(m.group(1)))}", output["qasm3"])
+        layout = data["compilation"]["layout"]
+        layout["initial"] = [move(i) for i in layout["initial"]]
+        layout["final"] = [move(i) for i in layout["final"]]
+        renumbered = Run.model_validate(data)
+        repository.save(renumbered)
+    finally:
+        repository.close()
+    return renumbered.run_id
+
+
 def digest(store: Path) -> str:
     return hashlib.sha256((store / "qci.db").read_bytes()).hexdigest()
 
@@ -68,12 +108,24 @@ def main() -> int:
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
         store = Path(tmp) / "store"
-        iqm_runs = [record(args.iqm, store, "iqm_fake_garnet") for _ in range(2)]
+        garnet = [record(args.iqm, store, "iqm_fake_garnet") for _ in range(2)]
+        deneb = [record(args.iqm, store, "iqm_fake_deneb") for _ in range(2)]
+        adonis = record(args.iqm, store, "iqm_fake_adonis")
+        renumbered = store_renumbered(store, garnet[1])
+        iqm_runs = [*garnet, renumbered, *deneb, adonis]
         ibm_runs = [record(args.ibm, store, "fake_fez") for _ in range(2)]
         reads: list[list[str]] = [["runs"]]
         for run_id in (*iqm_runs, *ibm_runs):
             reads += [["show", run_id], ["show", run_id, "--json"]]
-        for baseline, candidate in (iqm_runs, ibm_runs, (iqm_runs[0], ibm_runs[0])):
+        pairs = (
+            garnet,
+            [garnet[0], renumbered],
+            deneb,
+            [garnet[0], adonis],
+            ibm_runs,
+            [garnet[0], ibm_runs[0]],
+        )
+        for baseline, candidate in pairs:
             for extra in ([], ["--json"], ["--verbose"]):
                 reads.append(["compare", baseline, candidate, "--observable", "bell=00,11", *extra])
         before = digest(store)

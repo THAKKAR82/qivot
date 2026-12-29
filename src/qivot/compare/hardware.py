@@ -14,6 +14,7 @@ Rules (unchanged since policy qci.compare.v1):
 """
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Literal, TypedDict
 
 from qivot.compare.values import compare_set, compare_value
@@ -126,7 +127,7 @@ def _resource_label(kind: ResourceKind, operation: str | None, qubits: tuple[int
     return f"{operation}({','.join(str(q) for q in qubits)})"
 
 
-def _compare_parameters(
+def compare_parameters(
     kind: ResourceKind,
     operation: str | None,
     qubits: tuple[int, ...],
@@ -136,9 +137,12 @@ def _compare_parameters(
     date_changes: list[str],
     unavailable: list[str],
     mismatched: list[str] | None = None,
+    *,
+    label: str | None = None,
 ) -> None:
-    """``mismatched`` is given only when units must match; it collects their reasons."""
-    label = _resource_label(kind, operation, qubits)
+    """``mismatched`` is given only when units must match; it collects their reasons.
+    ``label`` names the resource in messages; by default it is built from the indexes."""
+    label = label or _resource_label(kind, operation, qubits)
     if baseline is None or candidate is None:
         side = "baseline" if baseline is None else "candidate"
         if baseline is None and candidate is None:
@@ -191,7 +195,7 @@ def _compare_parameters(
         )
 
 
-def _index(
+def index_calibration(
     calibration: FootprintCalibration,
 ) -> tuple[
     dict[int, dict[str, CalibrationValue] | None], dict[OpKey, dict[str, CalibrationValue] | None]
@@ -206,13 +210,26 @@ def _index(
     return qubits, ops
 
 
-def compare_hardware(
+@dataclass(frozen=True)
+class HardwareInputs:
+    """What hardware comparison needs once its preconditions hold."""
+
+    baseline_snapshot: BackendSnapshot
+    candidate_snapshot: BackendSnapshot
+    reader: CalibrationReader
+    notes: list[str]
+    common: SnapshotFields
+
+
+def hardware_inputs(
     baseline: Run,
     candidate: Run,
     baseline_footprint: PhysicalFootprint,
     candidate_footprint: PhysicalFootprint,
     reader_for: Callable[[str], CalibrationReader | None],
-) -> HardwareComparison:
+) -> HardwareInputs | HardwareComparison:
+    """The inputs, or the section's result when a precondition does not hold: a missing
+    snapshot, two providers, an unusable footprint or no calibration reader."""
     bs, cs = baseline.backend_snapshot, candidate.backend_snapshot
     if bs is None or cs is None or baseline.backend is None or candidate.backend is None:
         missing = "baseline" if bs is None or baseline.backend is None else "candidate"
@@ -252,8 +269,29 @@ def compare_hardware(
             reason=f"no calibration reader for provider {baseline.backend.provider!r}",
             **common,
         )
+    return HardwareInputs(bs, cs, reader, notes, common)
+
+
+def compare_hardware(
+    baseline: Run,
+    candidate: Run,
+    baseline_footprint: PhysicalFootprint,
+    candidate_footprint: PhysicalFootprint,
+    reader_for: Callable[[str], CalibrationReader | None],
+) -> HardwareComparison:
+    inputs = hardware_inputs(
+        baseline, candidate, baseline_footprint, candidate_footprint, reader_for
+    )
+    if isinstance(inputs, HardwareComparison):
+        return inputs
     return compare_calibration(
-        bs, cs, baseline_footprint, candidate_footprint, reader, notes, common
+        inputs.baseline_snapshot,
+        inputs.candidate_snapshot,
+        baseline_footprint,
+        candidate_footprint,
+        inputs.reader,
+        inputs.notes,
+        inputs.common,
     )
 
 
@@ -279,15 +317,15 @@ def compare_calibration(
     shared_ops = sorted(set(_op_counts(baseline_footprint)) & set(_op_counts(candidate_footprint)))
     b_cal = reader.select(bs, shared_qubits, shared_ops)
     c_cal = reader.select(cs, shared_qubits, shared_ops)
-    b_qubits, b_ops = _index(b_cal)
-    c_qubits, c_ops = _index(c_cal)
+    b_qubits, b_ops = index_calibration(b_cal)
+    c_qubits, c_ops = index_calibration(c_cal)
 
     parameters: list[ParameterComparison] = []
     date_changes: list[str] = []
     unavailable: list[str] = []
     mismatched: list[str] = []
     for q in shared_qubits:
-        _compare_parameters(
+        compare_parameters(
             ResourceKind.QUBIT,
             None,
             (q,),
@@ -299,7 +337,7 @@ def compare_calibration(
             mismatched if require_matching_units else None,
         )
     for name, qargs in shared_ops:
-        _compare_parameters(
+        compare_parameters(
             ResourceKind.OPERATION,
             name,
             qargs,
@@ -310,11 +348,35 @@ def compare_calibration(
             unavailable,
             mismatched if require_matching_units else None,
         )
-    excluded = sorted(set(b_cal.excluded) | set(c_cal.excluded))
+    return decide_hardware(
+        parameters,
+        date_changes,
+        unavailable,
+        mismatched,
+        sorted(set(b_cal.excluded) | set(c_cal.excluded)),
+        notes,
+        common,
+        identical=resources_identical(baseline_footprint, candidate_footprint),
+    )
+
+
+def decide_hardware(
+    parameters: list[ParameterComparison],
+    date_changes: list[str],
+    unavailable: list[str],
+    mismatched: list[str],
+    excluded: list[str],
+    notes: list[str],
+    common: SnapshotFields,
+    *,
+    identical: bool,
+) -> HardwareComparison:
+    """The section's status from compared parameters; ``identical`` says whether both
+    footprints use the same physical resources."""
     notes = [*notes, *mismatched]
     any_changed = any(p.status == "changed" for p in parameters)
 
-    if not resources_identical(baseline_footprint, candidate_footprint):
+    if not identical:
         notes.append(
             "physical footprints differ: relevant_hardware_changed is undetermined; "
             "calibration is compared only for physical resources present on both sides"

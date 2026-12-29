@@ -23,7 +23,11 @@ from qivot.storage.sqlite import SqliteRunRepository
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "iqm"
 NAMES = ("garnet_bell_1.json", "garnet_bell_2.json")
-WITHHELD = "IQM physical resources are compared by name from IQM-1b"
+NAMING = "qiskit_iqm.component_names.v1"
+VALUE_ORIGIN = (
+    "simulator model inputs from the IQM fake's error profile (iqm-client); not device "
+    "measurements or reported fidelities"
+)
 runner = CliRunner()
 
 
@@ -128,14 +132,28 @@ def test_show_reads_an_ibm_run(store: Path) -> None:
 # --- compare --------------------------------------------------------------------------------
 
 
-def test_two_iqm_runs_compare_distributions_and_observables_and_withhold_resources(
-    store: Path,
-) -> None:
+def test_two_iqm_fixtures_compare_by_name(store: Path) -> None:
+    # IQM-1b removed the IQM-1a withholding: the IQM-1a records compare by component name.
     c = compare_json(IQM_A, IQM_B)
-    assert c["footprint"]["status"] == "unavailable"
-    assert c["footprint"]["reason"] == WITHHELD
-    assert c["hardware"]["status"] == "unavailable"
-    assert c["hardware"]["reason"] == WITHHELD
+    assert c["resource_naming"] == NAMING
+    footprint = c["footprint"]
+    assert footprint["status"] == "unchanged"
+    assert footprint["qubits"]["common"] == ["QB4", "QB5"]
+    assert footprint["components"] == [
+        {"name": "QB4", "kind": "qubit", "baseline_index": 3, "candidate_index": 3},
+        {"name": "QB5", "kind": "qubit", "baseline_index": 4, "candidate_index": 4},
+    ]
+    assert "notes" not in footprint and "resonators" not in footprint
+    assert {op["names"][0] for op in footprint["common_operations"]} == {"QB4", "QB5"}
+    hardware = c["hardware"]
+    assert hardware["status"] == "unchanged"
+    assert hardware["relevant_hardware_changed"] is False
+    assert hardware["value_origin"] == VALUE_ORIGIN
+    assert len(hardware["shared_resource_parameters"]) == 14
+    assert c["baseline_footprint"]["components"] == [
+        {"index": 3, "name": "QB4", "kind": "qubit"},
+        {"index": 4, "name": "QB5", "kind": "qubit"},
+    ]
     assert c["distribution"]["status"] in ("changed", "unchanged")
     assert c["distribution"]["tvd"] is not None
     assert c["distribution"]["sampling_floor"] is not None
@@ -143,25 +161,29 @@ def test_two_iqm_runs_compare_distributions_and_observables_and_withhold_resourc
     assert observable["status"] in ("changed", "unchanged")
     assert observable["difference"] is not None
     assert observable["difference_unavailable_reason"] is None
-    assert c["status"] == "partially_comparable"
     assert c["policy"]["version"] == ComparisonPolicy().version
     summary = cli("compare", IQM_A, IQM_B)
-    assert f"physical footprint: unavailable: {WITHHELD}" in summary
-    assert f"hardware (footprint-scoped): unavailable: {WITHHELD}" in summary
+    assert "  physical footprint: unchanged\n" in summary
+    assert "  hardware (footprint-scoped): unchanged\n" in summary
+    assert f"    values: {VALUE_ORIGIN}\n" in summary
+    assert "Model-input magnitudes of footprint parameters" in summary
+    assert "Calibration magnitudes" not in summary
 
 
-def test_an_iqm_run_against_an_ibm_run_keeps_the_cross_provider_hardware_result(
-    store: Path,
-) -> None:
+def test_an_iqm_run_against_an_ibm_run_is_never_compared_by_index(store: Path) -> None:
     c = compare_json(IQM_A, "IBMRUNA")
     assert c["hardware"]["status"] == "not_comparable"
     assert c["hardware"]["reason"] == "cross-provider hardware comparison is not supported"
-    assert c["footprint"]["status"] == "unavailable"
-    assert c["footprint"]["reason"] == WITHHELD
+    assert c["footprint"]["status"] == "not_comparable"
+    assert c["footprint"]["reason"] == (
+        "the runs used different devices (iqm_fake_garnet, stub_backend); components with the "
+        "same name on different devices are different hardware"
+    )
 
 
 def test_two_ibm_runs_are_compared_as_before(store: Path) -> None:
     c = compare_json("IBMRUNA", "IBMRUNB")
-    assert c["footprint"]["reason"] != WITHHELD
+    assert "resource_naming" not in c
     assert c["footprint"]["status"] == "unchanged"
-    assert c["hardware"]["reason"] != WITHHELD
+    assert "components" not in c["footprint"] and "components" not in c["baseline_footprint"]
+    assert "value_origin" not in c["hardware"]

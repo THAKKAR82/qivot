@@ -20,7 +20,8 @@
   recorded in Findings), 2026-12-28 (D29(a) no longer gates the PyPI release, and the IBM
   fixture is replaced by a synthetic one so the repository may be public, D29(c), by user
   decision; release 0.2.0 uploaded to PyPI by the user; sections 1, 8, 9 and 10, recorded in
-  Findings)
+  Findings), 2026-12-28 (R1d: the tag `v0.2.0` and PyPI's hashes recorded; the full name
+  check and the quickstart from PyPI stay open; section 10 and Findings)
 - **Milestone:** R1, release 1 (`PLAN.md`). This ADR is R1a. R1b implements it, R1c is the
   clean-machine install test and the TestPyPI release, and R1d is the PyPI release.
 - **Resolves:** D5 in `PLAN.md` (project-local or user-global store), once R1b ships it.
@@ -866,7 +867,9 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
 - [ ] Immediately before the PyPI upload, the full name check of section 8 is recorded
       (added 2026-12-25). (2026-12-28, in part: the user checked that `qivot` was unclaimed
       on PyPI before the upload. The time of that check, the TestPyPI project and the search
-      for a top-level `qivot` package were not reported; Findings.)
+      for a top-level `qivot` package were not reported; Findings. 2026-12-28: just before the
+      upload, PyPI returned 404 for `qivot`; the time, the TestPyPI project and the search are
+      still not reported, so the criterion stays open.)
 - [x] The comments by `toorha` and `dhruvhptl` on the pull request that adds `LICENSE`, each
       stating "I agree to license my contributions to this repository under the Apache
       License 2.0.", are recorded in this ADR's Findings (PR #5, 2026-10-20). The NOTICE
@@ -877,18 +880,21 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       checked against `d7fe531`, not against `main`, which moves on at `0.2.0.dev0`.)
       (2026-12-28: met for 0.2.0. The user uploaded the frozen 0.2.0 files, built from
       `main` at `244cdae` and tested in their own rehearsal, after checking both hashes.)
-- [ ] The user tags `v0.1.0` on the release commit and uploads to PyPI the two files R1c
+- [x] The user tags `v0.1.0` on the release commit and uploads to PyPI the two files R1c
       recorded; the hashes PyPI reports equal R1c's. (Clarified 2026-12-25: the tag is on
       `d7fe531` and the files are those in `~/qivot-release/0.1.0/`, whatever `main` contains
       by then. Replaced 2026-12-26 by user decision: the first PyPI release will be 0.2.0 or
       later, not 0.1.0; the user tags that release's commit and uploads its two recorded
       files, and the criteria above that name 0.1.0 apply to those files in the same way.
       2026-12-28, in part: the user uploaded the two 0.2.0 files after checking both hashes.
-      The tag and the hashes PyPI reports were not reported; Findings.)
+      The tag and the hashes PyPI reports were not reported; Findings. 2026-12-28, met for
+      0.2.0: PyPI's hashes equal the frozen files', and tag `v0.2.0` is on
+      `244cdaed5c3ae215596d26c58fb1feccb7b0f0b2` and on GitHub; Findings.)
 - [ ] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
       `HOME`, give the same exit codes as in R1c, recorded in this ADR's Findings.
       (2026-12-28, in part: the package installed from PyPI in a fresh environment; the
-      quickstart's steps and exit codes were not reported.)
+      quickstart's steps and exit codes were not reported. 2026-12-28: the quickstart from
+      the PyPI install is not reported yet; the criterion stays open.)
 - [ ] `PLAN.md` marks R1 done.
 
 ## Findings
@@ -1405,6 +1411,28 @@ was written without opening `~/qivot-release/` and without any network call.
   public. Older commits still contain the capture. The user accepts that for now; if IBM
   objects, it is removed from the history.
 - **Still open:** D29(b), (d) and (e).
+
+### R1d: name check, tag and PyPI hashes (2026-12-28)
+
+As reported by the user on 2026-12-28 and recorded on branch `feat/m2a-check-calibration`.
+This record was written without opening `~/qivot-release/` and without any call to PyPI; the
+tag was checked with `git fetch` and `git ls-remote`.
+
+- **Name check.** Just before the upload, PyPI returned 404 for `qivot`. The time of the
+  check, the TestPyPI project check and the search for a distribution shipping a top-level
+  `qivot` package were not reported, so the name check criterion stays open.
+- **Hashes.** PyPI's published SHA-256 hashes for both 0.2.0 files equal the frozen files'
+  (wheel `7f4b00de…07af5b4`, sdist `4c2154d6…060c4bed`), as reported by the user and confirmed
+  by an outside check.
+- **Tag.** `v0.2.0` is an annotated tag (object `767e5d9e914304e22f6ba323d2e7bb1997b53323`)
+  pointing to `244cdaed5c3ae215596d26c58fb1feccb7b0f0b2`, the commit the release files were
+  built from, and it is on GitHub: `git ls-remote --tags origin` lists `refs/tags/v0.2.0` and
+  `refs/tags/v0.2.0^{}` at `244cdae…`, and `git rev-parse 'v0.2.0^{commit}'` after `git fetch
+  --tags` gives the same commit.
+- **Quickstart from PyPI.** Not reported yet; the criterion stays open.
+- **Project URLs.** Adding `[project.urls]` waits for the next version bump (backlog in
+  `PLAN.md`).
+- **R1** is not marked done while the name check and quickstart criteria are open.
 
 ## Consequences
 

@@ -1,10 +1,11 @@
 # PLAN
 
-**Current step: M2a, `qivot check` with calibration conditions (branch
-`feat/m2a-check-calibration`; section "M2" below): built and tested offline, awaiting the
-user's manual check on their own store. M2-design is done:
+**Current step: M2b, the rank method for k candidate runs and its offline validation (section
+"M2" below): not started; it needs the user's approval. M2a, `qivot check` with calibration
+conditions, is done (branch `feat/m2a-check-calibration`; manual check by the user on their own
+store, 2026-12-26 and 2026-12-28). M2-design is done:
 [ADR 0013](docs/adr/0013-alerts-user-defined-checks.md) was accepted on 2026-12-26 with
-amendments a to f. M2b and M2c are not started, and each needs the user's approval. Release 0.2.0 to TestPyPI is done (user decision 2026-12-26; section "Release 0.2.0"
+amendments a to f. M2c is not started and needs the user's approval. Release 0.2.0 to TestPyPI is done (user decision 2026-12-26; section "Release 0.2.0"
 below): part 1 on branch `chore/release-0.2.0`, with the user's changes of 2026-12-26 (the
 hub's early check for the `ibm` extra, `fake_fez` in the hub, the README's account note, the
 pinned build environment), passed the archive test, `twine check` and the extended
@@ -15,9 +16,10 @@ downloaded from TestPyPI matched its hash and installed in a fresh environment; 
 was not downloaded and checked (ADR 0009 Findings). CUDA-Q follows M2. Current milestone: R1 (release 1:
 packaging and first-run usability). Its last step, R1d (PyPI release, by the user), is no
 longer gated on D29(a) (user decision of 2026-12-28, not an answer from IBM): the user
-uploaded the release 0.2.0 files to PyPI on 2026-12-28, and R1d's other criteria (the full
-name check record, the tag, the hashes PyPI reports and the offline quickstart from PyPI)
-are open (section "R1d acceptance criteria"). The chore public-ready is done on branch
+uploaded the release 0.2.0 files to PyPI on 2026-12-28. Tag `v0.2.0` is on the release commit
+and PyPI's hashes equal the frozen files' (recorded 2026-12-28). Still open in R1d: the full
+name check record and the quickstart's offline steps from PyPI, not reported yet (section
+"R1d acceptance criteria"), so R1 is not marked done. The chore public-ready is done on branch
 `chore/public-ready` (2026-12-28; section "Public-ready"): it records these decisions,
 replaces the IBM calibration fixture with made-up data so the repository may be public
 (D29(c)), and adds the files a public repository needs; the step after it is unchanged.
@@ -981,6 +983,9 @@ Sub-steps, each reviewed separately:
   (User decision, 2026-12-28, not an answer from IBM: D29(a) no longer gates R1d. The user
   uploaded the 0.2.0 files to PyPI on 2026-12-28; R1d's remaining criteria are below. The
   repository may be public once the IBM fixture is removed from the current files, D29(c).)
+  (Recorded 2026-12-28 from the user's report: tag `v0.2.0` is on the release commit and
+  PyPI's hashes equal the frozen files'. The full name check record and the quickstart from
+  PyPI stay open, so R1 is not done.)
 
 ### R1b acceptance criteria (approved 2026-10-20; ADR 0009 section 10)
 
@@ -1185,7 +1190,10 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       the user checked that `qivot` was unclaimed on PyPI before the upload; the time, the
       TestPyPI project and the top-level-package search were not reported. Another software
       project named Qivot exists: `github.com/austinkottke/Qivot`, a C++ database library,
-      reported by the user. ADR 0009 Findings.)
+      reported by the user. ADR 0009 Findings. 2026-12-28, reported by the user: just before
+      the upload, PyPI returned 404 for `qivot`. Still not reported: the time of that check,
+      the TestPyPI project check and the top-level-package search; the criterion stays
+      open.)
 - [x] The comments by `toorha` and `dhruvhptl` on the pull request that adds `LICENSE`, each
       stating "I agree to license my contributions to this repository under the Apache
       License 2.0.", are recorded in ADR 0009 Findings (PR #5, 2026-10-20). The NOTICE
@@ -1196,7 +1204,7 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       checked against `d7fe531`, not against `main`, which moves on at `0.2.0.dev0`.)
       (2026-12-28: met for 0.2.0. The user uploaded the frozen 0.2.0 files, built from
       `main` at `244cdae` and tested in their own rehearsal, after checking both hashes.)
-- [ ] The user tags `v0.1.0` on the release commit and uploads to PyPI the two files R1c
+- [x] The user tags `v0.1.0` on the release commit and uploads to PyPI the two files R1c
       recorded; the hashes PyPI reports equal R1c's. (Clarified 2026-12-25: the tag is on
       `d7fe531` and the files are those in `~/qivot-release/0.1.0/`, whatever `main` contains
       by then. Replaced 2026-12-26 by user decision: the first PyPI release will be 0.2.0 or
@@ -1205,11 +1213,16 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       commit; the hashes PyPI reports equal the recorded ones. The two criteria above that
       name 0.1.0 apply to that release's files in the same way. 2026-12-28, in part: the user
       uploaded the frozen 0.2.0 files to PyPI after checking both hashes; the tag and the
-      hashes PyPI reports were not reported.)
+      hashes PyPI reports were not reported. 2026-12-28, met for 0.2.0: PyPI's published
+      hashes for both 0.2.0 files equal the frozen files' (reported by the user and confirmed
+      by an outside check); tag `v0.2.0` is an annotated tag on
+      `244cdaed5c3ae215596d26c58fb1feccb7b0f0b2` and is on GitHub, checked with `git fetch`
+      and `git ls-remote` on 2026-12-28.)
 - [ ] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
       `HOME`, give the same exit codes as in R1c, recorded in ADR 0009 Findings. (2026-12-28,
       in part: the package installed from PyPI in a fresh environment; the quickstart's steps
-      and exit codes were not reported.)
+      and exit codes were not reported. 2026-12-28: the quickstart from the PyPI install is
+      not reported yet; the criterion stays open.)
 - [ ] `PLAN.md` marks R1 done.
 
 ## Public-ready (chore; user decisions of 2026-12-28; DONE on its branch)
@@ -1655,7 +1668,7 @@ Part 2, after the merge (by Claude Code at the user's request; the upload is the
       the wheel from TestPyPI, its hash matched, and it installed in a fresh environment. The
       sdist was not downloaded and checked. ADR 0009 Findings.)
 
-## M2: Alerts (user-defined checks) (M2a in progress)
+## M2: Alerts (user-defined checks) (M2a done)
 
 User decision, 2026-12-26: M2 is alerts, user-defined checks, designed first in its own ADR,
 before any code. Alerts report differences against conditions the user states and follow
@@ -1678,11 +1691,12 @@ acceptance; ADR 0013 covers what they asked for.
 Sub-steps (ADR 0013, "Build plan"), each with its own approval:
 
 - **M2a: `qivot check` with calibration conditions** (value and age), the file format, the
-  command, the outcomes and exit codes. **Current** (branch `feat/m2a-check-calibration`):
-  built and tested offline; awaiting the user's manual check on their own store.
+  command, the outcomes and exit codes. **Done** (branch `feat/m2a-check-calibration`;
+  manual check by the user, 2026-12-26 and 2026-12-28).
 - **M2b: the rank method for k candidate runs and its offline validation, no command**
   (validation scripts committed before they run; acceptance limits fixed in the ADR,
-  including shared device conditions between candidate runs). Not started; needs approval.
+  including shared device conditions between candidate runs). **Next**; not started, needs
+  approval.
 - **M2c: observable checks in `qivot check`**, with the end-to-end check through the store.
   Not started; needs approval, and only after M2b's V1, V1-control and V6 control are
   accepted.
@@ -1740,7 +1754,26 @@ Sub-steps (ADR 0013, "Build plan"), each with its own approval:
 - [x] Docs: README section (not in 0.2.0), `docs/architecture.md` exit codes, `CLAUDE.md`
       commands, `CHANGELOG.md` (Unreleased), this plan; Qivot sends no notifications.
 - [x] All gates and the neutral-wording check, with raw output in the report.
-- [ ] Manual check by the user on their own store.
+- [x] Manual check by the user on their own store. (As reported by the user; no calibration
+      value is recorded here.)
+      - 2026-12-26 and 2026-12-28: the calibration value check was evaluated; the age check
+        could not be evaluated, because the newest live capture was over its 26 h limit; exit
+        code 4.
+      - On both days a capture attempt stopped with an IBM account error. The next check gave
+        the same outcomes and exit code 4, so the missing data stayed visible.
+
+**Open item (added 2026-12-28 by the user; blocks neither M2a nor M2b):** run `qivot check`
+right after a successful live capture, on any contributor's own IBM account, and record the
+outcome (no calibration values). The user's account is not available for now, so no fresh
+live capture is possible.
+- [x] Revision after the user's review of 2026-12-28 (rebased onto `main` after
+      `chore/public-ready`): without `--as-of`, as of is the current time at full precision and
+      is printed exactly, so a capture made earlier in the same second is used (an outside
+      test saw it skipped in 18 of 30 tries with the time rounded down to the second); the
+      same rule applies to candidate runs in M2c; `qivot snapshot ages` and ADR 0011 are
+      unchanged. A non-string `kind`, a whole number outside TOML's 64-bit range, an integer
+      over Python's digit limit and deeply nested values give exit 2, not a traceback. No
+      "Watched" line when nothing matched. Durations of 72 h or more also give days.
 
 ## Deferred backlog (unplanned order)
 
@@ -1771,6 +1804,14 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
   refactored or re-decomposed circuit with the same observable, is not checkable in M2. A
   later design would state what makes the observable comparable across circuits and how
   the user declares it. Not scheduled.
+- Add `[project.urls]` to `pyproject.toml` at the next version bump (added 2026-12-28 by the
+  user): the released 0.2.0 metadata has none, and the repository may now be public (ADR 0009,
+  section 1, "Project URLs").
+- A clearer message when IBM rejects the login (added 2026-12-28 by the user). A failed
+  capture prints IBM's client message "Unable to retrieve instances. Please check that you are
+  using a valid API token", which the client also gives for a network problem or a blocked
+  account. Say that the key, the network or the account itself may be the cause, without
+  printing any secret.
 - A store file that is not SQLite at all (added 2026-12-26 by the user, from the M2a
   report): every read-only command (`qivot runs`, `qivot show`, `qivot compare`,
   `qivot snapshots`, `qivot snapshot show`, `qivot snapshot export`, `qivot snapshot compare`,

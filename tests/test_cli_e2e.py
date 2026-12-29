@@ -14,6 +14,8 @@ from qivot.domain.execution import ExecutionConfig
 from qivot.services.run_service import RunRequest, RunService
 from qivot.storage.sqlite import SqliteRunRepository
 
+pytestmark = pytest.mark.ibm
+
 ROOT = Path(__file__).resolve().parents[1]
 BELL = ROOT / "examples" / "bell.py"
 

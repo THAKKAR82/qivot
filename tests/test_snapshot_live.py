@@ -15,6 +15,8 @@ from qivot.services.snapshot_service import SnapshotService
 from qivot.storage.snapshots import SqliteSnapshotRepository
 from snapshot_stubs import CALIBRATED, SENTINELS, StubBackend, StubFactory, stub_properties
 
+pytestmark = pytest.mark.ibm
+
 
 def test_client_is_built_only_from_a_named_saved_account() -> None:
     factory = StubFactory()

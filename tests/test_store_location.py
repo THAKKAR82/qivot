@@ -20,6 +20,8 @@ from qivot.storage.location import (
 )
 from qivot.storage.sqlite import SqliteRunRepository
 
+pytestmark = pytest.mark.ibm
+
 HOME = Path("/home/someone")
 ROOT = Path(__file__).resolve().parents[1]
 

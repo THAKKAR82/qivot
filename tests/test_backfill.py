@@ -31,6 +31,8 @@ from snapshot_stubs import (
     StubFactory,
 )
 
+pytestmark = pytest.mark.ibm
+
 NOW = datetime(2026, 10, 18, 21, 0, 30, tzinfo=UTC)
 MIDNIGHT = datetime(2026, 10, 18, tzinfo=UTC)
 DEVICE = "ibm_fez"

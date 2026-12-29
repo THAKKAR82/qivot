@@ -10,6 +10,8 @@ from qivot.compare.footprint import extract_footprint
 from qivot.domain.circuit import Layout
 from qivot.domain.comparison import FootprintStatus
 
+pytestmark = pytest.mark.ibm
+
 BACKEND = FakeSherbrooke()
 
 

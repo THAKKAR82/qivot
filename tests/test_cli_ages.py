@@ -31,6 +31,8 @@ from qivot.storage.sqlite import SqliteRunRepository
 from test_cli_golden import COMPARE_RUN_HINT, check_golden, pinned_fake_fez_run
 from test_footprint_ages import WORDS
 
+pytestmark = pytest.mark.ibm
+
 GOLDEN = Path(__file__).resolve().parent / "golden" / "ages"
 RUN_ID = "01R1B00000000FAKEFEZRVN000"
 LIVE_ID = "01M16B0000000000000L1VE000"

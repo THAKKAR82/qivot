@@ -19,6 +19,8 @@ from typer.testing import CliRunner
 
 from qivot.cli.app import app
 
+pytestmark = pytest.mark.ibm
+
 ROOT = Path(__file__).resolve().parents[1]
 README = ROOT / "README.md"
 ADR = ROOT / "docs" / "adr" / "0009-packaging-and-first-run.md"

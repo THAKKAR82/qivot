@@ -50,6 +50,8 @@ from qivot.services import footprint_age_service
 from test_cli_ages import AS_OF, LIVE_ID, LOOKUP_ID, lookup_snapshot, save
 from test_footprint_ages import WORDS
 
+pytestmark = pytest.mark.ibm
+
 ROOT = Path(__file__).resolve().parents[1]
 GHZ_STAR = ROOT / "examples" / "ghz_star.py"
 BELL = ROOT / "examples" / "bell.py"

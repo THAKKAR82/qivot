@@ -30,6 +30,8 @@ from test_cli_hub_ages import (
     typed,
 )
 
+pytestmark = pytest.mark.ibm
+
 CALLS = {"sys.exit()": "", "sys.exit(0)": "0", "sys.exit(1)": "1", "sys.exit('text')": "'text'"}
 """Each call, and how the message shows its argument."""
 

@@ -19,6 +19,8 @@ from qivot.adapters.qiskit_ibm.extra import EXTRA_MESSAGE, SDK_MODULES, missing_
 from test_cli_golden import FAKE_FEZ_RUN_ID, pinned_fake_fez_run, save_runs, save_snapshots
 from test_snapshot_compare import fez
 
+pytestmark = pytest.mark.ibm
+
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 BELL = ROOT / "examples" / "bell.py"

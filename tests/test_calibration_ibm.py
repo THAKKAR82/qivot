@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 
+import pytest
 from pydantic import JsonValue
 
 from conftest import T0, ibm_properties
@@ -63,6 +64,7 @@ def test_snapshot_without_properties_is_unavailable() -> None:
     assert not cal.qubits[0].available and not cal.operations[0].available
 
 
+@pytest.mark.ibm
 def test_reader_works_on_real_fake_sherbrooke_payload() -> None:
     from qiskit_ibm_runtime.fake_provider import FakeSherbrooke
 

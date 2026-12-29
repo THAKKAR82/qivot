@@ -61,6 +61,8 @@ from qivot.domain.snapshot import (
     SnapshotCapture,
 )
 
+pytestmark = pytest.mark.ibm
+
 SRC = Path(__file__).resolve().parents[1] / "src" / "qivot"
 SUPPORT = {"qiskit_ibm": footprint_age_support()}
 LIVE_AT = datetime(2026, 10, 10, 1, 12, 12, 959668, tzinfo=UTC)

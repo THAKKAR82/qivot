@@ -19,6 +19,8 @@ from qivot.storage.snapshots import SqliteSnapshotRepository
 from qivot.storage.sqlite import SqliteRunRepository
 from test_store_read_only import _save_snapshot
 
+pytestmark = pytest.mark.ibm
+
 VERSIONS = {
     "qivot": qivot.__version__,
     "pydantic": "2.12.0",

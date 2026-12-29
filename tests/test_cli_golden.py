@@ -42,6 +42,8 @@ from qivot.storage.snapshots import SqliteSnapshotRepository
 from qivot.storage.sqlite import SqliteRunRepository
 from test_compare_golden import SCENARIOS
 
+pytestmark = pytest.mark.ibm
+
 GOLDEN = Path(__file__).resolve().parent / "golden" / "cli"
 FAKE_FEZ_RUN_ID = "01R1B00000000FAKEFEZRVN000"
 PINNED_PACKAGES = {

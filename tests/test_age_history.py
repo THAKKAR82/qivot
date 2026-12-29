@@ -38,6 +38,8 @@ from test_cli_ages import AS_OF, LIVE_ID, RUN_ID, TORINO_RUN_ID, save, save_run
 from test_cli_golden import pinned_fake_fez_run
 from test_footprint_ages import CZ, QUBITS, WORDS
 
+pytestmark = pytest.mark.ibm
+
 HOUR = timedelta(hours=1)
 DAY = timedelta(days=1)
 LIVE_STAMP = datetime(2026, 10, 10, 0, 19, 17, tzinfo=UTC)

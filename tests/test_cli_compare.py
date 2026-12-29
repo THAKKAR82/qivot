@@ -11,6 +11,8 @@ from typer.testing import CliRunner
 from qivot.cli.app import app
 from qivot.domain.comparison import Comparison
 
+pytestmark = pytest.mark.ibm
+
 ROOT = Path(__file__).resolve().parents[1]
 BELL = ROOT / "examples" / "bell.py"
 M1_4B_WORDS = re.compile(

@@ -46,6 +46,8 @@ from test_cli_ages import (
 )
 from test_cli_golden import pinned_fake_fez_run
 
+pytestmark = pytest.mark.ibm
+
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
 GHZ_STAR = ROOT / "examples" / "ghz_star.py"

@@ -1,9 +1,20 @@
-"""Shared, provider-free test fixtures.
+"""Shared, provider-free test fixtures, and the choice of provider (ADR 0014, section l).
 
-Only the session guard below imports ``qiskit_ibm_runtime``, to make sure no test constructs
-the live client, reads a saved account, or opens a network connection (ADR 0005, section 4).
+``QIVOT_TEST_PROVIDER`` (``ibm`` or ``iqm``, default ``ibm``) names the provider whose SDK this
+environment has. The two extras cannot share an environment, so a test module that needs one
+SDK declares it with the line ``pytestmark = pytest.mark.ibm`` (or ``iqm``), which
+``tests/test_architecture.py`` checks against its imports. Modules of the other provider are
+recognized by that line without being imported, are not collected, and are counted in the
+summary; a test of the other provider in a module without the line is deselected. Nothing is
+skipped: if the selected provider's SDK is missing, the session stops with exit code 4.
+
+Only the session guards below import a provider SDK, to make sure no test constructs a live
+client, reads a saved account or token, or opens a network connection (ADR 0005, section 4).
 """
 
+import importlib.util
+import os
+import re
 import socket
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -49,18 +60,113 @@ def _guarded_connect(self: socket.socket, address: Any) -> None:
     _forbidden()
 
 
-@pytest.fixture(autouse=True, scope="session")
-def _no_live_client_account_or_network() -> Iterator[None]:
+PROVIDERS = {
+    "ibm": ("qiskit", "qiskit_ibm_runtime", "qiskit_aer"),
+    "iqm": ("iqm.iqm_client", "iqm.qiskit_iqm", "qiskit", "qiskit_aer"),
+}
+"""Each selectable provider and the SDK modules its tests need."""
+
+IQM_CREDENTIAL_VARIABLES = ("IQM_TOKEN", "IQM_TOKENS_FILE", "IQM_SERVER_URL")
+MARKER_LINE = re.compile(r"^pytestmark = pytest\.mark\.(ibm|iqm)$", re.MULTILINE)
+
+
+def selected_provider() -> str:
+    return os.environ.get("QIVOT_TEST_PROVIDER", "ibm")
+
+
+def module_provider(source: str) -> str | None:
+    """The provider a test module declares with its ``pytestmark`` line, or None."""
+    found = MARKER_LINE.search(source)
+    return found.group(1) if found else None
+
+
+def _found(module: str) -> bool:
+    try:
+        return importlib.util.find_spec(module) is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    provider = selected_provider()
+    if provider not in PROVIDERS:
+        raise pytest.UsageError(
+            f"QIVOT_TEST_PROVIDER must be one of {', '.join(PROVIDERS)}, not {provider!r}"
+        )
+    missing = [module for module in PROVIDERS[provider] if not _found(module)]
+    if missing:
+        raise pytest.UsageError(
+            f"QIVOT_TEST_PROVIDER={provider} needs the {provider} extra "
+            f"({', '.join(missing)} missing): pip install -e '.[{provider},dev]'"
+        )
+    config.stash[_NOT_COLLECTED] = set()
+
+
+_NOT_COLLECTED = pytest.StashKey[set[Path]]()
+
+
+def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
+    if collection_path.suffix != ".py" or not collection_path.name.startswith("test_"):
+        return None
+    declared = module_provider(collection_path.read_text(encoding="utf-8"))
+    if declared is not None and declared != selected_provider():
+        config.stash[_NOT_COLLECTED].add(collection_path)
+        return True
+    return None
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    other = {name for name in PROVIDERS if name != selected_provider()}
+    deselected = [item for item in items if any(item.get_closest_marker(m) for m in other)]
+    if deselected:
+        config.hook.pytest_deselected(items=deselected)
+        items[:] = [item for item in items if item not in deselected]
+
+
+def pytest_terminal_summary(terminalreporter: Any, config: pytest.Config) -> None:
+    left_out = config.stash.get(_NOT_COLLECTED, set())
+    if left_out:
+        terminalreporter.write_line(
+            f"QIVOT_TEST_PROVIDER={selected_provider()}: {len(left_out)} test "
+            f"{'module' if len(left_out) == 1 else 'modules'} of the other provider not "
+            "collected (they need its SDK; never skipped)"
+        )
+
+
+def _ibm_guards(mp: pytest.MonkeyPatch) -> None:
     import qiskit_ibm_runtime
     from qiskit_ibm_runtime.accounts import AccountManager
 
     # AccountManager.list reads the real account file (and creates an empty one when there
     # is none). A test that needs it restores ``real_account_list`` over a temporary file.
     REAL_ACCOUNT_LIST.append(AccountManager.list)
+    mp.setattr(qiskit_ibm_runtime, "QiskitRuntimeService", _forbidden)
+    mp.setattr(AccountManager, "get", _forbidden)
+    mp.setattr(AccountManager, "list", _forbidden)
+
+
+def _iqm_guards(mp: pytest.MonkeyPatch) -> None:
+    import iqm.qiskit_iqm
+    from iqm.iqm_client import IQMClient, IQMServerClient
+    from iqm.qiskit_iqm.iqm_provider import IQMProvider
+    from iqm.station_control.client.authentication import TokenManager
+
+    for cls in (IQMClient, IQMServerClient, IQMProvider, TokenManager):
+        mp.setattr(cls, "__init__", _forbidden)
+    mp.setattr(IQMClient, "from_url", staticmethod(_forbidden))
+    mp.setattr(iqm.qiskit_iqm, "IQMProvider", _forbidden)
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _no_live_client_account_or_network() -> Iterator[None]:
     with pytest.MonkeyPatch.context() as mp:
-        mp.setattr(qiskit_ibm_runtime, "QiskitRuntimeService", _forbidden)
-        mp.setattr(AccountManager, "get", _forbidden)
-        mp.setattr(AccountManager, "list", _forbidden)
+        # No IQM token, tokens file or server reaches a test, in either selection.
+        for name in IQM_CREDENTIAL_VARIABLES:
+            mp.delenv(name, raising=False)
+        if selected_provider() == "ibm":
+            _ibm_guards(mp)
+        else:
+            _iqm_guards(mp)
         mp.setattr(socket.socket, "connect", _guarded_connect)
         mp.setattr(socket, "create_connection", _forbidden)
         yield

@@ -8,6 +8,8 @@ from typer.testing import CliRunner
 
 from qivot.cli.app import EffectiveSeeds, app, resolve_seeds
 
+pytestmark = pytest.mark.ibm
+
 BELL = Path(__file__).resolve().parents[1] / "examples" / "bell.py"
 
 

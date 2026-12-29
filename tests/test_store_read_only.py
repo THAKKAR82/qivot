@@ -27,6 +27,8 @@ from qivot.storage.snapshots import SqliteSnapshotRepository
 from qivot.storage.sqlite import SqliteRunRepository
 from snapshot_stubs import CALIBRATED, captured
 
+pytestmark = pytest.mark.ibm
+
 # Unknown 26-character IDs: a shorter text that is not a stored ID is a malformed selector,
 # a usage error (ADR 0009, section 5).
 NOPE = "NOPE" + "0" * 22

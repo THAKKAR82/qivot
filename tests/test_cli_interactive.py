@@ -16,6 +16,8 @@ from qivot.domain.backend import SnapshotSource
 from qivot.domain.snapshot import SnapshotListItem
 from qivot.storage.sqlite import SqliteRunRepository
 
+pytestmark = pytest.mark.ibm
+
 
 def _typed(*values: str) -> Iterator[str]:
     for value in values:

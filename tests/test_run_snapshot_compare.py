@@ -46,6 +46,8 @@ from qivot.domain.snapshot import (
 from qivot.storage.snapshots import SqliteSnapshotRepository
 from qivot.storage.sqlite import SqliteRunRepository
 
+pytestmark = pytest.mark.ibm
+
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = ROOT / "tests" / "fixtures" / "snapshots" / "synthetic_ibm_fez.json"
 GHZ_STAR = ROOT / "examples" / "ghz_star.py"

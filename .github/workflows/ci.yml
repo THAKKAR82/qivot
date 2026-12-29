@@ -46,3 +46,38 @@ jobs:
           .venv/bin/mypy --strict experiments
       - name: Tests
         run: .venv/bin/pytest -q
+
+  # The IQM environment (ADR 0014, section l): the iqm and ibm extras cannot share an
+  # environment, so the IQM SDK's code and tests are checked here. Ruff and the experiments
+  # gate do not depend on the environment and run in the job above only.
+  gates-iqm:
+    name: gates-iqm (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -e '.[iqm,dev]'
+      - name: Pip check
+        run: .venv/bin/pip check
+      - name: No IBM runtime in the IQM environment
+        run: >-
+          .venv/bin/python -c "import importlib.util, sys;
+          sys.exit(importlib.util.find_spec('qiskit_ibm_runtime') is not None)"
+      - name: Mypy (IQM)
+        run: >-
+          .venv/bin/mypy --strict --config-file mypy-iqm.ini
+          src/qivot/adapters/qiskit_iqm src/qivot/core tests/iqm
+      - name: Tests (IQM)
+        run: QIVOT_TEST_PROVIDER=iqm .venv/bin/pytest -q

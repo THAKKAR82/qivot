@@ -87,11 +87,21 @@ strict = true
 mypy_path = "src"
 plugins = ["pydantic.mypy"]
 
+# The IQM SDK's code and tests are checked in the IQM environment, with mypy-iqm.ini (ADR 0014,
+# section l). Here, exclude keeps mypy from discovering them, and the override keeps it from
+# following an import into them: names from the sdk package are Any, and the CLI reaches it
+# only through qivot.adapters.qiskit_iqm.boundary, which casts to the ProviderAdapter Protocol.
+exclude = ['^src/qivot/adapters/qiskit_iqm/sdk/', '^tests/iqm/']
+
+[[tool.mypy.overrides]]
+module = ["qivot.adapters.qiskit_iqm.sdk", "qivot.adapters.qiskit_iqm.sdk.*"]
+follow_imports = "skip"
+
 [tool.pydantic-mypy]
 init_typed = true
 
 [[tool.mypy.overrides]]
-module = ["qiskit.*", "qiskit_ibm_runtime.*", "qiskit_aer.*"]
+module = ["qiskit.*", "qiskit_ibm_runtime.*", "qiskit_aer.*", "iqm.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
@@ -100,3 +110,8 @@ testpaths = ["tests", "experiments/calibration_history"]
 # flag, and Python 3.12 and 3.13 skip hidden .pth files (see CLAUDE.md, Troubleshooting).
 pythonpath = ["src"]
 addopts = "-ra"
+# QIVOT_TEST_PROVIDER selects one; tests/conftest.py explains (ADR 0014, section l).
+markers = [
+    "ibm: needs the ibm extra's SDK (qiskit-ibm-runtime)",
+    "iqm: needs the iqm extra's SDK (iqm-client[qiskit])",
+]

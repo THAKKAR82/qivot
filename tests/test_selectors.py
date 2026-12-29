@@ -20,6 +20,8 @@ from qivot.domain.run import RunError, RunStage, RunStatus
 from test_cli_golden import FAKE_FEZ_RUN_ID, pinned_fake_fez_run, save_runs, save_snapshots
 from test_snapshot_compare import _qubit, derive, fez
 
+pytestmark = pytest.mark.ibm
+
 # --- the pure function ---------------------------------------------------------------------------
 
 A = "01JA000000AAAAAAAAAAAAAAAA"

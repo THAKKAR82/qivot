@@ -24,6 +24,8 @@ from qivot.storage.sqlite import SqliteRunRepository
 from snapshot_stubs import HistoryBackend, StubFactory
 from test_store_read_only import DAMAGE, _damaged_store
 
+pytestmark = pytest.mark.ibm
+
 ROOT = Path(__file__).resolve().parents[1]
 BELL = ROOT / "examples" / "bell.py"
 

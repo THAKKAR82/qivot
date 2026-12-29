@@ -35,6 +35,8 @@ from qivot.domain.comparison import CalibrationValue
 from qivot.domain.snapshot import Measurement, SnapshotFixture
 from snapshot_stubs import synthetic_fake_fez_fixture_text
 
+pytestmark = pytest.mark.ibm
+
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "snapshots"
 COMMITTED = sorted(FIXTURES.glob("*.json"))
 SYNTHETIC_NAME = "synthetic_fake_fez.json"

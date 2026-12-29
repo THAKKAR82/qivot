@@ -21,6 +21,8 @@ from snapshot_stubs import (
     stub_properties,
 )
 
+pytestmark = pytest.mark.ibm
+
 
 @pytest.fixture
 def store(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:

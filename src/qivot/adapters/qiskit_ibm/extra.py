@@ -7,6 +7,8 @@ the check never loads a provider SDK.
 import importlib.util
 
 SDK_MODULES = ("qiskit", "qiskit_ibm_runtime", "qiskit_aer")
+EXTRA_ONLY_MODULE = "qiskit_ibm_runtime"
+"""The one SDK module only the ibm extra installs; the iqm extra installs the others too."""
 SDK_DISTRIBUTIONS = ("qiskit", "qiskit-ibm-runtime", "qiskit-aer")
 EXTRA_MESSAGE = "this command needs the ibm extra: pip install 'qivot[ibm]'"
 EXTRA_COMMANDS = (

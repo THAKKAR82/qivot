@@ -21,7 +21,15 @@ from qivot.compare.sections import (
 )
 from qivot.core.hashing import hash_json
 from qivot.core.ports import CalibrationReader, RunRepository
-from qivot.domain.comparison import Comparison, ComparisonPolicy, ComparisonStatus, ObservableSpec
+from qivot.domain.comparison import (
+    Comparison,
+    ComparisonPolicy,
+    ComparisonStatus,
+    FootprintComparison,
+    HardwareComparison,
+    ObservableSpec,
+)
+from qivot.domain.run import Run
 
 ENGINE_VERSION = "qci.compare.engine.4"
 """Engine 4 adds compare-time observables and includes their request in ``comparison_id``."""
@@ -78,16 +86,23 @@ def comparison_id(
     )
 
 
+def _provider(run: Run) -> str | None:
+    return run.backend.provider if run.backend else None
+
+
 class CompareService:
     def __init__(
         self,
         repository: RunRepository,
         calibration_readers: Mapping[str, CalibrationReader],
         policy: ComparisonPolicy | None = None,
+        *,
+        withheld_resource_comparisons: Mapping[str, str] | None = None,
     ) -> None:
         self._repository = repository
         self._readers = dict(calibration_readers)
         self._policy = policy or ComparisonPolicy()
+        self._withheld = dict(withheld_resource_comparisons or {})
 
     def compare(
         self,
@@ -107,8 +122,16 @@ class CompareService:
         compilation = compare_compilation(baseline, candidate)
         execution = compare_execution(baseline, candidate)
         backend = compare_backend(baseline, candidate)
-        footprint = compare_footprints(b_fp, c_fp)
-        hardware = compare_hardware(baseline, candidate, b_fp, c_fp, self._readers.get)
+        withheld = self._withheld_reason(baseline, candidate)
+        if withheld is None:
+            footprint = compare_footprints(b_fp, c_fp)
+        else:
+            footprint = FootprintComparison(status=ComparisonStatus.UNAVAILABLE, reason=withheld)
+        if withheld is not None and _provider(baseline) == _provider(candidate):
+            hardware = HardwareComparison(status=ComparisonStatus.UNAVAILABLE, reason=withheld)
+        else:
+            # Runs of two providers keep compare_hardware's cross-provider result.
+            hardware = compare_hardware(baseline, candidate, b_fp, c_fp, self._readers.get)
         distribution = compare_distributions(
             baseline, candidate, b_fp, c_fp, self._policy, seed=seed_from_comparison_id(cid)
         )
@@ -159,3 +182,12 @@ class CompareService:
             distribution=distribution,
             observables=observable_comparisons,
         )
+
+    def _withheld_reason(self, baseline: Run, candidate: Run) -> str | None:
+        """Why the footprint and hardware sections are withheld for a provider of either run
+        (ADR 0014, build plan step 1), or None when they are compared."""
+        for run in (baseline, candidate):
+            reason = self._withheld.get(_provider(run) or "")
+            if reason is not None:
+                return reason
+        return None

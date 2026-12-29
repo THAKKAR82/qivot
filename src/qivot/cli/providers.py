@@ -1,0 +1,209 @@
+"""The provider registry (ADR 0014, fix F4): what the CLI needs from each provider.
+
+Importing this module imports no provider SDK. Each entry names its extra, says whether its
+SDK modules are installed (``importlib.util.find_spec``, which imports nothing), lists its
+backend names explicitly, and gives factories for its adapter and its SDK-free supports. A
+factory imports the provider's code only when it is called.
+
+A backend name selects its provider from the explicit lists only, never by pattern. A name
+listed by two providers is refused. A name listed by none goes to the default provider, IBM,
+whose adapter records the run as failed at ``resolve_backend`` with "unknown backend", as
+before the registry existed.
+"""
+
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+
+from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID as IBM_PROVIDER_ID
+from qivot.core.ports import (
+    CalibrationReader,
+    FootprintAgeSupport,
+    PreflightCompiler,
+    ProviderAdapter,
+    RunSnapshotComparisonSupport,
+    SnapshotComparisonSupport,
+)
+
+
+@dataclass(frozen=True)
+class Provider:
+    provider_id: str
+    extra: str
+    """The optional-dependency group that installs this provider's SDK."""
+    missing_sdk_modules: Callable[[], list[str]]
+    lists_backend: Callable[[str], bool | None]
+    """Whether the adapter's explicit list has the name; None when the list cannot be read
+    without the provider's SDK and the SDK is missing."""
+    adapter: Callable[[], ProviderAdapter]
+    simulator_seed_ignored_by: Callable[[str], str | None]
+    """For a backend whose simulator ignores a seed, the package and version that do so (fix
+    F9); None when the seed takes effect."""
+    calibration_reader: Callable[[], CalibrationReader] | None = None
+    snapshot_comparison_support: Callable[[], SnapshotComparisonSupport] | None = None
+    run_snapshot_comparison_support: Callable[[], RunSnapshotComparisonSupport] | None = None
+    footprint_age_support: Callable[[], FootprintAgeSupport] | None = None
+    preflight_compiler: Callable[[], PreflightCompiler] | None = None
+    withheld_resource_comparison: str | None = None
+    """Why ``qivot compare`` withholds the footprint and hardware sections of this provider's
+    runs, or None when it compares them."""
+
+    @property
+    def extra_message(self) -> str:
+        return f"this command needs the {self.extra} extra: pip install 'qivot[{self.extra}]'"
+
+
+class AmbiguousBackendError(Exception):
+    """A backend name is listed by more than one provider."""
+
+
+# --- IBM -----------------------------------------------------------------------------------
+
+
+def _ibm_missing() -> list[str]:
+    from qivot.adapters.qiskit_ibm.extra import missing_sdk_modules
+
+    return missing_sdk_modules()
+
+
+def _ibm_lists(name: str) -> bool | None:
+    if _ibm_missing():
+        return None
+    from qivot.adapters.qiskit_ibm.adapter import fake_backend_classes
+
+    return name in fake_backend_classes()
+
+
+def _ibm_adapter() -> ProviderAdapter:
+    from qivot.adapters.qiskit_ibm import QiskitIbmAdapter
+
+    return QiskitIbmAdapter()
+
+
+def _ibm_reader() -> CalibrationReader:
+    from qivot.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
+
+    return IbmPropertiesCalibrationReader()
+
+
+def _ibm_snapshot_support() -> SnapshotComparisonSupport:
+    from qivot.adapters.qiskit_ibm.calibration import snapshot_comparison_support
+
+    return snapshot_comparison_support()
+
+
+def _ibm_run_snapshot_support() -> RunSnapshotComparisonSupport:
+    from qivot.adapters.qiskit_ibm.calibration import run_snapshot_comparison_support
+
+    return run_snapshot_comparison_support()
+
+
+def _ibm_age_support() -> FootprintAgeSupport:
+    from qivot.adapters.qiskit_ibm.calibration import footprint_age_support
+
+    return footprint_age_support()
+
+
+def _ibm_preflight() -> PreflightCompiler:
+    from qivot.adapters.qiskit_ibm.preflight import IbmPreflightCompiler
+
+    return IbmPreflightCompiler()
+
+
+IBM = Provider(
+    provider_id=IBM_PROVIDER_ID,
+    extra="ibm",
+    missing_sdk_modules=_ibm_missing,
+    lists_backend=_ibm_lists,
+    adapter=_ibm_adapter,
+    simulator_seed_ignored_by=lambda _name: None,
+    calibration_reader=_ibm_reader,
+    snapshot_comparison_support=_ibm_snapshot_support,
+    run_snapshot_comparison_support=_ibm_run_snapshot_support,
+    footprint_age_support=_ibm_age_support,
+    preflight_compiler=_ibm_preflight,
+)
+
+PROVIDERS: tuple[Provider, ...] = (IBM,)
+DEFAULT = IBM
+
+
+def _registered(providers: Sequence[Provider] | None) -> Sequence[Provider]:
+    # Read at call time, so tests can register a stub provider.
+    return PROVIDERS if providers is None else providers
+
+
+def provider_for_backend(
+    name: str, providers: Sequence[Provider] | None = None, default: Provider | None = None
+) -> Provider:
+    """The provider whose explicit list has ``name``; ``default`` when none lists it.
+
+    Raises ``AmbiguousBackendError`` when two or more list it.
+    """
+    owners = [p for p in _registered(providers) if p.lists_backend(name) is True]
+    if len(owners) > 1:
+        ids = ", ".join(provider.provider_id for provider in owners)
+        raise AmbiguousBackendError(
+            f"backend name {name!r} is listed by more than one provider ({ids}); "
+            "Qivot does not choose between them"
+        )
+    if owners:
+        return owners[0]
+    return DEFAULT if default is None else default
+
+
+def calibration_readers(
+    providers: Sequence[Provider] | None = None,
+) -> dict[str, CalibrationReader]:
+    return {
+        p.provider_id: p.calibration_reader()
+        for p in _registered(providers)
+        if p.calibration_reader
+    }
+
+
+def snapshot_comparison_supports(
+    providers: Sequence[Provider] | None = None,
+) -> dict[str, SnapshotComparisonSupport]:
+    return {
+        p.provider_id: p.snapshot_comparison_support()
+        for p in _registered(providers)
+        if p.snapshot_comparison_support
+    }
+
+
+def run_snapshot_comparison_supports(
+    providers: Sequence[Provider] | None = None,
+) -> dict[str, RunSnapshotComparisonSupport]:
+    return {
+        p.provider_id: p.run_snapshot_comparison_support()
+        for p in _registered(providers)
+        if p.run_snapshot_comparison_support
+    }
+
+
+def footprint_age_supports(
+    providers: Sequence[Provider] | None = None,
+) -> dict[str, FootprintAgeSupport]:
+    return {
+        p.provider_id: p.footprint_age_support()
+        for p in _registered(providers)
+        if p.footprint_age_support
+    }
+
+
+def preflight_compilers(
+    providers: Sequence[Provider] | None = None,
+) -> dict[str, PreflightCompiler]:
+    return {
+        p.provider_id: p.preflight_compiler()
+        for p in _registered(providers)
+        if p.preflight_compiler
+    }
+
+
+def withheld_resource_comparisons(providers: Sequence[Provider] | None = None) -> dict[str, str]:
+    return {
+        p.provider_id: p.withheld_resource_comparison
+        for p in _registered(providers)
+        if p.withheld_resource_comparison
+    }

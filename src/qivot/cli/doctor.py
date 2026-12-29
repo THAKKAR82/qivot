@@ -112,7 +112,10 @@ def check_ibm_extra(missing_modules: list[str], version_of: VersionLookup) -> Ch
             "ibm extra",
             ", ".join(f"{name} {version_of(name)}" for name in extra.SDK_DISTRIBUTIONS),
         )
-    if len(missing_modules) == len(extra.SDK_MODULES):
+    # qiskit_ibm_runtime is the module only the ibm extra brings: qiskit and qiskit_aer are
+    # also installed by the iqm extra (ADR 0014, section a), so without qiskit_ibm_runtime
+    # the ibm extra is not installed, not partly installed.
+    if extra.EXTRA_ONLY_MODULE in missing_modules:
         return Check(
             "note",
             "ibm extra",

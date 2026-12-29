@@ -44,6 +44,7 @@ def inputs(tmp_path: Path, **changes: object) -> doctor.DoctorInputs:
         location=StoreLocation(tmp_path / "store", "QIVOT_HOME"),
         legacy=[],
         missing_iqm_modules=lambda: [],
+        variable_is_set=lambda _name: False,
     )
     return replace(base, **changes)  # type: ignore[arg-type]
 
@@ -67,6 +68,7 @@ def test_all_ok(tmp_path: Path) -> None:
         "ibm extra",
         "saved IBM account",
         "iqm extra",
+        "IQM token",
         "store",
         "store",
     ]

@@ -41,3 +41,35 @@ def test_partly_installed_is_a_problem(missing: list[str]) -> None:
     check = doctor.check_iqm_extra(missing, VERSIONS.get)
     assert check.outcome == "problem"
     assert check.detail == (f"partly installed, {missing[0]} missing: pip install 'qivot[iqm]'")
+
+
+def test_the_token_line_says_whether_a_variable_is_set_never_its_value() -> None:
+    assert doctor.check_iqm_token(lambda _name: False) == doctor.Check(
+        "ok",
+        "IQM token",
+        "IQM_TOKEN and IQM_TOKENS_FILE not set; no Qivot command uses an IQM service yet",
+    )
+    looked_up: list[str] = []
+
+    def is_set(name: str) -> bool:
+        looked_up.append(name)
+        return name == "IQM_TOKENS_FILE"
+
+    assert doctor.check_iqm_token(is_set) == doctor.Check(
+        "note",
+        "IQM token",
+        "IQM_TOKENS_FILE set (the value is not read); no Qivot command uses an IQM service yet",
+    )
+    assert looked_up == ["IQM_TOKEN", "IQM_TOKENS_FILE"]
+
+
+def test_the_token_line_reads_only_the_name_of_a_set_variable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    secret = "not-a-real-token-value"
+    monkeypatch.setenv("IQM_TOKEN", secret)
+    inputs = doctor.default_inputs()
+    check = doctor.check_iqm_token(inputs.variable_is_set)
+    assert check.outcome == "note"
+    assert secret not in check.detail
+    assert check.detail.startswith("IQM_TOKEN set (the value is not read)")

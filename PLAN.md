@@ -1,10 +1,12 @@
 # PLAN
 
-**Current step: IQM-design, [ADR 0014](docs/adr/0014-iqm-second-provider.md) "IQM as the
-second provider" (section "IQM" below): written on branch `docs/iqm-adapter-design`, status
-Proposed, waiting for the user's review and decisions; documentation only. The step that
-follows it needs the user's approval. M2b, the rank method for k candidate runs and its
-offline validation (section "M2" below), is not started and needs the user's approval. M2a, `qivot check` with calibration
+**Current step: IQM-1a, offline runs on `iqm_fake_garnet` (section "IQM" below): not
+started; its acceptance criteria are proposed below and need the user's approval. IQM-design
+is done: [ADR 0014](docs/adr/0014-iqm-second-provider.md) "IQM as the second provider" was
+accepted on 2026-12-28 with the user's decisions 1 to 5 and amendments A to G (branch
+`docs/iqm-adapter-design`). M2b, the rank method for k candidate runs and its offline
+validation (section "M2" below), is not started and waits until IQM-1b is done (user
+decision, 2026-12-28). M2a, `qivot check` with calibration
 conditions, is done (branch `feat/m2a-check-calibration`; manual check by the user on their own
 store, 2026-12-26 and 2026-12-28). M2-design is done:
 [ADR 0013](docs/adr/0013-alerts-user-defined-checks.md) was accepted on 2026-12-26 with
@@ -17,13 +19,13 @@ were built from `main` at `244cdae` (wheel `7f4b00de…07af5b4`, sdist `4c2154d6
 equal to the second rehearsal's) and uploaded to TestPyPI by the user, and the wheel
 downloaded from TestPyPI matched its hash and installed in a fresh environment; the sdist
 was not downloaded and checked (ADR 0009 Findings). IQM is the second provider, before CUDA-Q
-(user decision, 2026-12-28); CUDA-Q follows it. Current milestone: R1 (release 1:
-packaging and first-run usability). Its last step, R1d (PyPI release, by the user), is no
-longer gated on D29(a) (user decision of 2026-12-28, not an answer from IBM): the user
-uploaded the release 0.2.0 files to PyPI on 2026-12-28. Tag `v0.2.0` is on the release commit
-and PyPI's hashes equal the frozen files' (recorded 2026-12-28). Still open in R1d: the full
-name check record and the quickstart's offline steps from PyPI, each reported only in part on
-2026-12-28 (section "R1d acceptance criteria"), so R1 is not marked done. The chore public-ready is done on branch
+(user decision, 2026-12-28); CUDA-Q follows it. M2b waits until IQM-1b is done (user
+decision, 2026-12-28). R1 (release 1: packaging and first-run usability) is done
+(2026-12-29): its last step, R1d (PyPI release, by the user), was no longer gated on D29(a)
+(user decision of 2026-12-28, not an answer from IBM); the user uploaded the release 0.2.0
+files to PyPI on 2026-12-28; tag `v0.2.0` is on the release commit and PyPI's hashes equal
+the frozen files'; the name check record and the quickstart from PyPI were reported on
+2026-12-29 and accepted by the user (section "R1d acceptance criteria", ADR 0009 Findings). The chore public-ready is done on branch
 `chore/public-ready` (2026-12-28; section "Public-ready"): it records these decisions,
 replaces the IBM calibration fixture with made-up data so the repository may be public
 (D29(c)), and adds the files a public repository needs; the step after it is unchanged.
@@ -46,7 +48,7 @@ Release 0.1.0 is frozen (user decision, 2026-12-25) at `d7fe531` and the two fil
 `~/qivot-release/0.1.0/`, and was published on TestPyPI only. By user decision of 2026-12-26, the
 first PyPI release (R1d) will be 0.2.0 or later, not 0.1.0. `main` is at `0.2.0`. R1c is done
 (2026-12-24, branches `chore/r1c-clean-install` and `chore/r1c-testpypi`), except its name
-check, which was not recorded before the TestPyPI upload (`qivot` was still absent from PyPI
+check (superseded on 2026-12-29 by R1d's, accepted by the user), which was not recorded before the TestPyPI upload (`qivot` was still absent from PyPI
 afterwards): the release files in `~/qivot-release/0.1.0/` (wheel `015b27a0…06847cf8`, sdist
 `643db890…e728a6`, built with the pinned build environment from `49be2f7`, whose tree equals
 `main`'s `d7fe531`) passed the clean-machine test on Python 3.12 and 3.13, were uploaded to
@@ -908,7 +910,7 @@ shasum -a 256 ~/.qci-live/qci.db
       qualifying device, recorded in ADR 0008 Findings, with the store hash changing only
       through the backfill. (2026-10-18, `ibm_fez`.)
 
-## R1: Release 1, packaging and first-run usability
+## R1: Release 1, packaging and first-run usability (DONE 2026-12-29)
 
 **Goal:** a new user installs Qivot from PyPI with one command, runs and compares two
 simulations offline within about five minutes, and optionally compares a run with live
@@ -978,7 +980,7 @@ Sub-steps, each reviewed separately:
   TestPyPI, gated on the two license agreements (met 2026-10-20, PR #5). D29 does not gate
   TestPyPI: the archive test checks that the packages hold no IBM data. Includes the PyPI
   name checks. Recorded in ADR 0009 Findings.
-- **R1d: PyPI release,** by the user. Gated on D29(a), publishing the package on PyPI (split
+- **R1d: PyPI release (DONE 2026-12-29),** by the user. Gated on D29(a), publishing the package on PyPI (split
   2026-12-25; the repository stays private until D29(c) is resolved). The licensing gate is met (PR #5, 2026-10-20).
   Uploads the exact files R1c tested (hashes checked) and repeats the offline quickstart from
   PyPI. (User decision, 2026-12-26: the first PyPI release will be 0.2.0 or later, not the
@@ -1142,6 +1144,7 @@ Part 1, local clean-machine test (no gate):
       top-level-package search were not checked then. After the upload, at about 23:50 EST,
       PyPI still returned 404 (ADR 0009 Findings, R1c part 2). The full check is an R1d
       precondition, immediately before the PyPI upload (user decision, 2026-12-25).
+      (Superseded 2026-12-29: the R1d name check record, accepted by the user, covers it.)
 - [x] `CHANGELOG.md` has its dated `0.1.0` entry and every packaged file is final before the
       build. The two files are built once with `python -m build` from a clean checkout of the
       release commit on `main`; the archive test is run over those exact files, and both
@@ -1187,7 +1190,7 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       `PLAN.md` (D29 split into five questions on 2026-12-25; only (a) gates R1d). (Resolved
       2026-12-28 by user decision, not an answer from IBM: it no longer gates R1d; table
       below.)
-- [ ] Immediately before the PyPI upload: the name `qivot` is unclaimed on PyPI, the TestPyPI
+- [x] Immediately before the PyPI upload: the name `qivot` is unclaimed on PyPI, the TestPyPI
       project `qivot` is the user's own upload, and a search of PyPI for distributions shipping
       a top-level `qivot` package is recorded, with the time of each check (precondition added
       2026-12-25 by user decision, as R1c's name check was not complete). (2026-12-28, in part:
@@ -1201,7 +1204,12 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       own, and a web search that day found no other Python package named `qivot`, only the
       C++ library above. Still not covered: the time of the PyPI check, and a search of PyPI
       for a distribution shipping a top-level `qivot` package, which a search for packages
-      named `qivot` does not answer; the criterion stays open. ADR 0009 Findings.)
+      named `qivot` does not answer; the criterion stays open. ADR 0009 Findings.
+      2026-12-29, met by the user's acceptance: an outside check at 01:37 UTC found 981,453
+      projects in PyPI's full index and `qivot` the only name containing "qivot"; packages
+      shipping a top-level `qivot` module under an unrelated name were not searched
+      exhaustively. The user accepts this record and the missing time of the pre-upload
+      check, and confirms that the TestPyPI project `qivot` is theirs. ADR 0009 Findings.)
 - [x] The comments by `toorha` and `dhruvhptl` on the pull request that adds `LICENSE`, each
       stating "I agree to license my contributions to this repository under the Apache
       License 2.0.", are recorded in ADR 0009 Findings (PR #5, 2026-10-20). The NOTICE
@@ -1226,15 +1234,19 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       by an outside check); tag `v0.2.0` is an annotated tag on
       `244cdaed5c3ae215596d26c58fb1feccb7b0f0b2` and is on GitHub, checked with `git fetch`
       and `git ls-remote` on 2026-12-28.)
-- [ ] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
+- [x] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
       `HOME`, give the same exit codes as in R1c, recorded in ADR 0009 Findings. (2026-12-28,
       in part: the package installed from PyPI in a fresh environment; the quickstart's steps
       and exit codes were not reported. 2026-12-28: the quickstart from the PyPI install is
       not reported yet; the criterion stays open. 2026-12-28, reported by the user: from the
       PyPI install, two `fake_fez` runs and one comparison each ended with exit code 0. Not
       reported: `qivot doctor`, `qivot where`, `qivot runs`, the other two comparisons, and
-      whether `HOME` was empty; the criterion stays open. ADR 0009 Findings.)
-- [ ] `PLAN.md` marks R1 done.
+      whether `HOME` was empty; the criterion stays open. ADR 0009 Findings. 2026-12-29, met:
+      an outside check at 01:40 UTC on Linux, Python 3.13.18, in a fresh environment with an
+      empty `HOME` and qivot 0.2.0 from PyPI: `qivot doctor` (the account as a note), `qivot
+      where`, both runs, `qivot runs`, and the plain, `--observable` and `--verbose`
+      comparisons all exited 0, as in R1c. ADR 0009 Findings.)
+- [x] `PLAN.md` marks R1 done. (2026-12-29: header and R1 section.)
 
 ## Public-ready (chore; user decisions of 2026-12-28; DONE on its branch)
 
@@ -1787,12 +1799,20 @@ live capture is possible.
       over Python's digit limit and deeply nested values give exit 2, not a traceback. No
       "Watched" line when nothing matched. Durations of 72 h or more also give days.
 
-## IQM: the second provider (user decision, 2026-12-28; IQM-design written, Proposed)
+## IQM: the second provider (user decision, 2026-12-28; IQM-design done)
 
 **Goal:** record and compare runs on IQM devices with the same records and rules as IBM,
-without IBM- or IQM-shaped assumptions in the core. Design first, in
-[ADR 0014](docs/adr/0014-iqm-second-provider.md). IQM comes before CUDA-Q (user decision,
-2026-12-28). The build steps IQM-1 to IQM-4 are the ADR's build plan; none is approved yet.
+without IBM- or IQM-shaped assumptions in the core. Design:
+[ADR 0014](docs/adr/0014-iqm-second-provider.md), accepted 2026-12-28 with the user's
+decisions 1 to 5 and amendments A to G. IQM comes before CUDA-Q, and M2b waits until IQM-1b
+is done (user decisions, 2026-12-28). Steps, each with its own approval: IQM-1a (offline runs
+on Garnet), IQM-1b (comparison by name, Star devices, the other fakes, doctor and hub), IQM-2
+(IQM observations offline, on made-up data), IQM-3 (live read-only capture, by the user,
+gated on IQM's answers to ADR 0014 section i and the user's approval), IQM-4 (pre-flight and
+release).
+
+**Terms gate (user decision, 2026-12-28):** no live IQM data is captured, stored, committed
+or published until IQM answers the questions of ADR 0014 section i and the user approves it.
 
 ### IQM-design acceptance criteria (from the user's step prompt, 2026-12-28)
 
@@ -1810,8 +1830,113 @@ without IBM- or IQM-shaped assumptions in the core. Design first, in
       offline; the provider-neutral core fixes listed separately (F1 to F8).
 - [x] No IBM or IQM service call, account, upload, push or merge; no new dependency or
       version bump; no IQM device data committed.
-- [ ] The user reviews ADR 0014 and gives the decisions it lists; then it is accepted or
-      revised, and IQM-1 needs its own approval.
+- [x] The user reviews ADR 0014 and gives the decisions it lists; then it is accepted or
+      revised, and IQM-1 needs its own approval. (2026-12-28: accepted with decisions 1 to 5
+      and amendments A to G, in a final revision on the same branch; R1d closed and R1 marked
+      done in the same commit; IQM-1 split into IQM-1a and IQM-1b.)
+
+### IQM-1a acceptance criteria (PROPOSED 2026-12-28, for the user's approval)
+
+Scope: ADR 0014 build plan step 1, sections a, k and l, fixes F4 and F9. No network, no IQM
+or IBM service call, no account, no IQM device data. Branch proposed:
+`feat/iqm-1a-offline-runs`, from `main` after `docs/iqm-adapter-design` is merged.
+
+Packaging and layout:
+
+- [ ] `pyproject.toml` gains the extra `iqm = ["iqm-client[qiskit]>=37.1.1,<38"]`; the `ibm`,
+      `dev` and core dependencies are unchanged. `pip install '.[ibm,iqm]'` is refused by the
+      resolver (recorded in the step report, not tested). The version stays `0.2.0` until a
+      release step; `CHANGELOG.md` Unreleased describes the change.
+- [ ] The adapter is `src/qivot/adapters/qiskit_iqm/`, provider ID `qiskit_iqm`; code that
+      imports the IQM SDK is only under its `sdk/` package; the backend-name list and the run
+      option declaration are SDK-free.
+
+Dispatch and run options (F4, F9; ADR 0014 sections a and k):
+
+- [ ] One provider registry in the CLI replaces the hard-wired `{PROVIDER_ID: ...}` maps; a
+      backend name selects its adapter from the adapters' explicit lists only; a name listed
+      by no adapter is an unknown backend as today; a name listed by two is refused (tested
+      with a stub adapter). `qivot run --backend iqm_fake_garnet` without the `iqm` extra
+      exits 2 with `pip install 'qivot[iqm]'`, and without the `ibm` extra an IBM name exits
+      2 as today.
+- [ ] `--seed N` on `iqm_fake_garnet` stores `seed_transpiler = N` and `seed_simulator =
+      null`, prints the note of section k, and records the fact in `provider_metadata`;
+      `--seed-simulator` (with or without `--seed`) exits 2 with the reason before any
+      workload is loaded, and the store's bytes are unchanged. Every existing seed test for
+      IBM passes unchanged.
+- [ ] The IQM executor runs the fake's `run(circuit, shots=N)` (never `BackendSamplerV2`),
+      splits multi-register counts, and stores the run as failed at the execution stage when
+      the counts do not sum to the shots. A Bell circuit on `iqm_fake_garnet` gives counts
+      that sum to the shots and contain more than one outcome; a two-register circuit gives
+      correct per-register counts.
+
+Record, `runs` and `show`:
+
+- [ ] A run on `iqm_fake_garnet` records: `provider = qiskit_iqm`; the compilation by
+      `transpile_to_IQM` with `seed_transpiler` and `optimization_level`; the transpiled
+      OpenQASM 3 with exporter `qiskit.qasm3`; a `BackendSnapshot` with `source =
+      static_fake`, `calibrated_at` null, and in `provider_raw` (through the IQM adapter's
+      `to_jsonable`, lossless and raising on unknown types) `iqm_component_indexes`,
+      `calibration_set_id`, the static and dynamic architectures and the error profile; the
+      packages `iqm-client`, `qiskit` and `qiskit-aer` in environment provenance; the
+      primitive `iqm.qiskit_iqm.IQMFakeBackend.run`. Run schema version 1, unchanged. A
+      workload that raises during compilation is stored with `status = failed` and the stage.
+- [ ] `qivot runs`, `qivot show` and `qivot show --json` work on IQM runs in the IQM
+      environment and, from committed run fixtures, in the IBM environment; IBM runs work in
+      the IQM environment. The fixtures are written by a committed script from
+      `iqm_fake_garnet` and contain the fake's Apache-2.0 parameters, no IQM device data
+      (needs the user's explicit approval before the first commit of such a fixture).
+
+Compare (ADR 0014 build plan step 1):
+
+- [ ] `qivot compare` of two IQM runs reports the distribution and observable sections as for
+      IBM runs; the footprint and hardware sections have status `unavailable` with the reason
+      "IQM physical resources are compared by name from IQM-1b". An IQM run against an IBM run
+      keeps the existing cross-provider hardware result. Every existing golden file is
+      byte-identical; IBM output, text and JSON, is unchanged; `ComparisonPolicy.version` is
+      unchanged.
+
+Credentials and network:
+
+- [ ] No option, prompt or config key takes an IQM token or tokens-file path. Under the `iqm`
+      test selection, `IQM_TOKEN`, `IQM_TOKENS_FILE` and `IQM_SERVER_URL` are removed and the
+      IQM client constructors raise; the socket guard covers both selections.
+
+Testing and CI (ADR 0014 section l):
+
+- [ ] The markers `ibm` and `iqm` are registered; `tests/conftest.py` selects by
+      `QIVOT_TEST_PROVIDER` (default `ibm`), stops with a non-zero exit and the extra to
+      install when the selected provider's SDK is missing, and deselects (never skips) the
+      other provider's tests. No test uses `importorskip`, or `skipif` on an SDK.
+- [ ] In `pyproject.toml`, `[tool.mypy] exclude` covers `src/qivot/adapters/qiskit_iqm/sdk/`
+      and `tests/iqm/`, and a `[[tool.mypy.overrides]]` entry sets `follow_imports = "skip"`
+      for `qivot.adapters.qiskit_iqm.sdk` and `qivot.adapters.qiskit_iqm.sdk.*`; the CLI
+      reaches the IQM SDK only through `src/qivot/adapters/qiskit_iqm/boundary.py`, which
+      returns the `ProviderAdapter` Protocol with one `cast`; `sdk/` holds a conformance
+      assignment to the Protocol. `mypy-iqm.ini` (no exclusion, no override) checks
+      `src/qivot/adapters/qiskit_iqm`, `src/qivot/core` and `tests/iqm` strictly in the IQM
+      environment. Both mypy commands report no issues (ADR 0014 section l).
+- [ ] The architecture tests of section l exist and run in both environments:
+      `test_iqm_sdk_only_in_its_sdk_package`, `test_iqm_sdk_named_only_by_its_boundary`,
+      `test_readers_import_without_provider_sdks` and `test_test_markers_match_sdk_imports`,
+      and `PROVIDER_SDKS` includes `iqm`.
+- [ ] `.github/workflows/ci.yml` keeps the job `gates` unchanged (checks `gates (Python 3.12)`
+      and `gates (Python 3.13)`) and adds the job `gates-iqm`, named `gates-iqm (Python
+      ${{ matrix.python-version }})` for 3.12 and 3.13: install `.[iqm,dev]`, `pip check`, a
+      step that exits non-zero if `qiskit_ibm_runtime` can be found, the IQM mypy command and
+      `QIVOT_TEST_PROVIDER=iqm .venv/bin/pytest -q`. The user adds `gates-iqm (Python 3.12)`
+      and `gates-iqm (Python 3.13)` to the GitHub ruleset after the first run.
+- [ ] `qivot doctor` in the IQM environment reports the `ibm` extra as not installed (a
+      note), not as "partly installed", since `qiskit` is present there without
+      `qiskit_ibm_runtime` (proposed here, ahead of F5's other parts in IQM-1b).
+
+Docs and gates:
+
+- [ ] `CLAUDE.md` gives the IQM environment's commands and gates, and records the exception
+      to "Execute on fake backends with `qiskit.primitives.BackendSamplerV2`" for IQM fakes
+      (section k); `docs/architecture.md` describes the two environments and the provider
+      registry. All gates are clean in both environments, and every neutral-wording hit is
+      justified.
 
 ## Deferred backlog (unplanned order)
 

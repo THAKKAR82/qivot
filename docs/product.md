@@ -69,11 +69,11 @@ V1 is delivered in small slices, which `PLAN.md` tracks:
 | M1.3 (done) | Read-only live calibration snapshots, at zero QPU cost |
 | M1.4 (done) | `snapshot compare-run`: a fake backend's frozen calibration against a live snapshot of the real device, for one run's footprint |
 | M1.5 (done) | `snapshot backfill`: historical calibration documents, for personal, local research use only (D29) |
-| R1 (0.1.0 and 0.2.0 on TestPyPI) | Packaging, the per-user store, `where`, `doctor`, selectors and summary-first output. The PyPI release waits on D29(a) |
+| R1 (done; 0.2.0 on PyPI) | Packaging, the per-user store, `where`, `doctor`, selectors and summary-first output |
 | PR #10 (done) | The interactive terminal hub (`qivot`, `qivot browse`) |
 | M1.6 (done) | `snapshot ages`: measurement ages for a footprint, stored re-measurement intervals, and pre-flight for a workload file. The modeled no-error probability is designed (ADR 0012) and deferred |
-| M2 (design in progress) | Alerts: checks the user writes, evaluated against stored records |
-| Next provider | An IQM adapter as the second provider (design proposed: ADR 0014), then CUDA-Q |
+| M2 (M2a done; M2b waits for IQM-1b) | Alerts: checks the user writes, evaluated against stored records (`qivot check`) |
+| Next provider | An IQM adapter as the second provider (design: ADR 0014, accepted), then CUDA-Q |
 | Deferred | M0.5 archival and richer measurement; the modeled no-error probability |
 
 ## Who it is for, initially

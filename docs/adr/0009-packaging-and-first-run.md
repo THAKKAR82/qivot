@@ -831,7 +831,9 @@ Docs:
 Part 1, local clean-machine test (no gate):
 
 - [ ] Before part 2: the name `bloq-qci` is unclaimed on PyPI and TestPyPI, and a search of
-      PyPI for distributions shipping a top-level `qci` package is recorded.
+      PyPI for distributions shipping a top-level `qci` package is recorded. (Superseded
+      2026-12-29: the R1d name check record below, accepted by the user, covers the released
+      name `qivot`.)
 - [x] `CHANGELOG.md` has its dated `0.1.0` entry and every packaged file is final before the
       build. The two files are built once with `python -m build` from a clean checkout of the
       release commit on `main`; the archive test is run over those exact files, and both
@@ -864,7 +866,7 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
 - [x] D29 is resolved for a public release, with the date and the outcome in `PLAN.md`.
       (2026-12-25: only D29(a), publishing the package on PyPI, gates R1d; section 8.
       2026-12-28: D29(a) no longer gates R1d, by user decision, not an answer from IBM.)
-- [ ] Immediately before the PyPI upload, the full name check of section 8 is recorded
+- [x] Immediately before the PyPI upload, the full name check of section 8 is recorded
       (added 2026-12-25). (2026-12-28, in part: the user checked that `qivot` was unclaimed
       on PyPI before the upload. The time of that check, the TestPyPI project and the search
       for a top-level `qivot` package were not reported; Findings. 2026-12-28: just before the
@@ -872,7 +874,8 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       still not reported, so the criterion stays open. 2026-12-28: the TestPyPI project is the
       user's own, and a web search found no other Python package named `qivot`; the time of
       the PyPI check and a search for a top-level `qivot` package are still not covered, so
-      the criterion stays open; Findings.)
+      the criterion stays open; Findings. 2026-12-29, met by the user's acceptance of the
+      record in Findings, "R1d: closing facts".)
 - [x] The comments by `toorha` and `dhruvhptl` on the pull request that adds `LICENSE`, each
       stating "I agree to license my contributions to this repository under the Apache
       License 2.0.", are recorded in this ADR's Findings (PR #5, 2026-10-20). The NOTICE
@@ -893,14 +896,15 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       The tag and the hashes PyPI reports were not reported; Findings. 2026-12-28, met for
       0.2.0: PyPI's hashes equal the frozen files', and tag `v0.2.0` is on
       `244cdaed5c3ae215596d26c58fb1feccb7b0f0b2` and on GitHub; Findings.)
-- [ ] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
+- [x] The quickstart's offline steps, run from PyPI in a fresh environment with an empty
       `HOME`, give the same exit codes as in R1c, recorded in this ADR's Findings.
       (2026-12-28, in part: the package installed from PyPI in a fresh environment; the
       quickstart's steps and exit codes were not reported. 2026-12-28: the quickstart from
       the PyPI install is not reported yet; the criterion stays open. 2026-12-28: two
       `fake_fez` runs and one comparison from the PyPI install exited 0; the other steps and
-      the empty `HOME` were not reported, so the criterion stays open; Findings.)
-- [ ] `PLAN.md` marks R1 done.
+      the empty `HOME` were not reported, so the criterion stays open; Findings. 2026-12-29,
+      met: every step exited 0; Findings, "R1d: closing facts".)
+- [x] `PLAN.md` marks R1 done (2026-12-29).
 
 ## Findings
 
@@ -1458,6 +1462,25 @@ without any call to PyPI or TestPyPI and without opening `~/qivot-release/`.
   this criterion needs the user's decision to accept the record as it is, or a search for a
   top-level `qivot` package made now and recorded with its time.
 - **R1** stays not done.
+
+### R1d: closing facts (2026-12-29)
+
+As reported by the user on 2026-12-28 and recorded on branch `docs/iqm-adapter-design`,
+without any call to PyPI or TestPyPI and without opening `~/qivot-release/`. Both checks
+below were made outside this repository's sessions.
+
+- **Name check.** At 01:37 UTC on 2026-12-29, PyPI's full index listed 981,453 projects, and
+  `qivot` was the only name containing "qivot". Distributions that ship a top-level `qivot`
+  module under an unrelated name were not searched exhaustively. The TestPyPI project `qivot`
+  is the user's own. The user accepts this record, and the missing time of the check made
+  just before the upload, as meeting the name check criterion.
+- **Quickstart from PyPI.** At 01:40 UTC on 2026-12-29, on Linux with Python 3.13.18, in a
+  fresh environment with an empty `HOME`, `qivot` 0.2.0 installed from PyPI: `qivot doctor`
+  (the account check shown as a note), `qivot where`, both `fake_fez` runs, `qivot runs`, and
+  the plain, `--observable` and `--verbose` comparisons each exited 0, the same exit codes as
+  R1c. Not reported: whether `QIVOT_HOME` was unset.
+- **R1d and R1** are done (2026-12-29). R1c's open name check criterion is superseded by
+  this record.
 
 ## Consequences
 

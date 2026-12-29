@@ -458,6 +458,28 @@ def test_an_excluded_parameter(
     assert "is excluded: " in text and reason in text
 
 
+@pytest.mark.parametrize(
+    "operation, parameter",
+    [
+        ("cz", "gate_length"),
+        ("rz", "gate_error"),
+        ("measure", "gate_error"),
+        (None, "readout_length"),
+    ],
+)
+def test_an_excluded_parameter_names_no_watched_hardware(
+    home: Path, operation: str | None, parameter: str
+) -> None:
+    table = check_file(value_check("x", operation=operation, parameter=parameter, unit="ns"))
+    result = not_evaluated(table, "x")
+    assert result["watched_resources"] == []
+    assert result["readings"] == []
+    for args in ((), ("--verbose",)):
+        text = check(table, "--as-of", AS_OF_TEXT, *args).stdout
+        assert "Watched:" not in text
+        assert "  Reason: " in text and " is excluded: " in text
+
+
 # --- calibration values ------------------------------------------------------------------------
 
 

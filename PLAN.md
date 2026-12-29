@@ -13,13 +13,14 @@ clean-machine test on Python 3.12 and 3.13; part 2, recorded 2026-12-26: the rel
 were built from `main` at `244cdae` (wheel `7f4b00de…07af5b4`, sdist `4c2154d6…060c4bed`,
 equal to the second rehearsal's) and uploaded to TestPyPI by the user, and the wheel
 downloaded from TestPyPI matched its hash and installed in a fresh environment; the sdist
-was not downloaded and checked (ADR 0009 Findings). CUDA-Q follows M2. Current milestone: R1 (release 1:
+was not downloaded and checked (ADR 0009 Findings). IQM is the second provider, before CUDA-Q
+(user decision, 2026-12-28); CUDA-Q follows it. Current milestone: R1 (release 1:
 packaging and first-run usability). Its last step, R1d (PyPI release, by the user), is no
 longer gated on D29(a) (user decision of 2026-12-28, not an answer from IBM): the user
 uploaded the release 0.2.0 files to PyPI on 2026-12-28. Tag `v0.2.0` is on the release commit
 and PyPI's hashes equal the frozen files' (recorded 2026-12-28). Still open in R1d: the full
-name check record and the quickstart's offline steps from PyPI, not reported yet (section
-"R1d acceptance criteria"), so R1 is not marked done. The chore public-ready is done on branch
+name check record and the quickstart's offline steps from PyPI, each reported only in part on
+2026-12-28 (section "R1d acceptance criteria"), so R1 is not marked done. The chore public-ready is done on branch
 `chore/public-ready` (2026-12-28; section "Public-ready"): it records these decisions,
 replaces the IBM calibration fixture with made-up data so the repository may be public
 (D29(c)), and adds the files a public repository needs; the step after it is unchanged.
@@ -1193,7 +1194,11 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       reported by the user. ADR 0009 Findings. 2026-12-28, reported by the user: just before
       the upload, PyPI returned 404 for `qivot`. Still not reported: the time of that check,
       the TestPyPI project check and the top-level-package search; the criterion stays
-      open.)
+      open. 2026-12-28, reported by the user: the TestPyPI project `qivot` is the user's
+      own, and a web search that day found no other Python package named `qivot`, only the
+      C++ library above. Still not covered: the time of the PyPI check, and a search of PyPI
+      for a distribution shipping a top-level `qivot` package, which a search for packages
+      named `qivot` does not answer; the criterion stays open. ADR 0009 Findings.)
 - [x] The comments by `toorha` and `dhruvhptl` on the pull request that adds `LICENSE`, each
       stating "I agree to license my contributions to this repository under the Apache
       License 2.0.", are recorded in ADR 0009 Findings (PR #5, 2026-10-20). The NOTICE
@@ -1222,7 +1227,10 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       `HOME`, give the same exit codes as in R1c, recorded in ADR 0009 Findings. (2026-12-28,
       in part: the package installed from PyPI in a fresh environment; the quickstart's steps
       and exit codes were not reported. 2026-12-28: the quickstart from the PyPI install is
-      not reported yet; the criterion stays open.)
+      not reported yet; the criterion stays open. 2026-12-28, reported by the user: from the
+      PyPI install, two `fake_fez` runs and one comparison each ended with exit code 0. Not
+      reported: `qivot doctor`, `qivot where`, `qivot runs`, the other two comparisons, and
+      whether `HOME` was empty; the criterion stays open. ADR 0009 Findings.)
 - [ ] `PLAN.md` marks R1 done.
 
 ## Public-ready (chore; user decisions of 2026-12-28; DONE on its branch)
@@ -1610,7 +1618,8 @@ Decisions recorded 2026-12-26 (user decisions; also ADR 0009, section 8):
   frozen at `d7fe531` and `~/qivot-release/0.1.0/`, published on TestPyPI only.
 - R1d is still gated on D29(a) and the full name check.
 - After this release, M2 starts with alerts (user-defined checks), design first, in its own
-  ADR. CUDA-Q (the second provider, deferred backlog) follows M2.
+  ADR. CUDA-Q (the second provider, deferred backlog) follows M2. (Superseded 2026-12-28 by
+  user decision: IQM is the second provider, before CUDA-Q.)
 - This release, M2 and CUDA-Q may proceed while R1d waits on IBM (dated exception above).
 
 ### Release 0.2.0 acceptance criteria (from the user's step prompt, 2026-12-26)
@@ -1870,8 +1879,11 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
   logging and redaction.
 - Summary-first text output for `qivot show` and `qivot snapshot show` (ADR 0009 section 6 covers
   only the three comparison commands).
-- CUDA-Q adapter as the second provider (after M2, user decision 2026-12-26; before, after
-  M1.6): tests vendor neutrality; needs a Linux NVIDIA-GPU environment for GPU features.
+- IQM adapter as the second provider, before CUDA-Q (user decision, 2026-12-28). Design
+  first: ADR 0014 (step IQM-design).
+- CUDA-Q adapter, after IQM (user decision 2026-12-28; before, the second provider after M2,
+  user decision 2026-12-26): tests vendor neutrality; needs a Linux NVIDIA-GPU environment
+  for GPU features.
 - Run provenance: record simulator method, device (CPU or GPU) and numerical precision.
 - Watch item: NVIDIA Ising (AI calibration and decoding) and NVQLink: relevant to
   calibration and decoder provenance in the error-correction era (ADR 0006); revisit with

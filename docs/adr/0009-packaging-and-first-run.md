@@ -869,7 +869,10 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       on PyPI before the upload. The time of that check, the TestPyPI project and the search
       for a top-level `qivot` package were not reported; Findings. 2026-12-28: just before the
       upload, PyPI returned 404 for `qivot`; the time, the TestPyPI project and the search are
-      still not reported, so the criterion stays open.)
+      still not reported, so the criterion stays open. 2026-12-28: the TestPyPI project is the
+      user's own, and a web search found no other Python package named `qivot`; the time of
+      the PyPI check and a search for a top-level `qivot` package are still not covered, so
+      the criterion stays open; Findings.)
 - [x] The comments by `toorha` and `dhruvhptl` on the pull request that adds `LICENSE`, each
       stating "I agree to license my contributions to this repository under the Apache
       License 2.0.", are recorded in this ADR's Findings (PR #5, 2026-10-20). The NOTICE
@@ -894,7 +897,9 @@ Part 2, TestPyPI (gated on the two license agreements: met 2026-10-20; not gated
       `HOME`, give the same exit codes as in R1c, recorded in this ADR's Findings.
       (2026-12-28, in part: the package installed from PyPI in a fresh environment; the
       quickstart's steps and exit codes were not reported. 2026-12-28: the quickstart from
-      the PyPI install is not reported yet; the criterion stays open.)
+      the PyPI install is not reported yet; the criterion stays open. 2026-12-28: two
+      `fake_fez` runs and one comparison from the PyPI install exited 0; the other steps and
+      the empty `HOME` were not reported, so the criterion stays open; Findings.)
 - [ ] `PLAN.md` marks R1 done.
 
 ## Findings
@@ -1433,6 +1438,26 @@ tag was checked with `git fetch` and `git ls-remote`.
 - **Project URLs.** Adding `[project.urls]` waits for the next version bump (backlog in
   `PLAN.md`).
 - **R1** is not marked done while the name check and quickstart criteria are open.
+
+### R1d: further facts (2026-12-28)
+
+As reported by the user on 2026-12-28 and recorded on branch `docs/iqm-adapter-design`,
+without any call to PyPI or TestPyPI and without opening `~/qivot-release/`.
+
+- **Quickstart from PyPI, in part.** From the PyPI install, two `fake_fez` runs and one
+  comparison each ended with exit code 0. Not reported: `qivot doctor`, `qivot where`, `qivot
+  runs`, the comparisons with `--observable` and `--verbose`, and whether `HOME` was a new
+  empty directory with `QIVOT_HOME` unset. The criterion asks for the quickstart's offline
+  steps with the same exit codes as R1c, so it stays open.
+- **Name check, in part.** The TestPyPI project `qivot` is the user's own. A web search that
+  day found no other Python package named `qivot`, only the C++ library already recorded.
+  Not covered: the time of the PyPI check before the upload, and a search of PyPI for a
+  distribution that ships a top-level `qivot` import package under another distribution
+  name, which a search for the name `qivot` does not answer. The criterion stays open. As
+  the upload is done, a check "immediately before the upload" can no longer be made; closing
+  this criterion needs the user's decision to accept the record as it is, or a search for a
+  top-level `qivot` package made now and recorded with its time.
+- **R1** stays not done.
 
 ## Consequences
 

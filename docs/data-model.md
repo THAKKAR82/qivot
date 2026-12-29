@@ -354,7 +354,7 @@ current time at full precision (microseconds), not rounded to the second as in a
   snapshot is older than its limit and not used), `footprint` (`CheckFootprint`: the run, its
   backend, its qubits and distinct operations, and for a fake the mapped device and the
   mapping list), `watched_resources` (the qubits of every matching resource; empty when
-  nothing matched), `readings` (one
+  nothing matched or the parameter is excluded, which is never read), `readings` (one
   `ResourceReading` per provider entry of a matching resource: the provider's value and unit,
   its date and `age_at_as_of` from the ages report, and `beyond_limit`, null with
   `unusable_reason` when the entry has no usable value or age), the counts of distinct

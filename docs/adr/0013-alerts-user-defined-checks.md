@@ -645,7 +645,9 @@ uses of the named operation, each with its qubits.
   age of exactly `older_than_hours` is not older than it. A snapshot whose newest live
   capture is exactly `snapshot_max_age_hours` before `as_of` is still used.
 - A parameter that the ages report excludes (`NON_MEASUREMENT_PARAMETERS`) is not evaluated,
-  with the exclusion and its source.
+  with the exclusion and its source. It is never read, so no hardware is named as watched:
+  no "Watched" line, and `watched_resources` is empty. (Corrected 2026-12-28: M2a printed the
+  footprint's matching resources as watched for an excluded parameter.)
 - The provider's empty unit is read as no unit (ADR 0011's reader), and the file's `unit = ""`
   means no unit.
 
@@ -716,7 +718,9 @@ to, and the qubits of each matching resource (`gate_error of cz on (0,1) (1,2)`,
 qubits 0, 1, 2`); with more than 12, the default text prints the first 12 in sorted order and
 how many more `--verbose` lists. When nothing matched, no qubits are named as watched
 (`watched_resources` is empty), and the reason and the footprint's available operations and
-parameters are printed instead (2026-12-28). Durations of 72 h or more also give days,
+parameters are printed instead (2026-12-28). The same holds for an excluded parameter, which
+is never read: no qubits are named as watched, and the exclusion is the reason (corrected
+2026-12-28). Durations of 72 h or more also give days,
 rounded down to one decimal (`1697 h 46 min 31 s (70.7 days)`); JSON keeps seconds.
 Whatever the outcome, it prints the figure on the watched
 side: the largest value for `any_above`, the smallest for `any_below`, or the oldest age with

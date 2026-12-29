@@ -455,7 +455,8 @@ def evaluate(check: CalibrationCheck, report: FootprintAgeReport) -> Evaluation:
     excluded = _excluded(report, kind, check.operation, check.parameter)
     if excluded is not None:
         reason = f"{target} {check.parameter} is excluded: {excluded}"
-        return Evaluation(not_evaluated, footprint, resources, [], [reason], [], report.notes)
+        # Nothing is watched: an excluded parameter is never read.
+        return Evaluation(not_evaluated, footprint, [], [], [reason], [], report.notes)
     groups = [
         g
         for g in report.groups

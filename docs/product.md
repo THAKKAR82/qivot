@@ -73,7 +73,7 @@ V1 is delivered in small slices, which `PLAN.md` tracks:
 | PR #10 (done) | The interactive terminal hub (`qivot`, `qivot browse`) |
 | M1.6 (done) | `snapshot ages`: measurement ages for a footprint, stored re-measurement intervals, and pre-flight for a workload file. The modeled no-error probability is designed (ADR 0012) and deferred |
 | M2 (design in progress) | Alerts: checks the user writes, evaluated against stored records |
-| After M2 | A CUDA-Q adapter as the second provider |
+| Next provider | An IQM adapter as the second provider, then CUDA-Q |
 | Deferred | M0.5 archival and richer measurement; the modeled no-error probability |
 
 ## Who it is for, initially

@@ -15,6 +15,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID as IBM_PROVIDER_ID
+from qivot.adapters.qiskit_iqm import backends as iqm_backends
+from qivot.adapters.qiskit_iqm.adapter_ids import PROVIDER_ID as IQM_PROVIDER_ID
+from qivot.adapters.qiskit_iqm.boundary import iqm_adapter
 from qivot.core.ports import (
     CalibrationReader,
     FootprintAgeSupport,
@@ -123,7 +126,30 @@ IBM = Provider(
     preflight_compiler=_ibm_preflight,
 )
 
-PROVIDERS: tuple[Provider, ...] = (IBM,)
+# --- IQM (ADR 0014) --------------------------------------------------------------------------
+
+IQM_WITHHELD = "IQM physical resources are compared by name from IQM-1b"
+"""Until IQM-1b (fix F1), Qiskit indexes of IQM runs are not compared as physical resources:
+an index can name another qubit in another calibration set (ADR 0014, section d)."""
+
+
+def _iqm_missing() -> list[str]:
+    from qivot.adapters.qiskit_iqm.extra import missing_sdk_modules
+
+    return missing_sdk_modules()
+
+
+IQM = Provider(
+    provider_id=IQM_PROVIDER_ID,
+    extra="iqm",
+    missing_sdk_modules=_iqm_missing,
+    lists_backend=iqm_backends.lists_backend,
+    adapter=iqm_adapter,
+    simulator_seed_ignored_by=iqm_backends.simulator_seed_ignored_by,
+    withheld_resource_comparison=IQM_WITHHELD,
+)
+
+PROVIDERS: tuple[Provider, ...] = (IBM, IQM)
 DEFAULT = IBM
 
 

@@ -13,6 +13,9 @@ SRC = ROOT / "src" / "qivot"
 TESTS = ROOT / "tests"
 PROVIDER_SDKS = ("qiskit", "qiskit_ibm_runtime", "qiskit_aer", "iqm")
 IBM_SDKS = ("qiskit", "qiskit_ibm_runtime", "qiskit_aer")
+IBM_ONLY_SDKS = ("qiskit_ibm_runtime",)
+"""qiskit and qiskit_aer are in both environments (ADR 0014, section a); only the IBM runtime
+needs the ibm extra."""
 IQM_PACKAGE = SRC / "adapters" / "qiskit_iqm"
 IQM_SDK_PACKAGE = IQM_PACKAGE / "sdk"
 IQM_SDK_MODULE = "qivot.adapters.qiskit_iqm.sdk"
@@ -131,12 +134,15 @@ def _names_iqm_sdk_module(module: str) -> bool:
 
 
 def test_iqm_sdk_only_in_its_sdk_package() -> None:
+    """Only the sdk package imports iqm; in the IQM adapter, no module outside it imports
+    any provider SDK (Qiskit is part of the IQM extra)."""
     bad = [
         f"{path.relative_to(SRC)} imports {module}"
         for path in _sources(SRC)
         if not path.is_relative_to(IQM_SDK_PACKAGE)
         for module in _deep_imports(path)
         if module.split(".")[0] == "iqm"
+        or (path.is_relative_to(IQM_PACKAGE) and module.split(".")[0] in PROVIDER_SDKS)
     ]
     assert bad == []
 
@@ -181,8 +187,13 @@ def _sdk_free_adapter_modules() -> list[str]:
                 for node in tree.body
                 if isinstance(node, ast.ImportFrom) and node.module and node.level == 0
             }
-            if package.name == "qiskit_ibm" and top & set(IBM_SDKS):
-                continue  # the IBM adapter's SDK modules (adapter, preflight, summarize)
+            shared = any(
+                isinstance(node, ast.ImportFrom)
+                and (node.module or "").startswith("qivot.adapters.qiskit_common")
+                for node in tree.body
+            )
+            if package != IQM_PACKAGE and (top & set(PROVIDER_SDKS) or shared):
+                continue  # SDK modules: the IBM adapter's, the shared Qiskit code, its users
             parts = path.relative_to(SRC.parent).with_suffix("").parts
             modules.append(".".join(parts[:-1] if parts[-1] == "__init__" else parts))
     return modules
@@ -216,24 +227,25 @@ def test_readers_import_without_provider_sdks() -> None:
 
 @functools.cache
 def _ibm_adapter_sdk_modules() -> frozenset[str]:
-    return frozenset(
-        f"qivot.adapters.qiskit_ibm.{path.stem}"
-        for path in _sources(SRC / "adapters" / "qiskit_ibm")
-        if path.stem not in _sdk_free_stems()
-    )
-
-
-def _sdk_free_stems() -> set[str]:
-    return {
-        module.rsplit(".", 1)[1]
-        for module in _sdk_free_adapter_modules()
-        if module.startswith("qivot.adapters.qiskit_ibm.")
-    } | {"__init__"}
+    """The IBM adapter's modules that import the IBM runtime at module level."""
+    found = set()
+    for path in _sources(SRC / "adapters" / "qiskit_ibm"):
+        tree = ast.parse(path.read_text())
+        top = _imports_in(
+            ast.Module(
+                body=[n for n in tree.body if isinstance(n, ast.Import | ast.ImportFrom)],
+                type_ignores=[],
+            ),
+            path,
+        )
+        if any(m.split(".")[0] in IBM_ONLY_SDKS for m in top):
+            found.add(f"qivot.adapters.qiskit_ibm.{path.stem}")
+    return frozenset(found)
 
 
 def _needs_ibm(modules: set[str]) -> bool:
     sdk_modules = _ibm_adapter_sdk_modules() | {"qivot.adapters.qiskit_ibm.QiskitIbmAdapter"}
-    return any(m.split(".")[0] in IBM_SDKS or m in sdk_modules for m in modules)
+    return any(m.split(".")[0] in IBM_ONLY_SDKS or m in sdk_modules for m in modules)
 
 
 def _needs_iqm(modules: set[str]) -> bool:
@@ -291,6 +303,8 @@ def test_test_markers_match_sdk_imports() -> None:
         if path.name.startswith("test_"):
             if in_iqm and not _marked(tree, "iqm"):
                 bad.append(f"{name}: in tests/iqm but not marked iqm")
+            if in_iqm and _needs_ibm(_imports_in(tree, path)):
+                bad.append(f"{name}: in tests/iqm but imports the IBM runtime")
             if _needs_iqm(top_level | _imports_in(tree, path)) and not in_iqm:
                 bad.append(f"{name}: imports the IQM SDK outside tests/iqm")
             if _needs_ibm(top_level) and not _marked(tree, "ibm"):

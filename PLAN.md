@@ -1,10 +1,11 @@
 # PLAN
 
-**Current step: IQM-1a, offline runs on `iqm_fake_garnet` (section "IQM" below): built
-on branch `feat/iqm-1a-offline-runs` (2026-12-28) with the user's additions; every criterion
-is met except the first run of the CI job `gates-iqm` and the ruleset update by the user.
-IQM-1b (comparison by name, the other fakes, doctor and hub per provider) is next and needs
-the user's approval. IQM-design
+**Current step: IQM-1b, comparison by name, the five IQM fakes, provider conformance tests,
+doctor and hub per provider (section "IQM" below): in progress on branch
+`feat/iqm-1b-compare-by-name`; acceptance criteria below. IQM-1a is done (2026-12-29): an
+outside check reproduced it from an identical copy of the branch (both test suites, the
+cross-environment check, and 0.2.0 reading the store), and the user merged it after all four
+CI checks passed. IQM-design
 is done: [ADR 0014](docs/adr/0014-iqm-second-provider.md) "IQM as the second provider" was
 accepted on 2026-12-28 with the user's decisions 1 to 5 and amendments A to G (branch
 `docs/iqm-adapter-design`). M2b, the rank method for k candidate runs and its offline
@@ -1814,6 +1815,11 @@ on Garnet), IQM-1b (comparison by name, Star devices, the other fakes, doctor an
 gated on IQM's answers to ADR 0014 section i and the user's approval), IQM-4 (pre-flight and
 release).
 
+**User answers of 2026-12-29 (IQM-1b prompt).** Verbose and JSON comparison output show IQM
+names beside the indexes and never hide the indexes. The fake-profile reader moves from
+IQM-2 into IQM-1b, because hardware comparison needs it. README changes for IQM wait for the
+0.3.0 release step, not IQM-4.
+
 **Terms gate (user decision, 2026-12-28):** no live IQM data is captured, stored, committed
 or published until IQM answers the questions of ADR 0014 section i and the user approves it.
 
@@ -1926,14 +1932,14 @@ Testing and CI (ADR 0014 section l):
       `test_iqm_sdk_only_in_its_sdk_package`, `test_iqm_sdk_named_only_by_its_boundary`,
       `test_readers_import_without_provider_sdks` and `test_test_markers_match_sdk_imports`,
       and `PROVIDER_SDKS` includes `iqm`.
-- [ ] `.github/workflows/ci.yml` keeps the job `gates` unchanged (checks `gates (Python 3.12)`
+- [x] `.github/workflows/ci.yml` keeps the job `gates` unchanged (checks `gates (Python 3.12)`
       and `gates (Python 3.13)`) and adds the job `gates-iqm`, named `gates-iqm (Python
       ${{ matrix.python-version }})` for 3.12 and 3.13: install `.[iqm,dev]`, `pip check`, a
       step that exits non-zero if `qiskit_ibm_runtime` can be found, the IQM mypy command and
       `QIVOT_TEST_PROVIDER=iqm .venv/bin/pytest -q`. The user adds `gates-iqm (Python 3.12)`
       and `gates-iqm (Python 3.13)` to the GitHub ruleset after the first run. (2026-12-28:
-      the workflow is changed and both environments' gates are clean locally; open until the
-      job has run once on a pull request and the user has updated the ruleset.)
+      the workflow is changed and both environments' gates are clean locally. 2026-12-29: all
+      four CI checks passed on the pull request, and the user merged it.)
 - [x] `qivot doctor` in the IQM environment reports the `ibm` extra as not installed (a
       note), not as "partly installed", since `qiskit` is present there without
       `qiskit_ibm_runtime` (proposed here, ahead of F5's other parts in IQM-1b).
@@ -1964,6 +1970,83 @@ Docs and gates:
       unchanged") and reports their hardware as unavailable ("no calibration reader for
       provider 'qiskit_iqm'"); an IQM run against an IBM run gives a changed footprint and the
       cross-provider hardware result.
+
+### IQM-1b acceptance criteria (from the user's step prompt, 2026-12-29)
+
+Scope: ADR 0014 build plan step 2, fixes F1, F2, F5 and F8, the fake-profile reader (moved
+from IQM-2), and the provider conformance tests (the user's addition, which replaces build
+item 6). No network, no IQM or IBM service call, no account, no IQM device data, no version
+change. Branch: `feat/iqm-1b-compare-by-name`, from `main` at `859fb91`.
+
+Compare by name (F1):
+
+- [ ] Footprints and hardware of runs whose provider records an index-to-name map are compared
+      by name: each run's indexes are translated with its own map first. A renumbering alone
+      is a note, never a change and never `not_comparable`. A missing map, a map that is not
+      one-to-one, or one that does not cover a footprint index gives `not_comparable` with the
+      reason. The IQM-1a withholding is removed.
+- [ ] Verbose and JSON output show the names beside the indexes; the indexes stay. New JSON
+      keys are omitted when empty, so every IBM output, text and JSON, is byte-identical and no
+      golden file changes.
+- [ ] Two runs on different devices are never compared as the same hardware, even where the
+      devices share names (Garnet against Adonis: `QB1` on one is not `QB1` on the other).
+- [ ] `ENGINE_VERSION` and `ComparisonPolicy.version`: decided and explained in the report;
+      IBM comparison IDs and output unchanged.
+
+Fake-profile reader:
+
+- [ ] An SDK-free reader of the stored error profile of an IQM fake, matched by name, used
+      for hardware comparison. Its values are labeled as simulator model inputs, never as
+      device measurements or reported fidelities.
+
+The five fakes (F2, F8):
+
+- [ ] `iqm_fake_adonis`, `iqm_fake_apollo`, `iqm_fake_aphrodite`, `iqm_fake_deneb` and
+      `iqm_fake_garnet` run. The index-to-name map covers computational resonators. For a
+      target with `move` (Deneb), the exporter name records the option
+      (`qiskit.qasm3 basis_gates=move`). Output never calls a resonator a qubit.
+- [ ] Footprint parity on all five fakes: the footprint read from the stored OpenQASM 3 equals
+      the native transpiled circuit's operations.
+
+Run options and names:
+
+- [ ] Doctor and hub per provider (F5): `qivot doctor` reports each provider's extra, a
+      missing one as a note while one is installed, and whether an IQM token variable is
+      set, never its value; the hub runs an IQM workload in the IQM environment.
+- [ ] A backend name no provider lists, in an environment without the `ibm` extra, exits 2
+      with the names this environment supports and the statement that IBM names need a
+      separate environment with the `ibm` extra; never "install an extra" because of a
+      mistyped or unlisted IQM name. Behavior in the IBM environment is unchanged.
+- [ ] The simulator-seed note names the installed iqm-client version and claims the behavior
+      only for a version on which it was checked; the behavior on an untested version within
+      the allowed range is decided and documented.
+
+Provider conformance (the user's addition, 2026-12-29):
+
+- [ ] One set of test definitions, run in the IBM and the IQM environments, that every
+      provider's fakes pass: a known non-zero answer (X, then measure) comes back mostly;
+      an asymmetric circuit with several classical registers keeps register and bit order;
+      counts sum to the shots; every option stored in the record was applied, and an
+      unsupported option is refused or recorded as not applied; a circuit with no
+      measurements follows one rule on every provider (recorded with no counts and a clear
+      note, never a provider failure, no invented counts); a provider error gives a clear
+      Qivot message and the original error stays in the record.
+- [ ] `docs/architecture.md` states these rules as the minimum for calling a provider
+      "supported", and that passing on a simulator does not prove the same behavior on real
+      hardware.
+
+Tests and gates:
+
+- [ ] Tests: same physical qubits with different numbers (footprint and hardware unchanged,
+      with the renumbering note); same numbers on different physical qubits (reported as
+      different); one changed error-profile value on a used qubit reported against its name,
+      and the same change on an unused qubit not reported as relevant; a missing or damaged
+      map; Garnet against Adonis; the IQM-1a records and fixtures still open and compare;
+      footprint parity on all five fakes; every IQM comparison reads the same in both
+      environments.
+- [ ] All gates clean in both environments; every neutral-wording hit justified; docs
+      updated (`CLAUDE.md`, `docs/architecture.md`, `CHANGELOG.md`, ADR 0014 findings). README
+      unchanged until the 0.3.0 release step.
 
 ## Deferred backlog (unplanned order)
 

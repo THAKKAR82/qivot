@@ -31,6 +31,8 @@ from qivot.core.ports import (
 @dataclass(frozen=True)
 class Provider:
     provider_id: str
+    label: str
+    """The provider's name in messages: IBM, IQM."""
     extra: str
     """The optional-dependency group that installs this provider's SDK."""
     missing_sdk_modules: Callable[[], list[str]]
@@ -38,9 +40,11 @@ class Provider:
     """Whether the adapter's explicit list has the name; None when the list cannot be read
     without the provider's SDK and the SDK is missing."""
     adapter: Callable[[], ProviderAdapter]
-    simulator_seed_ignored_by: Callable[[str], str | None]
-    """For a backend whose simulator ignores a seed, the package and version that do so (fix
-    F9); None when the seed takes effect."""
+    simulator_seed_reason: Callable[[str], str | None]
+    """For a backend on which Qivot neither applies nor records a simulator seed, why, naming
+    the installed package (fix F9); None when the seed takes effect."""
+    listed_backends: Callable[[], tuple[str, ...]] | None = None
+    """The explicit backend-name list, when it can be read without the provider's SDK."""
     calibration_reader: Callable[[], CalibrationReader] | None = None
     snapshot_comparison_support: Callable[[], SnapshotComparisonSupport] | None = None
     run_snapshot_comparison_support: Callable[[], RunSnapshotComparisonSupport] | None = None
@@ -114,11 +118,12 @@ def _ibm_preflight() -> PreflightCompiler:
 
 IBM = Provider(
     provider_id=IBM_PROVIDER_ID,
+    label="IBM",
     extra="ibm",
     missing_sdk_modules=_ibm_missing,
     lists_backend=_ibm_lists,
     adapter=_ibm_adapter,
-    simulator_seed_ignored_by=lambda _name: None,
+    simulator_seed_reason=lambda _name: None,
     calibration_reader=_ibm_reader,
     snapshot_comparison_support=_ibm_snapshot_support,
     run_snapshot_comparison_support=_ibm_run_snapshot_support,
@@ -141,11 +146,13 @@ def _iqm_missing() -> list[str]:
 
 IQM = Provider(
     provider_id=IQM_PROVIDER_ID,
+    label="IQM",
     extra="iqm",
     missing_sdk_modules=_iqm_missing,
     lists_backend=iqm_backends.lists_backend,
     adapter=iqm_adapter,
-    simulator_seed_ignored_by=iqm_backends.simulator_seed_ignored_by,
+    simulator_seed_reason=iqm_backends.simulator_seed_reason,
+    listed_backends=iqm_backends.listed_backends,
     withheld_resource_comparison=IQM_WITHHELD,
 )
 
@@ -175,6 +182,34 @@ def provider_for_backend(
     if owners:
         return owners[0]
     return DEFAULT if default is None else default
+
+
+def unlisted_backend_message(
+    name: str, providers: Sequence[Provider] | None = None, default: Provider | None = None
+) -> str | None:
+    """For a name no provider lists, in an environment without the default provider's SDK
+    but with another provider's: the message that lists the names this environment supports.
+    None when the default provider handles the name as before (its SDK is installed, or no
+    other provider is), or when a provider lists the name."""
+    registered = _registered(providers)
+    fallback = DEFAULT if default is None else default
+    if any(p.lists_backend(name) is True for p in registered):
+        return None
+    if not fallback.missing_sdk_modules():
+        return None
+    installed = [
+        p
+        for p in registered
+        if p is not fallback and p.listed_backends is not None and not p.missing_sdk_modules()
+    ]
+    if not installed:
+        return None
+    names = [n for p in installed if p.listed_backends is not None for n in p.listed_backends()]
+    return (
+        f"unknown backend {name!r} in this environment, which supports: {', '.join(names)}. "
+        f"{fallback.label} backend names need a separate environment with the "
+        f"{fallback.extra} extra."
+    )
 
 
 def calibration_readers(

@@ -57,8 +57,9 @@ def test_the_record_of_an_iqm_fake_run(store: Path) -> None:
     result = run(str(BELL), "--backend", GARNET, "--seed", "7", "--optimization-level", "1")
     assert result.exit_code == 0, result.output
     assert result.stderr.startswith(
-        "note: iqm_fake_garnet ignores a simulator seed (iqm-client 37.1.1); --seed set the "
-        "transpiler seed only; no simulator seed is recorded\n"
+        "note: iqm_fake_garnet: the fake ignores a simulator seed (checked on the installed "
+        "iqm-client 37.1.1); --seed set the transpiler seed only; no simulator seed is "
+        "recorded\n"
     )
     r = record(result.stdout.strip())
     assert r["schema_version"] == SCHEMA_VERSION == 1
@@ -84,8 +85,8 @@ def test_the_record_of_an_iqm_fake_run(store: Path) -> None:
     metadata = r["result"]["provider_metadata"]
     assert metadata["simulator_seed"] == {
         "honored": False,
-        "note": "iqm_fake_garnet ignores a simulator seed (iqm-client 37.1.1); no simulator "
-        "seed is recorded",
+        "note": "iqm_fake_garnet: the fake ignores a simulator seed (checked on the installed "
+        "iqm-client 37.1.1); no simulator seed is recorded",
     }
     assert metadata["aer_result"]["success"] is True
     snapshot = r["backend_snapshot"]
@@ -132,8 +133,8 @@ def test_an_explicit_simulator_seed_exits_2_before_loading(
     result = run("absent.py", "--backend", GARNET, *seed_args, "--seed-simulator", "3")
     assert result.exit_code == 2
     assert result.stderr == (
-        "error: iqm_fake_garnet ignores a simulator seed in iqm-client 37.1.1; remove "
-        "--seed-simulator\n"
+        "error: iqm_fake_garnet: the fake ignores a simulator seed (checked on the installed "
+        "iqm-client 37.1.1); remove --seed-simulator\n"
     )
     assert hashlib.sha256((store / "qci.db").read_bytes()).hexdigest() == before
 
@@ -212,12 +213,20 @@ def test_a_workload_that_cannot_compile_is_stored_failed_at_the_compile_stage(
     assert r["backend"]["provider"] == "qiskit_iqm"
 
 
-def test_an_ibm_backend_name_needs_the_ibm_extra_here(store: Path) -> None:
-    result = run(str(BELL), "--backend", "fake_fez")
+SUPPORTED = "iqm_fake_adonis, iqm_fake_apollo, iqm_fake_aphrodite, iqm_fake_deneb, iqm_fake_garnet"
+
+
+@pytest.mark.parametrize("name", ["fake_fez", "iqm_fake_garnett", "garnet"])
+def test_an_unlisted_name_lists_the_names_this_environment_supports(store: Path, name: str) -> None:
+    # IQM-1b, build item 5: never "install an extra" because of a mistyped or unlisted name.
+    result = run(str(BELL), "--backend", name)
     assert result.exit_code == 2
-    assert result.stderr == "error: this command needs the ibm extra: pip install 'qivot[ibm]'\n"
+    assert result.stderr == (
+        f"error: unknown backend {name!r} in this environment, which supports: {SUPPORTED}. "
+        "IBM backend names need a separate environment with the ibm extra.\n"
+    )
     assert not store.exists()
 
 
-def test_the_adapter_lists_only_the_garnet_fake_in_iqm_1a() -> None:
-    assert list(FAKE_CLASSES) == [GARNET]
+def test_the_adapter_lists_the_five_fakes() -> None:
+    assert ", ".join(FAKE_CLASSES) == SUPPORTED

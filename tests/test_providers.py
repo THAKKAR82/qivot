@@ -11,6 +11,7 @@ import pytest
 from typer.testing import CliRunner
 
 from conftest import StubAdapter, make_run
+from qivot.adapters.qiskit_iqm import backends as iqm_backends
 from qivot.cli import providers
 from qivot.cli.app import app
 from qivot.cli.providers import (
@@ -19,6 +20,7 @@ from qivot.cli.providers import (
     Provider,
     calibration_readers,
     provider_for_backend,
+    unlisted_backend_message,
     withheld_resource_comparisons,
 )
 from qivot.core.ports import ProviderAdapter
@@ -32,7 +34,7 @@ def stub_provider(
     names: frozenset[str],
     *,
     missing: tuple[str, ...] = (),
-    ignored_by: str | None = None,
+    seed_reason: str | None = None,
     lists: bool | None = None,
 ) -> Provider:
     def lists_backend(name: str) -> bool | None:
@@ -43,11 +45,13 @@ def stub_provider(
 
     return Provider(
         provider_id=provider_id,
+        label=provider_id.upper(),
         extra=f"{provider_id}x",
         missing_sdk_modules=lambda: list(missing),
         lists_backend=lists_backend,
         adapter=adapter,
-        simulator_seed_ignored_by=lambda _name: ignored_by,
+        simulator_seed_reason=lambda _name: seed_reason,
+        listed_backends=lambda: tuple(sorted(names)),
     )
 
 
@@ -142,7 +146,9 @@ def test_run_without_the_providers_extra_exits_2_with_its_install_line(
     assert not store.exists()
 
 
-IGNORING = stub_provider("prov_i", frozenset({"i_fake"}), ignored_by="stubpkg 1.0")
+IGNORING = stub_provider(
+    "prov_i", frozenset({"i_fake"}), seed_reason="the fake ignores a simulator seed (stubpkg 1.0)"
+)
 
 
 @pytest.mark.parametrize("seed_args", [[], ["--seed", "7"]])
@@ -157,7 +163,7 @@ def test_an_explicit_simulator_seed_on_a_backend_that_ignores_it_exits_2_before_
     )
     assert result.exit_code == 2
     assert result.stderr == (
-        "error: i_fake ignores a simulator seed in stubpkg 1.0; remove --seed-simulator\n"
+        "error: i_fake: the fake ignores a simulator seed (stubpkg 1.0); remove --seed-simulator\n"
     )
     assert digest(store) == before
 
@@ -169,8 +175,8 @@ def test_seed_on_a_backend_that_ignores_a_simulator_seed_sets_the_transpiler_see
     result = runner.invoke(app, ["run", "absent.py", "--backend", "i_fake", "--seed", "7"])
     assert result.exit_code == 0, result.output
     assert result.stderr.startswith(
-        "note: i_fake ignores a simulator seed (stubpkg 1.0); --seed set the transpiler seed "
-        "only; no simulator seed is recorded\n"
+        "note: i_fake: the fake ignores a simulator seed (stubpkg 1.0); --seed set the "
+        "transpiler seed only; no simulator seed is recorded\n"
     )
     record = stored(store, result.stdout.strip())
     assert record["compilation"]["config"]["seed_transpiler"] == 7  # type: ignore[index]
@@ -246,5 +252,70 @@ def test_the_registry_lists_iqm_with_its_withheld_reason() -> None:
     assert withheld_resource_comparisons() == {
         "qiskit_iqm": "IQM physical resources are compared by name from IQM-1b"
     }
-    assert providers.IQM.simulator_seed_ignored_by("iqm_fake_garnet") == "iqm-client 37.1.1"
-    assert IBM.simulator_seed_ignored_by("fake_fez") is None
+    assert IBM.simulator_seed_reason("fake_fez") is None
+    assert providers.IQM.simulator_seed_reason("fake_fez") is None
+
+
+# --- names no provider lists (IQM-1b, build item 5) ---------------------------------------
+
+DEFAULT_MISSING = stub_provider("prov_d", frozenset({"d_fake"}), missing=("d_sdk",), lists=None)
+OTHER_INSTALLED = stub_provider("prov_o", frozenset({"o_fake_1", "o_fake_2"}))
+
+
+def test_an_unlisted_name_without_the_defaults_sdk_lists_this_environments_names() -> None:
+    message = unlisted_backend_message(
+        "o_fake_typo", [DEFAULT_MISSING, OTHER_INSTALLED], default=DEFAULT_MISSING
+    )
+    assert message == (
+        "unknown backend 'o_fake_typo' in this environment, which supports: o_fake_1, o_fake_2. "
+        "PROV_D backend names need a separate environment with the prov_dx extra."
+    )
+    assert "pip install" not in message
+
+
+def test_no_unlisted_message_when_the_default_handles_the_name_as_before() -> None:
+    installed_default = stub_provider("prov_d", frozenset({"d_fake"}), lists=False)
+    assert unlisted_backend_message("x", [installed_default, A], default=installed_default) is None
+    # No other provider installed: the default's extra message stays, as before IQM-1b.
+    missing_other = stub_provider("prov_o", frozenset({"o_fake"}), missing=("o_sdk",))
+    assert unlisted_backend_message("x", [DEFAULT_MISSING, missing_other], DEFAULT_MISSING) is None
+    # A listed name is never "unknown".
+    assert unlisted_backend_message("o_fake_1", [DEFAULT_MISSING, OTHER_INSTALLED]) is None
+
+
+def test_run_with_an_unlisted_name_exits_2_with_the_supported_names(
+    store: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    register(monkeypatch, DEFAULT_MISSING, OTHER_INSTALLED)
+    monkeypatch.setattr(providers, "DEFAULT", DEFAULT_MISSING)
+    result = runner.invoke(app, ["run", "absent.py", "--backend", "o_fake_typo"])
+    assert result.exit_code == 2
+    assert "supports: o_fake_1, o_fake_2" in result.stderr
+    assert "pip install" not in result.stderr
+    assert not store.exists()
+
+
+# --- the simulator-seed reason names the installed iqm-client (build item 7) ---------------
+
+
+def test_the_seed_reason_on_the_checked_version(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(iqm_backends, "installed_client_version", lambda: "37.1.1")
+    assert providers.IQM.simulator_seed_reason("iqm_fake_garnet") == (
+        "the fake ignores a simulator seed (checked on the installed iqm-client 37.1.1)"
+    )
+
+
+def test_the_seed_reason_on_an_unchecked_version_claims_nothing_about_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(iqm_backends, "installed_client_version", lambda: "37.4.0")
+    reason = providers.IQM.simulator_seed_reason("iqm_deneb_typo")
+    assert reason is None
+    reason = providers.IQM.simulator_seed_reason("iqm_fake_deneb")
+    assert reason == (
+        "the fake ignored a simulator seed on iqm-client 37.1.1, the only version checked; the "
+        "installed iqm-client 37.4.0 was not checked, so Qivot neither applies nor records one"
+    )
+    assert iqm_backends.simulator_seed_note("iqm_fake_deneb") == (
+        f"iqm_fake_deneb: {reason}; no simulator seed is recorded"
+    )

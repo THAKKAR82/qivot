@@ -280,29 +280,34 @@ def run(
     Seed precedence, per stage: the specific flag, then --seed, then unseeded. An unseeded
     stage lets Qiskit choose its own randomness, so its output may differ between runs.
     """
-    from qivot.cli.providers import AmbiguousBackendError, provider_for_backend
+    from qivot.cli.providers import (
+        AmbiguousBackendError,
+        provider_for_backend,
+        unlisted_backend_message,
+    )
 
     try:
         provider = provider_for_backend(backend)
     except AmbiguousBackendError as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(code=2) from exc
+    unlisted = unlisted_backend_message(backend)
+    if unlisted is not None:
+        typer.echo(f"error: {unlisted}", err=True)
+        raise typer.Exit(code=2)
     _require_extra(provider)
-    ignored_by = provider.simulator_seed_ignored_by(backend)
-    if ignored_by is not None and seed_simulator is not None:
-        typer.echo(
-            f"error: {backend} ignores a simulator seed in {ignored_by}; remove --seed-simulator",
-            err=True,
-        )
+    seed_reason = provider.simulator_seed_reason(backend)
+    if seed_reason is not None and seed_simulator is not None:
+        typer.echo(f"error: {backend}: {seed_reason}; remove --seed-simulator", err=True)
         raise typer.Exit(code=2)
 
     seeds = resolve_seeds(seed, seed_transpiler, seed_simulator)
-    if ignored_by is not None:
+    if seed_reason is not None:
         seeds = EffectiveSeeds(transpiler=seeds.transpiler, simulator=None)
         if seed is not None:
             typer.echo(
-                f"note: {backend} ignores a simulator seed ({ignored_by}); --seed set the "
-                "transpiler seed only; no simulator seed is recorded",
+                f"note: {backend}: {seed_reason}; --seed set the transpiler seed only; no "
+                "simulator seed is recorded",
                 err=True,
             )
     request = RunRequest(

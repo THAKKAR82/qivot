@@ -1,7 +1,10 @@
 # PLAN
 
-**Current step: M2b, the rank method for k candidate runs and its offline validation (section
-"M2" below): not started; it needs the user's approval. M2a, `qivot check` with calibration
+**Current step: IQM-design, [ADR 0014](docs/adr/0014-iqm-second-provider.md) "IQM as the
+second provider" (section "IQM" below): written on branch `docs/iqm-adapter-design`, status
+Proposed, waiting for the user's review and decisions; documentation only. The step that
+follows it needs the user's approval. M2b, the rank method for k candidate runs and its
+offline validation (section "M2" below), is not started and needs the user's approval. M2a, `qivot check` with calibration
 conditions, is done (branch `feat/m2a-check-calibration`; manual check by the user on their own
 store, 2026-12-26 and 2026-12-28). M2-design is done:
 [ADR 0013](docs/adr/0013-alerts-user-defined-checks.md) was accepted on 2026-12-26 with
@@ -1784,6 +1787,32 @@ live capture is possible.
       over Python's digit limit and deeply nested values give exit 2, not a traceback. No
       "Watched" line when nothing matched. Durations of 72 h or more also give days.
 
+## IQM: the second provider (user decision, 2026-12-28; IQM-design written, Proposed)
+
+**Goal:** record and compare runs on IQM devices with the same records and rules as IBM,
+without IBM- or IQM-shaped assumptions in the core. Design first, in
+[ADR 0014](docs/adr/0014-iqm-second-provider.md). IQM comes before CUDA-Q (user decision,
+2026-12-28). The build steps IQM-1 to IQM-4 are the ADR's build plan; none is approved yet.
+
+### IQM-design acceptance criteria (from the user's step prompt, 2026-12-28)
+
+- [x] Commit 1: `qivot check` names no watched hardware for an excluded parameter, with a
+      test and ADR 0013 corrected; the R1d facts of 2026-12-28 recorded (both criteria stay
+      open, ADR 0009 Findings); IQM recorded as the second provider, before CUDA-Q.
+- [x] ADR 0014, status Proposed, documentation only, with a plain-English summary at the top,
+      every statement about IQM marked as checked against the installed package, its metadata,
+      a test or IQM's documentation.
+- [x] The four facts of the outside test of 2026-12-28 verified (one addition: pydantic alone
+      also keeps iqm-client 37.1.1 out of an environment with `qivot[ibm]`).
+- [x] Questions a to j answered with options, a recommendation and the reason; section c
+      tested with scripts outside the repository.
+- [x] What the first version will not do; a build plan of four steps, the first fully
+      offline; the provider-neutral core fixes listed separately (F1 to F8).
+- [x] No IBM or IQM service call, account, upload, push or merge; no new dependency or
+      version bump; no IQM device data committed.
+- [ ] The user reviews ADR 0014 and gives the decisions it lists; then it is accepted or
+      revised, and IQM-1 needs its own approval.
+
 ## Deferred backlog (unplanned order)
 
 None of these is scheduled. M0.5 stays unscheduled. The rest have no planned order:
@@ -1880,7 +1909,7 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
 - Summary-first text output for `qivot show` and `qivot snapshot show` (ADR 0009 section 6 covers
   only the three comparison commands).
 - IQM adapter as the second provider, before CUDA-Q (user decision, 2026-12-28). Design
-  first: ADR 0014 (step IQM-design).
+  first: ADR 0014 (step IQM-design, section "IQM" above).
 - CUDA-Q adapter, after IQM (user decision 2026-12-28; before, the second provider after M2,
   user decision 2026-12-26): tests vendor neutrality; needs a Linux NVIDIA-GPU environment
   for GPU features.

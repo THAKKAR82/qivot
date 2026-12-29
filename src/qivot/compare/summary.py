@@ -25,9 +25,19 @@ METHOD_VERSION = "1"
 
 
 def resource_name(p: ParameterComparison) -> str:
+    """By index, or by component name when the comparison named components (IQM-1b)."""
+    if p.names is not None:
+        if p.resource_kind is ResourceKind.OPERATION:
+            return f"{p.operation}({','.join(p.names)})"
+        return f"{resource_type(p)} {p.names[0]}"
     if p.resource_kind is ResourceKind.QUBIT:
         return f"qubit {p.qubits[0]}"
     return f"{p.operation}{list(p.qubits)}"
+
+
+def resource_type(p: ParameterComparison) -> str:
+    """``qubit``, ``computational_resonator``, or the operation name."""
+    return p.resource_kind.value if p.operation is None else p.operation
 
 
 @dataclass(frozen=True)
@@ -133,9 +143,8 @@ def magnitudes(parameters: Iterable[ParameterComparison]) -> list[ParameterMagni
     group, with no unit, after the group of their parameter."""
     groups: dict[tuple[str, str, str | None, bool], list[ParameterComparison]] = {}
     for p in parameters:
-        resource_type = "qubit" if p.resource_kind is ResourceKind.QUBIT else str(p.operation)
         differ = p.status == "not_comparable"
-        key = (resource_type, p.parameter, None if differ else p.unit, differ)
+        key = (resource_type(p), p.parameter, None if differ else p.unit, differ)
         groups.setdefault(key, []).append(p)
     ordered = sorted(
         groups.items(),

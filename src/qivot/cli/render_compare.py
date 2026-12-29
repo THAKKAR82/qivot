@@ -2,9 +2,17 @@
 
 import math
 
+from qivot.cli.component_labels import (
+    KIND_WORDS,
+    footprint_components,
+    operation_label,
+    parameter_resource,
+)
 from qivot.domain.comparison import (
     CircuitStructureComparison,
     Comparison,
+    ComponentIndex,
+    ComponentKind,
     CounterComparison,
     MappingComparison,
     ObservableComparison,
@@ -117,11 +125,23 @@ def _observable_lines(o: ObservableComparison) -> list[str]:
     return lines
 
 
+def _component_index_text(row: ComponentIndex) -> str:
+    def index(value: int | None) -> str:
+        return "-" if value is None else str(value)
+
+    text = f"{row.name} {index(row.baseline_index)} -> {index(row.candidate_index)}"
+    if row.kind is not ComponentKind.QUBIT:
+        text += f" ({KIND_WORDS[row.kind]})"
+    return text
+
+
 def _footprint_line(label: str, fp: PhysicalFootprint) -> str:
     if fp.status.value != "available":
         return f"  {label}: {fp.status.value} ({fp.reason})"
+    components = footprint_components(fp)
+    used = f"qubits={fp.qubits}" if components is None else f"components=[{components}]"
     return (
-        f"  {label}: qubits={fp.qubits} measured={fp.measured_qubits} "
+        f"  {label}: {used} measured={fp.measured_qubits} "
         f"operations={len(fp.operations)} initial_layout={fp.initial_layout} "
         f"final_layout={fp.final_layout}"
     )
@@ -230,15 +250,28 @@ def render_comparison(c: Comparison) -> str:
             f"candidate-only={len(fp.candidate_only_operations)}"
         )
         for op in fp.baseline_only_operations:
-            fp_lines.append(f"    baseline only: {op.name}{list(op.qubits)}")
+            fp_lines.append(f"    baseline only: {operation_label(op.name, op.qubits, op.names)}")
         for op in fp.candidate_only_operations:
-            fp_lines.append(f"    candidate only: {op.name}{list(op.qubits)}")
+            fp_lines.append(f"    candidate only: {operation_label(op.name, op.qubits, op.names)}")
         for ch in fp.operation_count_changes:
             fp_lines.append(
-                f"    count {ch.name}{list(ch.qubits)}: {ch.baseline} -> {ch.candidate}"
+                f"    count {operation_label(ch.name, ch.qubits, ch.names)}: "
+                f"{ch.baseline} -> {ch.candidate}"
             )
         fp_lines += _value_line("initial_layout", fp.initial_layout)
         fp_lines += _value_line("final_layout", fp.final_layout)
+    if fp.resonators is not None:
+        fp_lines.append(
+            f"  computational resonators: common={fp.resonators.common} "
+            f"baseline-only={fp.resonators.baseline_only} "
+            f"candidate-only={fp.resonators.candidate_only}"
+        )
+    if fp.components is not None:
+        fp_lines.append(
+            "  component indexes (baseline -> candidate): "
+            + ", ".join(_component_index_text(row) for row in fp.components)
+        )
+    fp_lines += [f"  note: {note}" for note in fp.notes or []]
     section("Physical footprint", fp.status.value, fp_lines, fp.reason)
 
     hw = c.hardware
@@ -254,12 +287,10 @@ def render_comparison(c: Comparison) -> str:
             f"  shared-resource parameters: {len(shared)} compared, {len(changed)} changed, "
             f"{sum(p.status == 'unavailable' for p in shared)} unavailable"
         )
+    if hw.value_origin is not None:
+        hw_lines.append(f"  values: {hw.value_origin}")
     for p in changed:
-        resource = (
-            f"qubit {p.qubits[0]}"
-            if p.resource_kind.value == "qubit"
-            else (f"{p.operation}{list(p.qubits)}")
-        )
+        resource = parameter_resource(p)
         delta = f" (delta {p.delta:+g})" if p.delta is not None else ""
         unit = f" {p.unit}" if p.unit else ""
         hw_lines.append(f"    {resource} {p.parameter}: {p.baseline} -> {p.candidate}{unit}{delta}")

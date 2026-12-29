@@ -19,9 +19,9 @@ from qivot.cli.providers import (
     AmbiguousBackendError,
     Provider,
     calibration_readers,
+    component_names,
     provider_for_backend,
     unlisted_backend_message,
-    withheld_resource_comparisons,
 )
 from qivot.core.ports import ProviderAdapter
 from qivot.storage.sqlite import SqliteRunRepository
@@ -81,7 +81,7 @@ def test_a_name_listed_by_two_providers_is_refused() -> None:
 def test_maps_hold_only_the_providers_that_give_a_support() -> None:
     assert list(calibration_readers([A, IBM])) == ["qiskit_ibm"]
     assert calibration_readers([A, B]) == {}
-    assert withheld_resource_comparisons([A, IBM]) == {}
+    assert component_names([A, IBM]) == {}
 
 
 def test_the_registry_lists_ibm_as_the_default() -> None:
@@ -246,12 +246,14 @@ def test_iqm_fake_garnet_without_the_iqm_extra_exits_2_before_any_store_exists(
     assert not (tmp_path / "store").exists()
 
 
-def test_the_registry_lists_iqm_with_its_withheld_reason() -> None:
+def test_the_registry_names_iqm_components_and_reads_the_fake_profile() -> None:
+    # IQM-1b removed the IQM-1a withholding: IQM components are compared by name.
     assert providers.IQM in providers.PROVIDERS
     assert provider_for_backend("iqm_fake_garnet") is providers.IQM
-    assert withheld_resource_comparisons() == {
-        "qiskit_iqm": "IQM physical resources are compared by name from IQM-1b"
-    }
+    names = component_names()
+    assert list(names) == ["qiskit_iqm"]
+    assert names["qiskit_iqm"].method == "qiskit_iqm.component_names.v1"
+    assert type(calibration_readers()["qiskit_iqm"]).__name__ == "IqmFakeProfileReader"
     assert IBM.simulator_seed_reason("fake_fez") is None
     assert providers.IQM.simulator_seed_reason("fake_fez") is None
 

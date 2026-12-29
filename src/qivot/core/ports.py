@@ -21,7 +21,7 @@ from qivot.domain.circuit import (
     CompilerInfo,
     Layout,
 )
-from qivot.domain.comparison import FootprintCalibration
+from qivot.domain.comparison import FootprintCalibration, NamedComponent
 from qivot.domain.execution import ExecutionConfig, ExecutionResult
 from qivot.domain.provenance import WorkloadSource
 from qivot.domain.run import Run, RunListItem
@@ -165,6 +165,23 @@ class CalibrationReader(Protocol):
         qubits: Sequence[int],
         operations: Sequence[tuple[str, tuple[int, ...]]],
     ) -> FootprintCalibration: ...
+
+
+class ComponentNames(Protocol):
+    """Names the physical components behind a run's circuit indexes, from its stored snapshot
+    (IQM-1b, F1). A provider with this port has its footprints and hardware compared by name:
+    the same index can be a different component in another run, and a renumbering is not a
+    change."""
+
+    method: str
+    """Names the naming method; it becomes part of the comparison ID."""
+    value_origin: str | None
+    """What the provider's calibration values are, when they are not device measurements."""
+
+    def components(self, snapshot: BackendSnapshot) -> dict[int, NamedComponent]:
+        """Index -> component, for every index the snapshot names. Raises
+        ``ComponentMapError`` when the map is missing, damaged or not one-to-one."""
+        ...
 
 
 @dataclass(frozen=True)

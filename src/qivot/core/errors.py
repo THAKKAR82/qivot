@@ -66,3 +66,8 @@ class BackfillRejectedError(QivotError):
 class PreflightCompilationError(QivotError):
     """A pre-flight compilation could not be done: the stored payloads could not be decoded,
     the target could not be built, or the transpiler raised (ADR 0011, section 7). Exit 1."""
+
+
+class ComponentMapError(QivotError):
+    """A run's index-to-name map is missing, incomplete, damaged or not one-to-one. The
+    message is the reason a comparison by name is not_comparable."""

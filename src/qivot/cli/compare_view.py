@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from re import finditer
 
+from qivot.cli.component_labels import operation_label, parameter_resource
 from qivot.domain.comparison import (
     CircuitStructureComparison,
     Comparison,
@@ -216,20 +217,33 @@ def comparison_rows(comparison: Comparison) -> list[CompareRow]:
     )
     sets("physical qubits", footprint.qubits)
     sets("measured qubits", footprint.measured_qubits)
+    sets("computational resonators", footprint.resonators)
     for op in footprint.baseline_only_operations:
-        rows.append(CompareRow(f"operation · {op.name}{list(op.qubits)}", "present", "—", True))
+        label = operation_label(op.name, op.qubits, op.names)
+        rows.append(CompareRow(f"operation · {label}", "present", "—", True))
     for op in footprint.candidate_only_operations:
-        rows.append(CompareRow(f"operation · {op.name}{list(op.qubits)}", "—", "present", True))
+        label = operation_label(op.name, op.qubits, op.names)
+        rows.append(CompareRow(f"operation · {label}", "—", "present", True))
     for change in footprint.operation_count_changes:
         rows.append(
             CompareRow(
-                f"operation · {change.name}{list(change.qubits)}",
+                f"operation · {operation_label(change.name, change.qubits, change.names)}",
                 str(change.baseline),
                 str(change.candidate),
                 True,
             )
         )
     values(footprint, ("initial_layout", "final_layout"))
+    for component in footprint.components or []:
+        rows.append(
+            CompareRow(
+                f"index · {component.name}",
+                _display(component.baseline_index),
+                _display(component.candidate_index),
+            )
+        )
+    for note in footprint.notes or []:
+        rows.append(CompareRow("note", note, note))
 
     hardware = comparison.hardware
     section("Hardware on shared resources", hardware.status.value, hardware.reason)
@@ -249,9 +263,13 @@ def comparison_rows(comparison: Comparison) -> list[CompareRow]:
             hardware.baseline_snapshot_source != hardware.candidate_snapshot_source,
         )
     )
+    if hardware.value_origin is not None:
+        rows.append(CompareRow("values", hardware.value_origin, hardware.value_origin))
     for parameter in hardware.shared_resource_parameters:
         resource = (
             f"{parameter.resource_kind.value} {parameter.operation or ''}{list(parameter.qubits)}"
+            if parameter.names is None
+            else parameter_resource(parameter)
         )
         label = f"{resource} · {parameter.parameter}"
         unit = f" {parameter.unit}" if parameter.unit else ""

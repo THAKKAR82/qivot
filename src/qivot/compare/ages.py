@@ -311,7 +311,8 @@ def split_calibration(
             if reason is not None:
                 out.excluded.append(
                     ExcludedEntry(
-                        resource_kind=kind.value,
+                        # Only qubits and operations reach ages (IBM).
+                        resource_kind="qubit" if kind is ResourceKind.QUBIT else "operation",
                         operation=operation,
                         qubits=qubits,
                         parameter=p.name,

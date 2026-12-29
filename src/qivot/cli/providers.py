@@ -20,6 +20,7 @@ from qivot.adapters.qiskit_iqm.adapter_ids import PROVIDER_ID as IQM_PROVIDER_ID
 from qivot.adapters.qiskit_iqm.boundary import iqm_adapter
 from qivot.core.ports import (
     CalibrationReader,
+    ComponentNames,
     FootprintAgeSupport,
     PreflightCompiler,
     ProviderAdapter,
@@ -50,9 +51,9 @@ class Provider:
     run_snapshot_comparison_support: Callable[[], RunSnapshotComparisonSupport] | None = None
     footprint_age_support: Callable[[], FootprintAgeSupport] | None = None
     preflight_compiler: Callable[[], PreflightCompiler] | None = None
-    withheld_resource_comparison: str | None = None
-    """Why ``qivot compare`` withholds the footprint and hardware sections of this provider's
-    runs, or None when it compares them."""
+    component_names: Callable[[], ComponentNames] | None = None
+    """How to name this provider's components; with it, ``qivot compare`` compares its runs'
+    footprints and hardware by name (IQM-1b, F1)."""
 
     @property
     def extra_message(self) -> str:
@@ -133,15 +134,23 @@ IBM = Provider(
 
 # --- IQM (ADR 0014) --------------------------------------------------------------------------
 
-IQM_WITHHELD = "IQM physical resources are compared by name from IQM-1b"
-"""Until IQM-1b (fix F1), Qiskit indexes of IQM runs are not compared as physical resources:
-an index can name another qubit in another calibration set (ADR 0014, section d)."""
-
 
 def _iqm_missing() -> list[str]:
     from qivot.adapters.qiskit_iqm.extra import missing_sdk_modules
 
     return missing_sdk_modules()
+
+
+def _iqm_reader() -> CalibrationReader:
+    from qivot.adapters.qiskit_iqm.calibration import IqmFakeProfileReader
+
+    return IqmFakeProfileReader()
+
+
+def _iqm_component_names() -> ComponentNames:
+    from qivot.adapters.qiskit_iqm.calibration import IqmComponentNames
+
+    return IqmComponentNames()
 
 
 IQM = Provider(
@@ -153,7 +162,8 @@ IQM = Provider(
     adapter=iqm_adapter,
     simulator_seed_reason=iqm_backends.simulator_seed_reason,
     listed_backends=iqm_backends.listed_backends,
-    withheld_resource_comparison=IQM_WITHHELD,
+    calibration_reader=_iqm_reader,
+    component_names=_iqm_component_names,
 )
 
 PROVIDERS: tuple[Provider, ...] = (IBM, IQM)
@@ -262,9 +272,5 @@ def preflight_compilers(
     }
 
 
-def withheld_resource_comparisons(providers: Sequence[Provider] | None = None) -> dict[str, str]:
-    return {
-        p.provider_id: p.withheld_resource_comparison
-        for p in _registered(providers)
-        if p.withheld_resource_comparison
-    }
+def component_names(providers: Sequence[Provider] | None = None) -> dict[str, ComponentNames]:
+    return {p.provider_id: p.component_names() for p in _registered(providers) if p.component_names}

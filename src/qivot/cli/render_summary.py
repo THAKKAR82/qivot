@@ -11,7 +11,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
-from qivot.compare.summary import ParameterMagnitude, magnitudes
+from qivot.compare.summary import ParameterMagnitude, magnitudes, resource_type
 from qivot.domain.comparison import (
     CircuitStructureComparison,
     Comparison,
@@ -81,8 +81,7 @@ def _changed_parameters(hw: HardwareComparison) -> list[str]:
     seen: dict[str, None] = {}
     for p in hw.shared_resource_parameters:
         if p.status == "changed":
-            kind = "qubit" if p.operation is None else p.operation
-            seen[f"{kind} {p.parameter}"] = None
+            seen[f"{resource_type(p)} {p.parameter}"] = None
     return list(seen)
 
 
@@ -124,12 +123,16 @@ def _magnitude_line(m: ParameterMagnitude) -> str:
     return line
 
 
-def _magnitude_lines(params: list[ParameterComparison], direction: str) -> list[str]:
+def _magnitude_lines(
+    params: list[ParameterComparison], direction: str, *, model_inputs: bool = False
+) -> list[str]:
+    """``model_inputs``: the values are a simulator's model inputs, not calibration."""
     found = magnitudes(params)
     if not found:
         return []
+    what = "Model-input magnitudes" if model_inputs else "Calibration magnitudes"
     return [
-        f"Calibration magnitudes of footprint parameters ({direction}; |delta| in the "
+        f"{what} of footprint parameters ({direction}; |delta| in the "
         "parameter's unit, relative = |delta| / |baseline|; calculated):",
         *(_magnitude_line(m) for m in found),
     ]
@@ -222,12 +225,14 @@ def render_comparison_summary(c: Comparison) -> str:
             _footprint_fields(c.footprint),
             c.footprint.reason,
         ),
+        *(f"    note: {note}" for note in c.footprint.notes or []),
         _section(
             "hardware (footprint-scoped)",
             c.hardware.status,
             _changed_parameters(c.hardware),
             c.hardware.reason,
         ),
+        *([f"    values: {c.hardware.value_origin}"] if c.hardware.value_origin else []),
         _section("result distribution", c.distribution.status, [], None),
     ]
     if (
@@ -240,7 +245,11 @@ def render_comparison_summary(c: Comparison) -> str:
         out += ["Result distribution:", *distribution]
     if c.observables:
         out += ["Observables:", *(_observable_line(o) for o in c.observables)]
-    out += _magnitude_lines(c.hardware.shared_resource_parameters, "candidate minus baseline")
+    out += _magnitude_lines(
+        c.hardware.shared_resource_parameters,
+        "candidate minus baseline",
+        model_inputs=c.hardware.value_origin is not None,
+    )
     out.append(FOOTER)
     return "\n".join(out)
 

@@ -16,6 +16,8 @@ from typing import Literal
 import qivot
 from qivot.adapters.qiskit_ibm import extra
 from qivot.adapters.qiskit_ibm import live as ibm_live
+from qivot.adapters.qiskit_iqm import backends as iqm_backends
+from qivot.adapters.qiskit_iqm import extra as iqm_extra
 from qivot.core.errors import DamagedStoreError, SchemaVersionError
 from qivot.storage.location import DB_FILENAME, StoreLocation, legacy_stores, store_location
 from qivot.storage.snapshots import snapshot_store_summary
@@ -52,6 +54,8 @@ class DoctorInputs:
     legacy: list[Path]
     """Stores from earlier versions (``legacy_stores``): ``./.qci`` and the R1b per-user ``qci``
     directory, each when its ``qci.db`` exists and neither home variable is set."""
+    missing_iqm_modules: Callable[[], list[str]] = iqm_extra.missing_sdk_modules
+    """The IQM SDK modules that cannot be found (IQM-1b, F5)."""
 
 
 def installed_version(distribution: str) -> str | None:
@@ -125,6 +129,35 @@ def check_ibm_extra(missing_modules: list[str], version_of: VersionLookup) -> Ch
         "problem",
         "ibm extra",
         f"partly installed, {', '.join(missing_modules)} missing: pip install 'qivot[ibm]'",
+    )
+
+
+def check_iqm_extra(missing_modules: list[str], version_of: VersionLookup) -> Check:
+    """The iqm extra (IQM-1b, F5). It cannot share an environment with the ibm extra (ADR
+    0014, section a), so a note in one environment is expected for the other extra."""
+    name = "iqm extra"
+    if not missing_modules:
+        versions = ", ".join(f"{d} {version_of(d)}" for d in iqm_extra.SDK_DISTRIBUTIONS)
+        client = version_of(iqm_backends.CLIENT_DISTRIBUTION)
+        if client != iqm_backends.SEED_CHECKED_ON:
+            return Check(
+                "note",
+                name,
+                f"{versions}; Qivot was checked with iqm-client {iqm_backends.SEED_CHECKED_ON} "
+                "only",
+            )
+        return Check("ok", name, versions)
+    if all(m in missing_modules for m in iqm_extra.EXTRA_ONLY_MODULES):
+        return Check(
+            "note",
+            name,
+            "not installed; qivot run on IQM fakes needs it, in an environment of its own "
+            "(it cannot share one with the ibm extra): pip install 'qivot[iqm]'",
+        )
+    return Check(
+        "problem",
+        name,
+        f"partly installed, {', '.join(missing_modules)} missing: pip install 'qivot[iqm]'",
     )
 
 
@@ -208,6 +241,7 @@ def run_checks(inputs: DoctorInputs) -> list[Check]:
         check_core(inputs.version_of),
         extra_check,
         check_account(extra_check, inputs.account_lister),
+        check_iqm_extra(inputs.missing_iqm_modules(), inputs.version_of),
         *check_store(inputs.location),
         *check_legacy(inputs.legacy),
     ]

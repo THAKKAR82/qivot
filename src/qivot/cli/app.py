@@ -126,11 +126,39 @@ def _require_ibm_extra() -> None:
         raise typer.Exit(code=2)
 
 
-def _require_extra(provider: Provider) -> None:
-    """Exit 2 without the provider's SDK, before any store is opened or workload loaded."""
+def _run_provider(backend: str) -> Provider | str:
+    """The provider that runs ``backend``, or why it cannot run here: a name two providers
+    list, a name this environment does not support (IQM-1b), or a missing extra. Checked by
+    ``qivot run`` and the hub before any store is opened or workload loaded."""
+    from qivot.cli.providers import (
+        AmbiguousBackendError,
+        provider_for_backend,
+        unlisted_backend_message,
+    )
+
+    try:
+        provider = provider_for_backend(backend)
+    except AmbiguousBackendError as exc:
+        return str(exc)
+    unlisted = unlisted_backend_message(backend)
+    if unlisted is not None:
+        return unlisted
     if provider.missing_sdk_modules():
-        typer.echo(f"error: {provider.extra_message}", err=True)
-        raise typer.Exit(code=2)
+        return provider.extra_message
+    return provider
+
+
+def _hub_run_backend() -> str | None:
+    """The backend the hub suggests: IBM's when its extra is installed, else the first
+    installed provider's (IQM-1b, F5); None when no provider's extra is installed."""
+    from qivot.cli.providers import PROVIDERS
+
+    if not missing_sdk_modules():
+        return "fake_fez"
+    for provider in PROVIDERS:
+        if provider.hub_backend and not provider.missing_sdk_modules():
+            return provider.hub_backend
+    return None
 
 
 def _calibration_stamp(value: datetime | None) -> str | None:
@@ -281,22 +309,10 @@ def run(
     Seed precedence, per stage: the specific flag, then --seed, then unseeded. An unseeded
     stage lets Qiskit choose its own randomness, so its output may differ between runs.
     """
-    from qivot.cli.providers import (
-        AmbiguousBackendError,
-        provider_for_backend,
-        unlisted_backend_message,
-    )
-
-    try:
-        provider = provider_for_backend(backend)
-    except AmbiguousBackendError as exc:
-        typer.echo(f"error: {exc}", err=True)
-        raise typer.Exit(code=2) from exc
-    unlisted = unlisted_backend_message(backend)
-    if unlisted is not None:
-        typer.echo(f"error: {unlisted}", err=True)
+    provider = _run_provider(backend)
+    if isinstance(provider, str):
+        typer.echo(f"error: {provider}", err=True)
         raise typer.Exit(code=2)
-    _require_extra(provider)
     seed_reason = provider.simulator_seed_reason(backend)
     if seed_reason is not None and seed_simulator is not None:
         typer.echo(f"error: {backend}: {seed_reason}; remove --seed-simulator", err=True)
@@ -1644,23 +1660,39 @@ def interactive_hub(*, start_action: str | None = None) -> None:
         )
 
     def launch_run(ui: InteractiveUI) -> None:
-        if _hub_lacks_ibm_extra(ui, "Run result"):
+        suggested = _hub_run_backend()
+        if suggested is None:
+            # No provider's extra is installed: the IBM extra's message, as before IQM-1b.
+            _hub_lacks_ibm_extra(ui, "Run result")
             return
         workload = ui.prompt("Workload Python file")
         if not workload:
             return
-        backend = ui.prompt("Backend", "fake_fez")
+        backend = ui.prompt("Backend", suggested)
         if not backend:
             return
-        ok, seed = _interactive_int(ui, "Seed for transpiler and simulator (optional)")
-        if not ok:
+        provider = _run_provider(backend)
+        if isinstance(provider, str):
+            ui.show_output("Run result", f"error: {provider}\n")
             return
-        ok, seed_transpiler = _interactive_int(ui, "Transpiler seed override (optional)")
-        if not ok:
-            return
-        ok, seed_simulator = _interactive_int(ui, "Simulator seed override (optional)")
-        if not ok:
-            return
+        seed_simulator: int | None = None
+        seed_transpiler: int | None = None
+        if provider.simulator_seed_reason(backend) is None:
+            ok, seed = _interactive_int(ui, "Seed for transpiler and simulator (optional)")
+            if not ok:
+                return
+            ok, seed_transpiler = _interactive_int(ui, "Transpiler seed override (optional)")
+            if not ok:
+                return
+            ok, seed_simulator = _interactive_int(ui, "Simulator seed override (optional)")
+            if not ok:
+                return
+        else:
+            # The backend neither applies nor records a simulator seed (fix F9): ask only
+            # for the transpiler seed; ``run`` prints why.
+            ok, seed = _interactive_int(ui, "Transpiler seed (optional)")
+            if not ok:
+                return
         ok, shots = _interactive_int(ui, "Shots", default=1000, minimum=1)
         if not ok or shots is None:
             return

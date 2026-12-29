@@ -46,6 +46,8 @@ class Provider:
     the installed package (fix F9); None when the seed takes effect."""
     listed_backends: Callable[[], tuple[str, ...]] | None = None
     """The explicit backend-name list, when it can be read without the provider's SDK."""
+    hub_backend: str | None = None
+    """The backend the hub suggests for a run in an environment with this provider's extra."""
     calibration_reader: Callable[[], CalibrationReader] | None = None
     snapshot_comparison_support: Callable[[], SnapshotComparisonSupport] | None = None
     run_snapshot_comparison_support: Callable[[], RunSnapshotComparisonSupport] | None = None
@@ -162,6 +164,7 @@ IQM = Provider(
     adapter=iqm_adapter,
     simulator_seed_reason=iqm_backends.simulator_seed_reason,
     listed_backends=iqm_backends.listed_backends,
+    hub_backend="iqm_fake_garnet",
     calibration_reader=_iqm_reader,
     component_names=_iqm_component_names,
 )

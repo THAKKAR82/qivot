@@ -152,7 +152,13 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 .hero h1 { max-width: none; margin: 0 0 24px; font-size: 48px; font-weight: 650; line-height: .95; letter-spacing: -.045em; }
 .hero-description { max-width: 38ch; margin: 0; color: var(--ink); font-size: 20px; font-weight: 450; line-height: 1.35; text-wrap: pretty; }
 .hero-eyebrow { margin: 0 0 20px; color: var(--q); font: 500 13px/1.4 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+/* The install command, copyable, between the paragraph and the buttons. */
+.hero-install { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-top: 32px; padding: 6px 6px 6px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.hero-install code { overflow-x: auto; color: var(--ink); font: 500 15px/1.4 var(--mono); white-space: nowrap; scrollbar-width: none; }
+.install-prompt { color: var(--ink-3); user-select: none; }
+.copy-button { flex: none; height: 34px; margin-left: 12px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--tint); color: var(--ink-2); font: 500 13px var(--sans); }
+.copy-button:hover { color: var(--ink); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .hero-meta { margin: 20px 0 0; color: var(--ink-2); font-size: 14px; }
 
 /* Buttons: one solid, one outlined. */

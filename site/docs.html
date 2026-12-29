@@ -24,7 +24,7 @@
 
     <div class="topbar">
       <div class="shell topbar-inner">
-        <a class="topbar-note" href="./docs.html#install">v0.2.0 · test release</a>
+        <a class="topbar-note" href="https://pypi.org/project/qivot/">v0.2.0 on PyPI</a>
         <ul class="clocks" aria-label="Local time in our cities"><li class="clock" data-clock="America/Toronto"><span class="clock-city">Toronto</span><time>--:--</time></li><li class="clock" data-clock="America/Los_Angeles"><span class="clock-city"><span class="city-long">San Francisco</span><abbr class="city-short" title="San Francisco">SF</abbr></span><time>--:--</time></li><li class="clock" data-clock="Asia/Shanghai"><span class="clock-city">Shanghai</span><time>--:--</time></li></ul>
       </div>
     </div>
@@ -69,7 +69,7 @@
 
     <div class="docs-layout">
       <nav class="docs-sidebar" id="docs-sidebar" aria-label="Documentation">
-        <p class="docs-version">Qivot 0.2.0 · test release</p>
+        <p class="docs-version">Qivot 0.2.0 · <a href="https://pypi.org/project/qivot/">PyPI</a></p>
         <div class="docs-nav-group">
           <p class="docs-nav-title">Get started</p>
           <a href="#overview">Overview</a>
@@ -130,15 +130,11 @@
             <p>If it is older than 3.12, use <code>python3.12</code> or <code>python3.13</code> by name below. The <code>python3</code> that comes with macOS is too old. Create a virtual environment and activate it:</p>
             <div class="code" data-lang="bash"><pre><code>python3 -m venv qivot-env
 source qivot-env/bin/activate        <span class="c"># Windows: qivot-env\Scripts\activate</span></code></pre></div>
-            <p>Version 0.2.0 is a test release on TestPyPI. Install the wheel directly, checked against its SHA-256 hash. The <code>ibm</code> extra adds Qiskit, so Qivot can run workloads on local IBM simulators and read IBM calibration data:</p>
-            <div class="code" data-lang="bash"><pre><code>python -m pip install "qivot[ibm] @ https://test-files.pythonhosted.org/packages/78/38/3cf2caf2b671e56e12de4e00dec3ea79b981ffb4449fe9de061e9911fd8a/qivot-0.2.0-py3-none-any.whl#sha256=7f4b00de6cb199ac416f99d20b60e41d9e792bebdb90272a95fe4932b07af5b4"</code></pre></div>
-            <div class="callout callout-note">
-              <p class="callout-title">Why not <code>--extra-index-url</code>?</p>
-              <p>With <code>--extra-index-url https://test.pypi.org/simple/</code>, pip searches both indexes for every requirement. A TestPyPI project that takes the name of a dependency, such as <code>qiskit</code> or <code>numpy</code>, could be installed in its place. The command above takes only the Qivot wheel from TestPyPI, and every dependency from PyPI.</p>
-            </div>
+            <p>Install Qivot from PyPI with the <code>ibm</code> extra. The extra adds Qiskit, so Qivot can run workloads on local IBM simulators and read IBM calibration data:</p>
+            <div class="code" data-lang="bash"><pre><code>python -m pip install "qivot[ibm]"</code></pre></div>
             <p>The core install has no provider SDK. It lists, shows and compares runs and snapshots that are already in your store:</p>
-            <div class="code" data-lang="bash"><pre><code>python -m pip install "qivot @ https://test-files.pythonhosted.org/packages/78/38/3cf2caf2b671e56e12de4e00dec3ea79b981ffb4449fe9de061e9911fd8a/qivot-0.2.0-py3-none-any.whl#sha256=7f4b00de6cb199ac416f99d20b60e41d9e792bebdb90272a95fe4932b07af5b4"</code></pre></div>
-            <p>Without the extra, <code>qivot run</code>, <code>snapshot capture</code>, <code>snapshot backfill</code>, <code>snapshot export</code> and <code>snapshot ages --workload</code> exit with code 2 and print the install command. Once Qivot is on PyPI, the command becomes <code>python -m pip install 'qivot[ibm]'</code>.</p>
+            <div class="code" data-lang="bash"><pre><code>python -m pip install qivot</code></pre></div>
+            <p>Without the extra, <code>qivot run</code>, <code>snapshot capture</code>, <code>snapshot backfill</code>, <code>snapshot export</code> and <code>snapshot ages --workload</code> exit with code 2 and print the install command. Keep the quotes around <code>"qivot[ibm]"</code>: without them, zsh reads the brackets as a pattern.</p>
             <p>Check the installation and see where your runs will be stored:</p>
             <div class="code" data-lang="bash"><pre><code>qivot doctor
 qivot where</code></pre></div>

@@ -31,6 +31,7 @@ VERSIONS = {
     "qiskit": "2.5.2",
     "qiskit-ibm-runtime": "0.50.0",
     "qiskit-aer": "0.17.2",
+    "iqm-client": "37.1.1",
 }
 
 
@@ -42,6 +43,7 @@ def inputs(tmp_path: Path, **changes: object) -> doctor.DoctorInputs:
         account_lister=lambda: [live.DEFAULT_ACCOUNT],
         location=StoreLocation(tmp_path / "store", "QIVOT_HOME"),
         legacy=[],
+        missing_iqm_modules=lambda: [],
     )
     return replace(base, **changes)  # type: ignore[arg-type]
 
@@ -64,6 +66,7 @@ def test_all_ok(tmp_path: Path) -> None:
         "core dependencies",
         "ibm extra",
         "saved IBM account",
+        "iqm extra",
         "store",
         "store",
     ]

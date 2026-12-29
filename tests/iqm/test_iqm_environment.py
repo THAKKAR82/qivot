@@ -55,3 +55,5 @@ def test_doctor_reports_the_ibm_extra_as_not_installed() -> None:
     result = CliRunner().invoke(app, ["doctor"])
     assert "note     ibm extra: not installed;" in result.stdout
     assert "partly installed" not in result.stdout
+    # IQM-1b (F5): the IQM environment's own extra, with the installed versions.
+    assert "ok       iqm extra: iqm-client 37.1.1, qiskit " in result.stdout

@@ -7,6 +7,9 @@ Checked with ``importlib.util.find_spec``, which locates a module without import
 import importlib.util
 
 SDK_MODULES = ("iqm.iqm_client", "iqm.qiskit_iqm", "qiskit", "qiskit_aer")
+EXTRA_ONLY_MODULES = ("iqm.iqm_client", "iqm.qiskit_iqm")
+"""Modules only the iqm extra brings; qiskit and qiskit_aer also come with the ibm extra."""
+SDK_DISTRIBUTIONS = ("iqm-client", "qiskit", "qiskit-aer")
 EXTRA = "iqm"
 
 

@@ -126,6 +126,22 @@ def test_ibm_extra_installed_missing_and_partial(tmp_path: Path) -> None:
     assert one(partial, "saved IBM account").outcome == "note"
 
 
+@pytest.mark.parametrize(
+    "missing",
+    [["qiskit_ibm_runtime"], ["qiskit_ibm_runtime", "qiskit_aer"], list(SDK_MODULES)],
+)
+def test_without_qiskit_ibm_runtime_the_ibm_extra_is_not_installed(
+    tmp_path: Path, missing: list[str]
+) -> None:
+    # In an environment with the iqm extra, qiskit and qiskit_aer are installed and
+    # qiskit_ibm_runtime is not (ADR 0014, section a): a note, not a problem.
+    check = one(
+        doctor.run_checks(inputs(tmp_path, missing_sdk_modules=lambda: missing)), "ibm extra"
+    )
+    assert check.outcome == "note"
+    assert check.detail.startswith("not installed;")
+
+
 def test_account_outcomes(tmp_path: Path) -> None:
     def account(lister: doctor.AccountLister) -> doctor.Check:
         return one(doctor.run_checks(inputs(tmp_path, account_lister=lister)), "saved IBM account")

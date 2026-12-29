@@ -15,6 +15,7 @@ from pydantic import ValidationError
 from qivot.adapters.qiskit_ibm import live as ibm_live
 from qivot.adapters.qiskit_ibm.extra import EXTRA_MESSAGE, missing_sdk_modules
 from qivot.cli.interactive import InteractiveUI
+from qivot.cli.providers import Provider
 from qivot.core.errors import (
     BackfillRejectedError,
     CaptureRejectedError,
@@ -121,6 +122,13 @@ def _require_ibm_extra() -> None:
     """Exit 2 without the provider SDKs, before any store is opened or workload loaded."""
     if missing_sdk_modules():
         typer.echo(f"error: {EXTRA_MESSAGE}", err=True)
+        raise typer.Exit(code=2)
+
+
+def _require_extra(provider: Provider) -> None:
+    """Exit 2 without the provider's SDK, before any store is opened or workload loaded."""
+    if provider.missing_sdk_modules():
+        typer.echo(f"error: {provider.extra_message}", err=True)
         raise typer.Exit(code=2)
 
 
@@ -272,11 +280,31 @@ def run(
     Seed precedence, per stage: the specific flag, then --seed, then unseeded. An unseeded
     stage lets Qiskit choose its own randomness, so its output may differ between runs.
     """
-    _require_ibm_extra()
-    # Imported here so that `qivot runs` / `qivot show` do not pay Qiskit's import cost.
-    from qivot.adapters.qiskit_ibm import QiskitIbmAdapter
+    from qivot.cli.providers import AmbiguousBackendError, provider_for_backend
+
+    try:
+        provider = provider_for_backend(backend)
+    except AmbiguousBackendError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
+    _require_extra(provider)
+    ignored_by = provider.simulator_seed_ignored_by(backend)
+    if ignored_by is not None and seed_simulator is not None:
+        typer.echo(
+            f"error: {backend} ignores a simulator seed in {ignored_by}; remove --seed-simulator",
+            err=True,
+        )
+        raise typer.Exit(code=2)
 
     seeds = resolve_seeds(seed, seed_transpiler, seed_simulator)
+    if ignored_by is not None:
+        seeds = EffectiveSeeds(transpiler=seeds.transpiler, simulator=None)
+        if seed is not None:
+            typer.echo(
+                f"note: {backend} ignores a simulator seed ({ignored_by}); --seed set the "
+                "transpiler seed only; no simulator seed is recorded",
+                err=True,
+            )
     request = RunRequest(
         workload_path=workload,
         backend_name=backend,
@@ -291,7 +319,7 @@ def run(
     # the workload is loaded and before any run record, succeeded or failed, exists.
     repository = _repository()
     try:
-        result = RunService(QiskitIbmAdapter(), repository).run(request)
+        result = RunService(provider.adapter(), repository).run(request)
     except WorkloadLoadError as exc:
         typer.echo(f"error: {exc}", err=True)
         typer.echo("No run was recorded because the workload could not be loaded.", err=True)
@@ -515,8 +543,7 @@ def compare(
 
 def _comparison_result(baseline: str, candidate: str, specs: list[ObservableSpec]) -> Comparison:
     # Qiskit-free: the calibration reader parses stored JSON only.
-    from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
-    from qivot.adapters.qiskit_ibm.calibration import IbmPropertiesCalibrationReader
+    from qivot.cli.providers import calibration_readers, withheld_resource_comparisons
     from qivot.services.compare_service import CompareService
 
     repository = _repository(read_only=True)
@@ -524,7 +551,9 @@ def _comparison_result(baseline: str, candidate: str, specs: list[ObservableSpec
         baseline = _select_run(repository, baseline, "baseline")
         candidate = _select_run(repository, candidate, "candidate")
         result = CompareService(
-            repository, {PROVIDER_ID: IbmPropertiesCalibrationReader()}
+            repository,
+            calibration_readers(),
+            withheld_resource_comparisons=withheld_resource_comparisons(),
         ).compare(baseline, candidate, specs)
     except RunNotFoundError as exc:
         typer.echo(f"error: {exc}", err=True)
@@ -901,8 +930,7 @@ def snapshot_compare(
 
     Offline and read-only; nothing is stored. Deltas are candidate minus baseline.
     """
-    from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
-    from qivot.adapters.qiskit_ibm.calibration import snapshot_comparison_support
+    from qivot.cli.providers import snapshot_comparison_supports
     from qivot.cli.render_snapshot_compare import render_snapshot_comparison
     from qivot.cli.render_summary import render_snapshot_comparison_summary
     from qivot.services.snapshot_compare_service import SnapshotCompareService
@@ -918,7 +946,7 @@ def snapshot_compare(
         candidate = _select_snapshot(snapshots_repo, candidate, "candidate")
         footprint_run = _select_run(runs, footprint_run, "footprint run")
         result = SnapshotCompareService(
-            runs, snapshots_repo, {PROVIDER_ID: snapshot_comparison_support()}
+            runs, snapshots_repo, snapshot_comparison_supports()
         ).compare(
             baseline,
             candidate,
@@ -968,8 +996,7 @@ def snapshot_compare_run(
     The fake-to-device pairing comes from an explicit list in the provider adapter. Offline and
     read-only; nothing is stored. Deltas and date differences are live minus fake.
     """
-    from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
-    from qivot.adapters.qiskit_ibm.calibration import run_snapshot_comparison_support
+    from qivot.cli.providers import run_snapshot_comparison_supports
     from qivot.cli.render_run_snapshot_compare import render_run_snapshot_comparison
     from qivot.cli.render_summary import render_run_snapshot_comparison_summary
     from qivot.services.run_snapshot_compare_service import RunSnapshotCompareService
@@ -984,7 +1011,7 @@ def snapshot_compare_run(
         run_id = _select_run(runs, run_id, "run")
         snapshot_id = _select_snapshot(snapshots_repo, snapshot_id, "snapshot")
         result = RunSnapshotCompareService(
-            runs, snapshots_repo, {PROVIDER_ID: run_snapshot_comparison_support()}
+            runs, snapshots_repo, run_snapshot_comparison_supports()
         ).compare(run_id, snapshot_id)
     except (SnapshotNotFoundError, RunNotFoundError) as exc:
         typer.echo(f"error: {exc}", err=True)
@@ -1104,8 +1131,7 @@ def snapshot_ages(
     Ages are provider dates subtracted from those times; nothing is judged. Offline and
     read-only; nothing is executed or stored.
     """
-    from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
-    from qivot.adapters.qiskit_ibm.calibration import footprint_age_support
+    from qivot.cli.providers import footprint_age_supports
     from qivot.cli.render_ages import render_ages, render_ages_summary
     from qivot.services.footprint_age_service import FootprintAgeService
 
@@ -1154,9 +1180,9 @@ def snapshot_ages(
     try:
         snapshot_id = _select_snapshot(snapshots_repo, snapshot_id, "snapshot")
         footprint_run = _select_run(runs, footprint_run, "footprint run")
-        report = FootprintAgeService(
-            runs, snapshots_repo, {PROVIDER_ID: footprint_age_support()}
-        ).ages(snapshot_id, footprint_run, when, history_days)
+        report = FootprintAgeService(runs, snapshots_repo, footprint_age_supports()).ages(
+            snapshot_id, footprint_run, when, history_days
+        )
     except (SnapshotNotFoundError, RunNotFoundError) as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(code=1) from exc
@@ -1182,9 +1208,7 @@ def _preflight_ages(
     """The pre-flight form of ``qivot snapshot ages`` (ADR 0011, section 7). Opens only the
     snapshot store, read-only. A workload that does not load exits 2; a compilation that
     cannot be done exits 1."""
-    from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
-    from qivot.adapters.qiskit_ibm.calibration import footprint_age_support
-    from qivot.adapters.qiskit_ibm.preflight import IbmPreflightCompiler
+    from qivot.cli.providers import footprint_age_supports, preflight_compilers
     from qivot.services.footprint_age_service import PreflightAgeService
 
     snapshots_repo = _snapshot_repository(read_only=True)
@@ -1192,8 +1216,8 @@ def _preflight_ages(
         snapshot_id = _select_snapshot(snapshots_repo, snapshot_selector, "snapshot")
         report = PreflightAgeService(
             snapshots_repo,
-            {PROVIDER_ID: footprint_age_support()},
-            {PROVIDER_ID: IbmPreflightCompiler()},
+            footprint_age_supports(),
+            preflight_compilers(),
         ).ages(
             snapshot_id,
             workload,
@@ -1251,8 +1275,7 @@ def check(
     at least one could not be evaluated; 2: usage error; 1: store error. Offline and
     read-only; nothing is stored, and Qivot sends no notification: act on the exit code.
     """
-    from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
-    from qivot.adapters.qiskit_ibm.calibration import footprint_age_support
+    from qivot.cli.providers import footprint_age_supports
     from qivot.cli.render_check import render_check
     from qivot.core.hashing import HASH_PREFIX, sha256_hex
     from qivot.domain.checks import CheckFileError, CheckOutcome, parse_check_file
@@ -1279,7 +1302,7 @@ def check(
         runs.close()
         raise
     try:
-        report = CheckService(runs, snapshots_repo, {PROVIDER_ID: footprint_age_support()}).check(
+        report = CheckService(runs, snapshots_repo, footprint_age_supports()).check(
             checks,
             file,
             HASH_PREFIX + sha256_hex(data),

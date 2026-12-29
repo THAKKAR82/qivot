@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv-iqm/
 venv/
 *.egg-info/
 build/

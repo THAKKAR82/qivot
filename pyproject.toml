@@ -35,6 +35,13 @@ ibm = [
     "qiskit-ibm-runtime>=0.50,<0.51",
     "qiskit-aer>=0.17",
 ]
+# IQM's Qiskit integration and its fake devices (ADR 0014). It cannot share an environment
+# with the ibm extra: iqm-client 37 needs qiskit <2.2 and pydantic <2.13, the ibm extra needs
+# qiskit >=2.5 and qiskit-ibm-runtime needs pydantic >=2.13. Install each extra in its own
+# environment; both use the same per-user store (ADR 0014, section a).
+iqm = [
+    "iqm-client[qiskit]>=37.1.1,<38",
+]
 dev = [
     "pytest>=8.4",
     "ruff>=0.12",

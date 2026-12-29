@@ -22,7 +22,8 @@ compare/        Pure comparison logic over stored runs: provider-neutral; summar
 core/           ports.py (Protocols), hashing.py, ids.py, selectors.py: pure Python
 domain/         Pydantic models: pure data, no I/O, no provider SDKs
   ▲
-adapters/       Provider implementations of the ports (qiskit_ibm/ first)
+adapters/       Provider implementations of the ports: qiskit_ibm/, qiskit_iqm/ (ADR 0014),
+                and qiskit_common/, the Qiskit code both share
 storage/        Run and snapshot repository implementations (sqlite first), and
                 location.py: where the store lives (R1)
 provenance/     Git and environment collectors: plain Python
@@ -39,9 +40,60 @@ for the default account name, and `adapters/qiskit_ibm/extra.py`, which checks f
 extra with `importlib.util.find_spec` (R1). Neither imports a provider SDK at module level:
 `live.py` imports `qiskit_ibm_runtime` only when it builds the client or lists saved account
 names, and `tests/test_architecture.py` checks that importing either loads no provider SDK.
+Since IQM-1a the provider registry, `cli/providers.py`, also imports each adapter's SDK-free
+modules at module level (provider IDs, the IQM backend list and `qiskit_iqm/boundary.py`);
+the architecture tests import them, the registry and the CLI with every provider SDK blocked.
 
 `tests/test_architecture.py` enforces that `qivot.domain` and `qivot.core` never import a provider
 SDK.
+
+## Two providers, two environments (IQM-1a, ADR 0014)
+
+The `ibm` and `iqm` extras cannot share an environment: iqm-client 37 needs qiskit <2.2 and
+pydantic <2.13, while the `ibm` extra needs qiskit >=2.5 and qiskit-ibm-runtime needs
+pydantic >=2.13. Each is installed in its own environment, and both use the same per-user
+store. Commands that only read stored records (`runs`, `show`, `compare`, the snapshot and
+check commands) need no provider SDK, so either environment reads every run; `scripts/
+check_cross_environment.py` checks that both print the same bytes (only the numpy version a
+comparison's sampling floor records can differ). `qivot run` needs the extra of the provider
+that owns the backend name.
+
+**Provider registry** (`cli/providers.py`, fix F4). One SDK-free entry per provider: its
+extra, whether its SDK modules are found (`importlib.util.find_spec`), its explicit
+backend-name list, its adapter factory, the run options its fakes honor (fix F9), its
+SDK-free supports (calibration reader, snapshot, run-to-snapshot and ages supports, pre-flight
+compiler) and, for IQM until IQM-1b, why `qivot compare` withholds the footprint and hardware
+sections. A backend name selects its provider from the lists only, never by pattern; a name
+listed by two providers is refused (exit 2); a name listed by none goes to IBM, whose adapter
+records the run as failed with "unknown backend", as before. The IBM list is read from
+`qiskit_ibm_runtime`'s fakes, so without the `ibm` extra an unlisted name exits 2 asking for
+it, as before. Every command builds its provider-keyed maps from the registry.
+
+**IQM adapter layout.** Only `adapters/qiskit_iqm/sdk/` imports the IQM SDK (and Qiskit). The
+modules beside it are SDK-free: `backends.py` (names and run options), `extra.py`,
+`jsonable.py`, `adapter_ids.py` and `boundary.py`, the one module that reaches `sdk/`: its
+factory imports the SDK adapter inside the function and returns the `ProviderAdapter`
+Protocol with one `cast`. In the IBM environment, mypy excludes `sdk/` and `tests/iqm/` and
+does not follow imports into `sdk/` (`pyproject.toml`); in the IQM environment,
+`mypy-iqm.ini` checks them strictly, and a conformance assignment in `sdk/adapter.py` checks
+the adapter against the Protocol. `tests/test_architecture.py` enforces the layout.
+
+**IQM fake runs.** Compilation is `transpile_to_IQM`. Execution is the fake's own
+`run(circuit, shots=N)`: `BackendSamplerV2` reports every shot as zero there, and the fake
+drops every option but `shots`, the simulator seed among them, so `--seed` sets only the
+transpiler seed and the stored simulator seed is null. Multi-register counts keys are split
+into per-register counts; counts that do not sum to the shots store the run as failed at the
+execution stage. The run's snapshot is `static_fake` with no calibration time, and its `provider_raw`
+holds `iqm_component_indexes` (Qiskit index to IQM qubit name), `calibration_set_id`, the
+static and dynamic quantum architectures and the error profile, through the IQM adapter's
+`to_jsonable` (tags `$uuid`, `$items` for non-string keys, `$enum`, beside IBM's).
+
+**Tests in two environments.** `QIVOT_TEST_PROVIDER` (`ibm` by default, or `iqm`) names the
+environment. A test module that needs one SDK carries `pytestmark = pytest.mark.ibm` (or
+`iqm`, under `tests/iqm/`); `tests/conftest.py` recognizes the other provider's modules by
+that line without importing them and does not collect them, and a missing SDK for the
+selected provider stops the session with exit code 4. CI runs the job `gates` in the IBM
+environment and `gates-iqm` in the IQM environment.
 
 ## Ports (M0)
 
@@ -236,6 +288,9 @@ presentation only: comparison rules, record schemas and JSON output are unchange
 - **Raw payloads.** `properties().to_dict()` and `configuration().to_dict()` contain `datetime`
   and `complex` values. `to_jsonable` encodes them with explicit tags and raises on unknown
   types.
+- **Shared Qiskit code.** The workload loader, the circuit summary and `layout_of` live in
+  `adapters/qiskit_common/` since IQM-1a and are used by both adapters; the IBM modules
+  re-export them under their former names.
 - **Circuit summaries.** Summaries cover top-level instructions only. Control-flow bodies are
   not descended into in M0.
 - **Edges versus operands.** `summarize.py` normalizes two-qubit edges to undirected

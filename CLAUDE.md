@@ -38,6 +38,21 @@ MYPYPATH=src:experiments/repeated_sampling:experiments/calibration_history .venv
 .venv/bin/qivot check FILE [--as-of TIME] [--json] [--verbose]
 ```
 
+The IQM environment (ADR 0014, section a): the `ibm` and `iqm` extras cannot share an
+environment, so IQM runs live in a second one, ignored by git, that uses the same store:
+
+```bash
+python3.13 -m venv .venv-iqm && .venv-iqm/bin/pip install -e '.[iqm,dev]'
+.venv-iqm/bin/qivot run examples/bell.py --backend iqm_fake_garnet --seed 7
+.venv/bin/python scripts/check_cross_environment.py --ibm .venv/bin/qivot --iqm .venv-iqm/bin/qivot
+```
+
+On an IQM fake, `--seed` sets the transpiler seed only (the fake ignores a simulator seed, so
+none is recorded) and `--seed-simulator` exits 2. `qivot compare` of IQM runs reports the
+distribution and observables; the footprint and hardware sections are unavailable until
+IQM-1b. A backend name selects its provider from the explicit lists in the provider registry
+(`src/qivot/cli/providers.py`).
+
 `qivot` without arguments and `qivot browse` open the interactive command hub, which needs a
 terminal (`browse` exits 1 without one); in a terminal, `qivot compare` without selectors
 opens its run picker. The hub calls the commands above and adds no behavior of its own. Its
@@ -120,6 +135,13 @@ Work is delivered in small, reviewed steps. For every step:
    MYPYPATH=src:experiments/repeated_sampling:experiments/calibration_history .venv/bin/mypy --strict experiments
    .venv/bin/pytest -q
    ```
+   In the IQM environment (`.venv-iqm`, ADR 0014, section l), also run:
+   ```bash
+   .venv-iqm/bin/mypy --strict --config-file mypy-iqm.ini src/qivot/adapters/qiskit_iqm src/qivot/core tests/iqm
+   QIVOT_TEST_PROVIDER=iqm .venv-iqm/bin/pytest -q
+   ```
+   Tests that need one provider's SDK carry `pytestmark = pytest.mark.ibm` (or `iqm`, in
+   `tests/iqm/`); the other environment does not collect them, and nothing is skipped.
    When a new experiment directory is added, append it to `MYPYPATH`. Scripts in `scripts/` are
    type-checked by the first mypy gate and never run by pytest.
    Also run the neutral-wording check over the lines the branch adds in `src/`, `docs/` and
@@ -167,6 +189,10 @@ Never start the next step without explicit approval.
 - Record non-obvious architectural decisions as ADRs in `docs/adr/`.
 - Execute on fake backends with `qiskit.primitives.BackendSamplerV2`, not the deprecated
   `qiskit_ibm_runtime.SamplerV2`. Never suppress a warning without understanding it.
+  Exception: IQM fakes run through their own `run(circuit, shots=N)`
+  (`iqm.qiskit_iqm.IQMFakeBackend.run`), never `BackendSamplerV2`, which on iqm-client
+  37.1.1 reports every shot as zero because the fake drops the `memory` option (ADR 0014,
+  section k; `tests/iqm/test_iqm_sampler.py`).
 - Provider payloads go through `adapters/qiskit_ibm/jsonable.py:to_jsonable`. It uses
   lossless tags for datetimes, complex numbers and non-finite floats, and it raises on unknown
   types.

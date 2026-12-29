@@ -832,3 +832,41 @@ an earlier sentence of this ADR disagrees with them, they take precedence.
   (`:mock`), as IQM's public Qiskit guide describes them, return random bits from an IQM
   Server without hardware and are never offline tests. No calibration value is recorded.
 - **G. IQM-1 split** into IQM-1a and IQM-1b (build plan).
+
+## IQM-1a findings (2026-12-28)
+
+Recorded while building IQM-1a on branch `feat/iqm-1a-offline-runs`. They clarify how the
+accepted decisions were built; none changes a decision.
+
+- **Not collected rather than deselected** (section l). A test module that imports
+  `qiskit_ibm_runtime` at module level cannot be imported in the IQM environment, and pytest
+  deselects only after importing. `tests/conftest.py` therefore recognizes a module of the
+  other provider by its exact line `pytestmark = pytest.mark.ibm` (or `iqm`), without
+  importing it, does not collect it, and prints how many modules it left out. A marked test
+  function in an unmarked module is deselected. Nothing is skipped, and a missing SDK for the
+  selected provider stops the session with exit code 4.
+  `test_test_markers_match_sdk_imports` checks the marker line against the imports.
+- **Which tests need the IBM SDK** (section l). Running the unmarked suite in the IQM
+  environment settled the list: 25 modules carry the `ibm` mark (many reach the IBM fakes
+  through the CLI or a module-scoped fixture) and one function carries it in
+  `test_calibration_ibm.py`. `qiskit` and `qiskit_aer` are in both environments, so only
+  `qiskit_ibm_runtime` and the IBM modules that import it require the mark. Two existing
+  tests skip on a platform (`pytest.importorskip("pty")`, `skipif` on `sys.platform`); the
+  rule forbids skipping on an SDK.
+- **Shared Qiskit code.** The workload loader, the circuit summary and `layout_of` moved to
+  `adapters/qiskit_common/`, used by both adapters; the IBM modules re-export them, and IBM
+  output is unchanged.
+- **Backend names.** IQM-1a lists `iqm_fake_garnet` only; the other four fakes come with
+  IQM-1b, as the build plan says. A name no adapter lists goes to IBM, as before the
+  registry.
+- **Static architecture.** iqm-client 37.1.1 keeps a fake's static quantum architecture only
+  in the private attribute `IQMFakeBackend.__sqa`; the adapter reads it there, and a version
+  without it stores the run as failed at the snapshot stage.
+- **Footprint of an IQM run against an IBM run.** Withheld too, with the same reason, since
+  their indexes name different devices' resources; the hardware section keeps the
+  cross-provider result (`not_comparable`).
+- **Cross-environment reads.** Every `runs`, `show` and `compare` output was byte-identical
+  in the two environments except the numpy version (2.5.5 and 2.6.0) that a comparison's
+  sampling floor records in `rng`; the numbers were equal.
+- **Qivot 0.2.0** reads a store with IQM runs (`runs`, `show`, `compare` exit 0). It compares
+  two IQM runs' footprints by Qiskit index, which IQM-1a withholds.

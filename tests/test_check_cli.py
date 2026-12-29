@@ -38,7 +38,7 @@ from check_data import (
 )
 from qivot.cli.app import app
 from qivot.domain.backend import SnapshotSource
-from qivot.services import footprint_age_service
+from qivot.services import check_service, footprint_age_service
 from qivot.storage.snapshots import SqliteSnapshotRepository
 from test_cli_golden import check_golden
 
@@ -76,7 +76,7 @@ def _user_strings(text: str) -> list[str]:
     """Every string the user wrote in the file, longest first."""
     try:
         document = tomllib.loads(text)
-    except tomllib.TOMLDecodeError:
+    except (ValueError, RecursionError):
         return []
     found: list[str] = ["checks.toml"]
 
@@ -107,7 +107,9 @@ def check(text: str, *args: str) -> Out:
     over its output."""
     Path("checks.toml").write_text(text, encoding="utf-8")
     result = CliRunner().invoke(app, ["check", "checks.toml", *args])
+    assert result.exception is None or isinstance(result.exception, SystemExit), result.exception
     out = Out(result.exit_code, result.stdout, result.stderr)
+    assert "Traceback" not in out.stdout + out.stderr
     assert_neutral(text, out.stdout + out.stderr)
     return out
 
@@ -423,6 +425,20 @@ def test_a_misspelled_parameter(home: Path, table: str, asked: str) -> None:
     ]
     assert result["available"]
     assert result["matching_resources"] == 0
+    assert result["watched_resources"] == []
+
+
+@pytest.mark.parametrize(
+    "table",
+    [value_check("x", parameter="gate_eror"), value_check("x", operation="ecr")],
+)
+def test_nothing_matched_names_no_watched_hardware(home: Path, table: str) -> None:
+    for args in ((), ("--verbose",)):
+        text = check(check_file(table), "--as-of", AS_OF_TEXT, *args).stdout
+        assert "Watched:" not in text
+        assert "  Reason: nothing matched: " in text
+        assert "  Available for this footprint:\n    qubit (no operation): T1" in text
+        assert f"  Footprint of run {RUN_ID}, backend {DEVICE}:" in text
 
 
 @pytest.mark.parametrize(
@@ -725,15 +741,71 @@ def test_json_with_as_of_is_byte_identical_across_invocations(home: Path) -> Non
     assert report["check_report_id"].startswith("sha256:")
 
 
-def test_without_as_of_the_time_is_now_to_the_second(
+def fix_clock(monkeypatch: pytest.MonkeyPatch, now: datetime) -> None:
+    monkeypatch.setattr(check_service, "utc_now", lambda: now)
+    # The rounded default of ``snapshot ages`` must play no part.
+    monkeypatch.setattr(footprint_age_service, "utc_now", lambda: now.replace(microsecond=0))
+
+
+def test_without_as_of_the_time_is_now_at_full_precision(
     home: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    now = datetime(2027, 1, 12, 7, 0, 0, 987654, tzinfo=UTC)
-    monkeypatch.setattr(footprint_age_service, "utc_now", lambda: now)
+    fix_clock(monkeypatch, datetime(2027, 1, 12, 7, 0, 0, 987654, tzinfo=UTC))
     out = check(CHECK_FILE, "--json")
-    assert out.report["as_of"] == "2027-01-12T07:00:00Z"
+    assert out.report["as_of"] == "2027-01-12T07:00:00.987654Z"
     assert out.report["as_of_source"] == "now"
-    assert out.stdout == check_json(CHECK_FILE).stdout.replace('"given"', '"now"')
+    text = check(CHECK_FILE).stdout
+    assert "\nAs of 2027-01-12T07:00:00.987654Z (now)\n" in text
+    given = check_json(CHECK_FILE, "2027-01-12T07:00:00.987654Z").stdout
+    assert out.stdout == given.replace('"given"', '"now"')
+
+
+SAME_SECOND_CAPTURE = datetime(2027, 1, 12, 12, 0, 0, 200000, tzinfo=UTC)
+SAME_SECOND_CHECK = datetime(2027, 1, 12, 12, 0, 0, 900000, tzinfo=UTC)
+
+
+def test_a_capture_earlier_in_the_same_second_is_used(
+    store: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A check run 0.7 s after a capture, in the same second, uses that capture."""
+    d.save_runs(store, d.run())
+    d.save_snapshot(store, d.snapshot(SNAPSHOT_ID), d.live(SNAPSHOT_ID, SAME_SECOND_CAPTURE))
+    fix_clock(monkeypatch, SAME_SECOND_CHECK)
+    text = check_file(value_check("x"), age_check("a", snapshot_max_age_hours=1))
+    out = check(text, "--json")
+    assert out.code == 3, out.stdout
+    for name in ("x", "a"):
+        snapshot = out.check(name)["snapshot"]
+        assert snapshot["snapshot_id"] == SNAPSHOT_ID
+        assert snapshot["newest_live_capture_at"] == "2027-01-12T12:00:00.200000Z"
+        assert snapshot["capture_to_as_of"]["value"] == pytest.approx(0.7)
+    assert out.check("x")["outcome"] == "met"
+    assert out.check("a")["outcome"] == "not_met"
+    # The time rounded down to the second is before the capture: nothing to use.
+    rounded = check_json(text, "2027-01-12T12:00:00Z")
+    assert rounded.code == 4
+    assert rounded.check("x")["reasons"] == [
+        f"no live capture of {DEVICE} at or before as of 2027-01-12T12:00:00Z; the earliest "
+        "live capture is from 2027-01-12T12:00:00.200000Z"
+    ]
+
+
+def test_the_printed_as_of_passed_back_gives_the_same_outcomes(
+    store: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    d.save_runs(store, d.run())
+    d.save_snapshot(store, d.snapshot(SNAPSHOT_ID), d.live(SNAPSHOT_ID, SAME_SECOND_CAPTURE))
+    fix_clock(monkeypatch, SAME_SECOND_CHECK)
+    text = check_file(value_check("x"), age_check("a", snapshot_max_age_hours=1))
+    now_text = check(text)
+    (printed,) = re.findall(r"^As of (\S+) \(now\)$", now_text.stdout, re.MULTILINE)
+    assert printed == "2027-01-12T12:00:00.900000Z"
+    given_text = check(text, "--as-of", printed)
+    assert given_text.code == now_text.code == 3
+    assert given_text.stdout == now_text.stdout.replace(f"{printed} (now)", f"{printed} (given)")
+    now_json = check(text, "--json").stdout
+    given_json = check_json(text, json.loads(now_json)["as_of"]).stdout
+    assert given_json == now_json.replace('"now"', '"given"')
 
 
 def test_limitations_are_in_json_and_verbose_text(home: Path) -> None:
@@ -1012,3 +1084,182 @@ def test_a_fake_footprint_names_its_backend_and_mapped_device(home: Path) -> Non
         "FAKE_DEVICE_SOURCES): 3 qubits (0, 1, 2); 8 operations on distinct qubits (cz 2, "
         "measure 3, rz 1, sx 2)"
     ) in text.replace("\n    ", " ")
+
+
+# --- long durations ------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "seconds, text",
+    [
+        (0, "0 s"),
+        (72 * 3600 - 1, "71 h 59 min 59 s"),
+        (72 * 3600, "72 h (3.0 days)"),
+        (1697 * 3600 + 46 * 60 + 31, "1697 h 46 min 31 s (70.7 days)"),
+        (1697 * 3600 + 46 * 60 + 31.99, "1697 h 46 min 31 s (70.7 days)"),
+        (5 * 86400 - 1, "119 h 59 min 59 s (4.9 days)"),
+    ],
+)
+def test_a_duration_of_72_h_or_more_also_gives_days_rounded_down(seconds: float, text: str) -> None:
+    from qivot.compare.checks import duration
+
+    assert duration(seconds) == text
+
+
+def test_long_ages_print_days_in_text_and_seconds_in_json(home: Path) -> None:
+    """T1 of qubit 2 is dated 2027-01-11T20:00:00Z; as of 1697 h 46 min 31 s later."""
+    as_of = "2027-03-23T13:46:31Z"
+    text = check_file(age_check("a", snapshot_max_age_hours="no_limit"))
+    out = unwrapped(block(check(text, "--as-of", as_of).stdout, "a"))
+    assert (
+        "  Oldest age: 1697 h 46 min 31 s (70.7 days), dated 2027-01-11T20:00:00Z, at qubit 2"
+    ) in out
+    assert "(no limit)" in out
+    result = check_json(text, as_of).check("a")
+    assert result["extreme"]["age_at_as_of"]["value"] == 1697 * 3600 + 46 * 60 + 31
+    assert result["snapshot"]["capture_to_as_of"]["value"] == 6072691
+
+
+# --- no invalid file gives a traceback -----------------------------------------------------------
+
+TOML_VALUES = {
+    "a string": '"x"',
+    "a whole number": "7",
+    "a number": "1.5",
+    "a boolean": "true",
+    "a date-time": "2027-01-12T07:00:00Z",
+    "a local date-time": "2027-01-12T07:00:00",
+    "a date": "2027-01-12",
+    "a time": "07:00:00",
+    "an array": '["calibration_value"]',
+    "an empty array": "[]",
+    "an array of tables": "[{a = 1}]",
+    "a table": "{a = 1}",
+    "a whole number past 64 bits": "1" + "0" * 400,
+    "a negative whole number past 64 bits": "-1" + "0" * 400,
+}
+VALID = {
+    "name": {"a string"},
+    "device": {"a string"},
+    "operation": {"a string"},
+    "parameter": {"a string"},
+    "unit": {"a string"},
+    "footprint_run": set(),
+    "kind": set(),
+    "when": set(),
+    "limit": {"a whole number", "a number"},
+    "snapshot_max_age_hours": {"a whole number"},
+    "older_than_hours": {"a whole number"},
+}
+"""Which of ``TOML_VALUES`` each key accepts. ``"x"`` is not a full run ID, kind or ``when``."""
+WRONG = [
+    (key, label)
+    for key, accepted in VALID.items()
+    for label in TOML_VALUES
+    if label not in accepted
+]
+
+
+@pytest.mark.parametrize("key, label", WRONG)
+def test_a_wrong_toml_type_for_any_key_gives_exit_2_naming_the_check_and_key(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, key: str, label: str
+) -> None:
+    missing = tmp_path / "no-store"
+    monkeypatch.setenv("QIVOT_HOME", str(missing))
+    monkeypatch.chdir(tmp_path)
+    make = age_check if key == "older_than_hours" else value_check
+    keys: dict[str, Any] = {"name": "x", key: d.Raw(TOML_VALUES[label])}
+    out = check(check_file(make(**keys)), "--as-of", AS_OF_TEXT)
+    assert out.code == 2, out.stdout
+    assert out.stdout == ""
+    owner = "check 1" if key == "name" else "check 'x'"
+    assert f"  {owner}: key '{key}': " in out.stderr
+    assert not missing.exists()
+
+
+@pytest.mark.parametrize("label", list(TOML_VALUES))
+def test_a_wrong_toml_type_for_schema_or_check_gives_exit_2(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, label: str
+) -> None:
+    monkeypatch.setenv("QIVOT_HOME", str(tmp_path / "no-store"))
+    monkeypatch.chdir(tmp_path)
+    value = TOML_VALUES[label]
+    schema = check(f"schema = {value}\n\n" + value_check("x"), "--as-of", AS_OF_TEXT)
+    assert schema.code == 2
+    assert "  file: key 'schema': " in schema.stderr
+    tables = check(f'schema = "qivot.checks.1"\ncheck = {value}\n', "--as-of", AS_OF_TEXT)
+    assert tables.code == 2
+    assert "  file: key 'check': " in tables.stderr or "  check 1: " in tables.stderr
+
+
+@pytest.mark.parametrize(
+    "text, message",
+    [
+        (
+            check_file(value_check("x", limit=d.Raw("1" + "0" * 5000))),
+            "the file cannot be read: it holds a whole number too long to read (TOML integers "
+            "are 64-bit)",
+        ),
+        (
+            check_file(value_check("x", limit=d.Raw("[" * 5000 + "]" * 5000))),
+            "the file cannot be read: its arrays or tables are nested too deeply",
+        ),
+        (
+            check_file(value_check("x", limit=d.Raw("{a = " * 5000 + "1" + "}" * 5000))),
+            "the file cannot be read: its arrays or tables are nested too deeply",
+        ),
+    ],
+)
+def test_a_file_tomllib_cannot_read_gives_exit_2(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, text: str, message: str
+) -> None:
+    monkeypatch.setenv("QIVOT_HOME", str(tmp_path / "no-store"))
+    monkeypatch.chdir(tmp_path)
+    out = check(text, "--as-of", AS_OF_TEXT)
+    assert out.code == 2
+    assert out.stderr.splitlines() == [
+        "error: check file checks.toml is not valid:",
+        f"  {message}",
+    ]
+
+
+@pytest.mark.parametrize(
+    "key, value, message",
+    [
+        (
+            "kind",
+            '["calibration_value"]',
+            "an array; must be 'calibration_value' or 'calibration_age'",
+        ),
+        ("kind", "{a = 1}", "a table; must be 'calibration_value' or 'calibration_age'"),
+        (
+            "limit",
+            "1" + "0" * 400,
+            "must be a whole number from -2**63 to 2**63 - 1 (TOML's integer range), not a "
+            "whole number of 401 digits",
+        ),
+    ],
+)
+def test_the_reported_crashes_give_the_usual_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, key: str, value: str, message: str
+) -> None:
+    monkeypatch.setenv("QIVOT_HOME", str(tmp_path / "no-store"))
+    monkeypatch.chdir(tmp_path)
+    out = check(check_file(value_check("x", **{key: d.Raw(value)})), "--as-of", AS_OF_TEXT)
+    assert out.code == 2
+    assert out.stderr.splitlines() == [
+        "error: check file checks.toml is not valid:",
+        f"  check 'x': key '{key}': {message}",
+    ]
+
+
+def test_the_largest_64_bit_whole_numbers_are_accepted(home: Path) -> None:
+    top = str(2**63 - 1)
+    out = check_json(
+        check_file(
+            value_check("x", limit=d.Raw(top)),
+            age_check("a", older_than_hours=d.Raw(top), snapshot_max_age_hours=d.Raw(top)),
+        )
+    )
+    assert out.code == 0, out.stderr
+    assert out.check("x")["limit"] == 2**63 - 1

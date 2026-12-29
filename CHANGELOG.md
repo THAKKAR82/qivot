@@ -28,7 +28,9 @@ the package version; an entry names any of them that change.
   the JSON `summary`, give the count and names of each outcome. Every evaluated check prints
   the hardware it watches (the footprint run, its backend and the qubits of each matching
   resource) and, whatever the outcome, the largest value (`any_above`), the smallest
-  (`any_below`) or the oldest age with every resource holding it. Read-only, offline, works
+  (`any_below`) or the oldest age with every resource holding it; durations of 72 h or more
+  also give days. Without `--as-of`, as of is the current time at full precision, printed
+  exactly, so a capture made earlier in the same second is used. Read-only, offline, works
   without the `ibm` extra, never stored, and sends no notification. `kind = "observable"` is
   refused with exit 2 until M2c. New identifiers: file schema `qivot.checks.1`, policy
   `qivot.check.v1`, methods `qivot.check.calibration_value` and

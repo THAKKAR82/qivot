@@ -339,7 +339,9 @@ A check file (`qivot/domain/checks.py`, schema `qivot.checks.1`,
 [ADR 0013](adr/0013-alerts-user-defined-checks.md)) is TOML the user keeps in version
 control. It is parsed into frozen models (`CalibrationValueCheck`, `CalibrationAgeCheck`); it
 is never stored. A `CheckReport` (policy `qivot.check.v1`) is the outcome of every check of
-one file at `as_of`, and is never persisted (rule 8).
+one file at `as_of`, and is never persisted (rule 8). Without `--as-of`, `as_of` is the
+current time at full precision (microseconds), not rounded to the second as in a
+`FootprintAgeReport`, and `as_of_source` is `now`.
 
 - `check_report_id` hashes the policy version, the file's SHA-256, `as_of` and each check's
   name and snapshot ID; `file` gives the path as given, the SHA-256 and the file schema.
@@ -351,7 +353,8 @@ one file at `as_of`, and is never persisted (rule 8).
   `as_of`, and `capture_to_as_of`, a `calculated` `Metric` in seconds; set also when the
   snapshot is older than its limit and not used), `footprint` (`CheckFootprint`: the run, its
   backend, its qubits and distinct operations, and for a fake the mapped device and the
-  mapping list), `watched_resources` (the qubits of every matching resource), `readings` (one
+  mapping list), `watched_resources` (the qubits of every matching resource; empty when
+  nothing matched), `readings` (one
   `ResourceReading` per provider entry of a matching resource: the provider's value and unit,
   its date and `age_at_as_of` from the ages report, and `beyond_limit`, null with
   `unusable_reason` when the entry has no usable value or age), the counts of distinct

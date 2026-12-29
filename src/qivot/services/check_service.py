@@ -8,7 +8,7 @@ be evaluated never stops the others.
 """
 
 from collections.abc import Mapping, Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 
 from qivot.compare.ages import footprint_ages
@@ -39,6 +39,13 @@ from qivot.domain.run import Run
 from qivot.domain.snapshot import CalibrationSnapshot, SnapshotCapture
 
 CALIBRATION_LIMITATIONS = (1, 5, 7, 8)
+
+
+def utc_now() -> datetime:
+    """The time a check runs at when no as-of is given, at full precision. Not rounded: a
+    capture made earlier in the same second must count as at or before as-of (ADR 0013,
+    section h)."""
+    return datetime.now(UTC)
 
 
 class CheckService:

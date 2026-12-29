@@ -31,6 +31,7 @@ from qivot.core.errors import (
     TooManyRequestsError,
     WorkloadLoadError,
 )
+from qivot.core.measurements import no_measurements_note
 from qivot.core.selectors import (
     Entry,
     Kind,
@@ -343,6 +344,9 @@ def run(
             f"The failed run was recorded. Inspect it with: qivot show {result.run_id}", err=True
         )
         raise typer.Exit(code=1)
+    note = no_measurements_note(result.result)
+    if note is not None:
+        typer.echo(f"note: {note}", err=True)
     typer.echo(f"Run succeeded. Inspect it with: qivot show {result.run_id}", err=True)
 
 
@@ -477,6 +481,9 @@ def render_run(r: Run) -> str:
         ]
     if r.result:
         lines.append(f"Result (measured, total_shots={r.result.total_shots}):")
+        note = no_measurements_note(r.result)
+        if note is not None:
+            lines.append(f"  note: {note}")
         for register, counts in r.result.counts.items():
             ordered = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
             lines.append(f"  {register}: " + ", ".join(f"{k}={v}" for k, v in ordered))

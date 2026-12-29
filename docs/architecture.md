@@ -62,31 +62,62 @@ that owns the backend name.
 extra, whether its SDK modules are found (`importlib.util.find_spec`), its explicit
 backend-name list, its adapter factory, the run options its fakes honor (fix F9), its
 SDK-free supports (calibration reader, snapshot, run-to-snapshot and ages supports, pre-flight
-compiler) and, for IQM until IQM-1b, why `qivot compare` withholds the footprint and hardware
-sections. A backend name selects its provider from the lists only, never by pattern; a name
+compiler) and, for IQM, how to name its components (`ComponentNames`, IQM-1b). A backend
+name selects its provider from the lists only, never by pattern; a name
 listed by two providers is refused (exit 2); a name listed by none goes to IBM, whose adapter
 records the run as failed with "unknown backend", as before. The IBM list is read from
 `qiskit_ibm_runtime`'s fakes, so without the `ibm` extra an unlisted name exits 2 asking for
-it, as before. Every command builds its provider-keyed maps from the registry.
+it, as before, when no other provider is installed. In an environment where another provider
+is installed (IQM-1b), an unlisted name exits 2 with the names this environment supports and
+the statement that IBM backend names need a separate environment with the `ibm` extra: a
+mistyped IQM name never asks for an extra. Every command builds its provider-keyed maps from
+the registry.
 
 **IQM adapter layout.** Only `adapters/qiskit_iqm/sdk/` imports the IQM SDK (and Qiskit). The
-modules beside it are SDK-free: `backends.py` (names and run options), `extra.py`,
-`jsonable.py`, `adapter_ids.py` and `boundary.py`, the one module that reaches `sdk/`: its
+modules beside it are SDK-free: `backends.py` (names and run options), `calibration.py`
+(component names and the fake-profile reader, IQM-1b), `extra.py`, `jsonable.py`,
+`adapter_ids.py` and `boundary.py`, the one module that reaches `sdk/`: its
 factory imports the SDK adapter inside the function and returns the `ProviderAdapter`
 Protocol with one `cast`. In the IBM environment, mypy excludes `sdk/` and `tests/iqm/` and
 does not follow imports into `sdk/` (`pyproject.toml`); in the IQM environment,
 `mypy-iqm.ini` checks them strictly, and a conformance assignment in `sdk/adapter.py` checks
 the adapter against the Protocol. `tests/test_architecture.py` enforces the layout.
 
-**IQM fake runs.** Compilation is `transpile_to_IQM`. Execution is the fake's own
-`run(circuit, shots=N)`: `BackendSamplerV2` reports every shot as zero there, and the fake
-drops every option but `shots`, the simulator seed among them, so `--seed` sets only the
-transpiler seed and the stored simulator seed is null. Multi-register counts keys are split
+**IQM fake runs.** The five fakes of iqm-client are listed: `iqm_fake_adonis`, `_apollo`,
+`_aphrodite`, `_deneb` and `_garnet` (IQM-1b). Compilation is `transpile_to_IQM`. Execution
+is the fake's own `run(circuit, shots=N)`: `BackendSamplerV2` reports every shot as zero
+there, and the fake drops every option but `shots`, the simulator seed among them, so
+`--seed` sets only the transpiler seed and the stored simulator seed is null. The note names
+the installed iqm-client; that the fake ignores the seed was checked on 37.1.1 only, and on
+any other version Qivot still neither applies nor records a seed and says the version was not
+checked. Deneb's computational resonator `CR1` has a circuit index (6) but is not counted in
+`num_qubits`; a circuit that uses IQM's `move` gate is exported with `move` as a basis gate
+beside `U`, and the exporter name records it (`qiskit.qasm3 basis_gates=U,move`, F8). Multi-register counts keys are split
 into per-register counts; counts that do not sum to the shots store the run as failed at the
 execution stage. The run's snapshot is `static_fake` with no calibration time, and its `provider_raw`
-holds `iqm_component_indexes` (Qiskit index to IQM qubit name), `calibration_set_id`, the
+holds `iqm_component_indexes` (Qiskit index to IQM component name: the qubits, then the
+computational resonators), `calibration_set_id`, the
 static and dynamic quantum architectures and the error profile, through the IQM adapter's
 `to_jsonable` (tags `$uuid`, `$items` for non-string keys, `$enum`, beside IBM's).
+
+**Comparison by component name** (IQM-1b, F1; `compare/by_name.py`). An IQM index is
+whatever component the backend object put there, so `qivot compare` translates each run's
+footprint into component names with that run's own stored map and compares the names. The
+same component at other indexes is a renumbering: a note, never a change and never
+not_comparable. The same index naming another component is a difference. A missing, damaged,
+incomplete or non-one-to-one map makes the footprint and hardware sections not_comparable,
+with the reason; runs on different devices are not_comparable, because two devices can both
+have a `QB1`. Indexes stay beside the names: the footprint section lists every component used
+with its index in each run, operations and parameters keep their indexes, and the stored
+footprints carry their components. A computational resonator is never called a qubit: it has
+its own kind, set and resource kind. Hardware values come from the fake-profile reader
+(`IqmFakeProfileReader`, SDK-free): t1, t2 and readout errors per component, and the
+depolarizing parameter and duration of `r` (the profile's `prx`), `cz` (either order) and
+`move` (its own order). The hardware section labels them (`value_origin`) as simulator model
+inputs, not device measurements or reported fidelities. The engine version is unchanged, so
+comparisons without names keep their IDs and output; a comparison by name adds its naming
+method (`qiskit_iqm.component_names.v1`) to `comparison_id` and to `resource_naming`, and
+its new fields are left out of the JSON when None.
 
 **Tests in two environments.** `QIVOT_TEST_PROVIDER` (`ibm` by default, or `iqm`) names the
 environment. A test module that needs one SDK carries `pytestmark = pytest.mark.ibm` (or
@@ -94,6 +125,35 @@ environment. A test module that needs one SDK carries `pytestmark = pytest.mark.
 that line without importing them and does not collect them, and a missing SDK for the
 selected provider stops the session with exit code 4. CI runs the job `gates` in the IBM
 environment and `gates-iqm` in the IQM environment.
+
+## Supported providers (IQM-1b)
+
+A provider is "supported" when its fake backends pass the shared conformance tests,
+`tests/test_provider_conformance.py`. The same test definitions run in both environments,
+on the IBM fakes in one and on all five IQM fakes in the other, and drive `qivot run` and the
+stored record:
+
+1. A circuit with a known non-zero answer (X, then measure) returns that answer for most
+   shots; simulated noise may add others.
+2. An asymmetric circuit with several classical registers keeps the register order and the
+   bit order within each register.
+3. Every register's counts sum to the requested shots.
+4. Every option stored in the run record was applied: the stored transpiler seed and
+   optimization level reached compilation, and a stored simulator seed reached the simulator.
+   An option a provider does not apply is refused (exit 2) or recorded as not applied (null),
+   never stored as if it took effect.
+5. A circuit with no measurements follows one Qivot rule (`core/measurements.py`): it is
+   executed as asked, and the run is recorded as succeeded with no counts, `total_shots` 0,
+   and the note "the circuit has no measurements: no counts are recorded" under
+   `provider_metadata.qivot_no_measurements`. It is never reported as a provider failure, and
+   counts are never invented: register values that no measurement wrote (an IBM fake returns
+   zeros for them) are kept raw under the note, never as counts. A circuit with control flow
+   is left alone, since it may measure inside a body.
+6. A provider error produces a clear Qivot message (`run failed at stage ...`), and the
+   provider's original exception type and message are kept in the failed run's record.
+
+Passing these tests on a simulator does not show that the provider behaves the same on real
+hardware.
 
 ## Ports (M0)
 
@@ -311,6 +371,8 @@ qivot compare BASELINE CANDIDATE [--json] [--verbose] [--observable NAME=BITS,..
     compare/hardware.py   footprint comparison + footprint-scoped calibration comparison
                           └─ CalibrationReader port, chosen by backend.provider
                              (adapters/qiskit_ibm/calibration.py: pure dict parsing, no Qiskit)
+    compare/by_name.py    the same two sections by component name, for a provider with a
+                          ComponentNames port (IQM-1b; adapters/qiskit_iqm/calibration.py)
     compare/distribution.py  comparability gate, TVD and Hellinger distance metrics
     compare/divergence.py    pure TVD and Hellinger distance functions
     compare/sampling.py      TVD sampling floor, only after the gate passes: pooled-H0

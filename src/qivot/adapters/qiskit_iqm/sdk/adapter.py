@@ -168,8 +168,12 @@ class IqmFakeRunExecutor:
         circuit = native_circuit(compiled.native)
         job = native.run(circuit, shots=config.shots)
         result = job.result()
-        raw_counts = result.get_counts()
-        counts = split_counts({str(k): int(v) for k, v in raw_counts.items()}, circuit)
+        # Without a measurement the fake has no counts and get_counts raises "No counts for
+        # experiment"; Qivot's rule for such a circuit records no counts (core/measurements).
+        counts: dict[str, dict[str, int]] = {}
+        if circuit.count_ops().get("measure"):
+            raw_counts = result.get_counts()
+            counts = split_counts({str(k): int(v) for k, v in raw_counts.items()}, circuit)
         for register, register_counts in counts.items():
             total = sum(register_counts.values())
             if total != config.shots:

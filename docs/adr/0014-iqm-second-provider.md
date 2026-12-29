@@ -1,7 +1,9 @@
 # ADR 0014: IQM as the second provider
 
-- **Status:** Proposed
-- **Date:** 2026-12-28
+- **Status:** Accepted
+- **Date:** 2026-12-28 (proposed); 2026-12-28 (accepted with the user's decisions 1 to 5 and
+  amendments A to G; see "Acceptance of 2026-12-28" at the end, which takes precedence over
+  any earlier wording it contradicts)
 - **Milestone:** IQM-design (`PLAN.md`), branch `docs/iqm-adapter-design`. Documentation only:
   no adapter, extra or dependency is added by this ADR. The user decided on 2026-12-28 that
   IQM is the second provider, before CUDA-Q.
@@ -22,7 +24,8 @@ Four findings decide most of the design:
    numbers them by position in the list of qubits that the current calibration set can use.
    If a calibration set leaves a qubit out, every later number shifts. So "qubit 3" in one
    run can be a different physical qubit from "qubit 3" in another. Each IQM run must record
-   which name each number meant, and comparisons must use the names.
+   which name each number meant, and comparisons translate numbers to names first and then
+   compare by name. A renumbering alone is a note, never a change.
 3. **IQM gives no measurement time.** An IQM observation carries two database times: when it
    was created and when it was last modified. IQM's own model describes them as database
    times, not as the time of the measurement. Qivot will not present either as a
@@ -31,15 +34,22 @@ Four findings decide most of the design:
 4. **IQM marks values as invalid.** An observation can carry `invalid = true`, which IQM's
    model says "automated systems must not use". Qivot will keep such values in the raw
    record but never count them as usable, in comparisons, ages or checks.
+5. **IQM's fake devices ignore most run options.** In iqm-client 37.1.1, a fake's `run`
+   reads only the number of shots. A simulator seed is dropped, so `--seed` cannot make an
+   IQM fake run repeatable, and Qivot records no simulator seed for it. The `memory` option is
+   dropped too, which makes Qiskit's `BackendSamplerV2`, the way Qivot runs IBM fakes, return
+   all-zero results on an IQM fake without any error. The IQM adapter therefore runs fakes
+   through their own `run` and reads their counts.
 
 Today's footprint code reads IQM circuits as they are: Qiskit's OpenQASM 3 for IQM devices,
 including IQM's `r` gate, parsed with exact parity in a test outside the repository. On IQM's
 Star devices the `move` gate cannot be exported at all by default. The IQM adapter has to
 tell the exporter that `move` is a native gate, and the footprint then comes out right too.
 
-The first build step works fully offline: run a circuit on an IQM fake device, record it,
-show it and compare two runs. Reading live IQM calibration comes later, and only after the
-user has answered the terms questions in section i.
+The first build step (IQM-1a) works fully offline: run a circuit on an IQM fake device,
+record it, list and show it, and compare two runs' distributions and observables. Reading
+live IQM data comes later, and only after IQM has answered the questions in section i and the
+user has approved it.
 
 ## Sources and how each statement was checked
 
@@ -55,6 +65,8 @@ Every statement about IQM below carries one of these marks:
   `docs.meetiqm.com`) and the integration guide
   (`https://docs.iqm.tech/iqm-client/integration_guide.html`).
 - **[none]**: neither the package nor the documentation says it; stated as unknown.
+- **[user]**: reported by the user on 2026-12-28 from outside tests or from IQM's terms of
+  use; recorded as reported, and marked where this ADR reproduced it.
 
 No IQM service was called, no account was used, and no IQM device data was read: the fake
 devices' parameters ship inside the package.
@@ -159,7 +171,7 @@ version (section "Not in the first version").
 - `FakeDeviceIndex` and `RunSnapshotComparisonSupport.fake_package`: fit, but IQM's fakes are
   not frozen copies of a dated device calibration (section g), so the IQM list is empty and
   `snapshot compare-run` reports "not applicable" for IQM fakes.
-- `PreflightCompiler`: fits; deferred to step 4.
+- `PreflightCompiler`: fits; deferred to IQM-4.
 
 **Qiskit 2.5+ assumptions outside the adapters: none found.** `grep` over `src/qivot`
 outside `adapters/` finds no `qiskit` import; the version floor lives only in `pyproject.toml`
@@ -253,11 +265,26 @@ names. Rejected: the stored text must stay what the exporter produced.
 `"iqm_component_indexes": {"0": "QB1", ...}`), next to `"calibration_set_id"` and the DQA, all
 written by `to_jsonable`. No new run field: rule 3 (keep raw data) and the run schema stay as
 they are. The adapter's SDK-free `PhysicalResourceNames` reader (fix F1) gives core the map.
-Core then: labels footprint resources with names in the output (`QB4 (index 3)`); compares
-hardware between two IQM runs by name; and reports `not_comparable` when the two runs' maps
-give one index two different names ("index 3 is QB4 in the baseline and QB5 in the
-candidate"), never a change of one resource (rule 8). For snapshots, IQM measurement
-resources are identified by names (`QB4`, `cz:QB4__QB5`), never by indexes.
+The rule (amendment B): **translate indexes to names first, then compare by name**, for
+footprints and for hardware. Both runs' footprints are rewritten from indexes to names with
+each run's own map; the footprint comparison and the hardware comparison then match
+resources by name only. A resource with the same name on both sides is the same resource,
+whatever its indexes; a name on one side only is a footprint difference, reported as today.
+A renumbering alone (index 3 is QB4 in the baseline and QB5 in the candidate) is never
+`not_comparable` and never a change: it is reported as a note ("renumbered between the runs:
+index 3 is QB4 in the baseline, QB5 in the candidate"). `not_comparable` is used only when a
+map that is needed is missing or malformed: a `qiskit_iqm` run without the map, a map that is
+not one-to-one, or a footprint index the map does not cover. Output labels resources with
+names (`QB4 (index 3)`). For snapshots, IQM measurement resources are identified by names
+(`QB4`, `cz:QB4__QB5`), never by indexes.
+
+**Shift reproduced.** [test][user] The user's outside test removed QB3's `measure` from the
+Garnet fake and saw index 3 move from QB4 to QB5. Reproduced here with IQM's own steps
+(`sanitize_architecture`, then the enumeration of `IQMBackendBase.__init__`) on
+IQMFakeGarnet's DQA with QB3's `measure` locus removed: index 2 moved from QB3 to QB4, index 3
+from QB4 to QB5, and the qubit count from 20 to 19 (script `iqm_index_shift.py`, outside the
+repository). Building the fake itself with that profile is refused by the fake's own
+validation ("Error profile attribute readout_errors is missing loci").
 
 ### e. Which IQM values are measurements, their timestamps, and ages and checks
 
@@ -289,7 +316,7 @@ Everything in `controllers`, `gates` and `gate_definitions`, and anything with
 `configuration_source` or `specification_source`, is listed as excluded through the IQM
 adapter's `NonMeasurementIndex`, with the reason, exactly as D24 does for IBM's configured
 durations. A name this list does not know is excluded too (closed on unknowns). The list is
-written from IQM's convention, then checked against real data in step 3; until then it is
+written from IQM's convention, then checked against real data in IQM-3; until then it is
 provisional and says so.
 
 **Timestamps.** Options: (1) no measurement date: `measured_at` is null for every IQM value,
@@ -304,13 +331,16 @@ as a measurement time, which IQM's own model does not claim and which the user r
 - `qivot check`: `calibration_value` checks work on IQM values (usable values compared with
   the user's limit, in the unit IQM gives); `calibration_age` checks are always "could not be
   evaluated", with that reason. This needs no change to ADR 0013.
-- `calibrated_at` of an IQM snapshot: null by the same rule. Then `BACKEND:latest` cannot
-  select IQM snapshots today, as `resolve` skips snapshots without `calibrated_at`. Options:
-  (i) select IQM snapshots by full ID or prefix only; (ii) fix F7, order snapshots without
-  `calibrated_at` by first capture time, labeled as Qivot's capture order; (iii) use the
-  calibration set's `end_timestamp` as `calibrated_at`, labeled as IQM's finalization time
-  of the set. This is a user decision (below); (i) is enough for step 1, which stores no IQM
-  snapshot.
+- `calibrated_at` of an IQM snapshot: null by the same rule. `BACKEND:latest` does not
+  select snapshots without `calibrated_at`, so **IQM snapshots are selected by full ID or a
+  unique prefix only** (user decision 2, 2026-12-28). F7 is dropped for now. The error for
+  `<IQM device>:latest` already says that no snapshot has a `calibrated_at`.
+
+**Measurement time** (amendment D). Neither the package [pkg] nor IQM's public
+documentation [doc] documents a measurement time for an observation or a calibration set.
+Whether IQM documents or records one, and for which values, is an open question for IQM
+(section i, question 10). Decision 2 stands until IQM answers: no IQM value gets a
+measurement date, and no snapshot a `calibrated_at`.
 
 ### f. Invalid values and uncertainties
 
@@ -334,8 +364,9 @@ one its uncertainty when given (fix F3). Then:
   value.
 - `qivot check`: an invalid value is "without a usable value" (ADR 0013): it can never make a
   condition met or not met; with no usable value the check is "could not be evaluated".
-- Uncertainty is printed next to the value with `--verbose` and in JSON
-  (`"uncertainty": 0.002`), labeled "provider-reported uncertainty". IQM does not say what
+- Uncertainty is printed next to the value with `--verbose` and in JSON (`"uncertainty"`,
+  a made-up example: `0.002`), labeled "provider-reported uncertainty"; the key is omitted
+  when there is none (user decision 3). IQM does not say what
   kind of uncertainty it is (standard deviation, interval half-width) [none], so Qivot never
   uses it in a delta, interval or statistical statement.
 
@@ -381,7 +412,16 @@ fixture (ADR 0005, section 5).
 **Not testable offline:** what real calibration and quality-metric sets contain (names,
 units, `source` contents, how often `invalid` is set); whether a real calibration set drops
 qubits from the DQA; authentication; rate limits; whether reading these sets costs credits.
-These are checked by the user in step 3, on their own account.
+These are checked by the user in IQM-3, on their own account, once section i allows it.
+
+**Not offline: `:mock` environments.** [doc] IQM's public Qiskit guide (section
+"Running a quantum circuit on a facade backend") describes a *mock environment* as "an IQM
+Server that has no real quantum computer hardware", whose "Results from such executions are
+just random bits", and says "IQM Resonance typically provides a mock environment for each
+real quantum computer it has", named for example `garnet:mock`. A mock environment is reached
+through an IQM Server URL, so it needs the network; whether it needs a token is not stated
+[none]. Mock environments are therefore never used as offline tests, never appear in Qivot's
+test suite or backend-name lists, and their results are never presented as a device's.
 
 ### h. Credentials
 
@@ -405,46 +445,69 @@ saved-account file of IQM's own [doc].
   `adapters/qiskit_ibm/redact.py`: the replaced paths are listed in `redactions`, the values
   are never kept, and a test plants a fake token in every string field and checks that no
   stored byte contains it.
+- Automated reads. A capture (IQM-3) makes at most four sequential reads (static
+  architecture, dynamic architecture, calibration set, quality-metric set), never retries and
+  never polls. Whether IQM limits automated reads, and whether iqm-client's own HTTP session
+  retries, are unknown [none] (section i, question 6) and are checked before IQM-3.
 - Tests use the fakes and made-up JSON only, and run with `IQM_TOKEN` and `IQM_TOKENS_FILE`
   removed from the environment.
 
 ### i. Questions to check in IQM's terms before storing or publishing IQM data
 
-No IQM terms of service, terms of use or data-use policy were found on IQM's public pages on
-2026-12-28. The Resonance product page links only a privacy policy, a cookie notice, a code of
-conduct, an imprint and trademarks; the Resonance dashboard itself rendered no readable text.
-The terms are probably shown at account sign-up. These are questions for the user, not legal
-conclusions:
+**The terms** (amendment E). [user] IQM Resonance's terms of use are at
+`https://resonance.iqm.tech/terms-of-use`, read by the user on 2026-12-28. The page renders
+no text for an automated reader (checked 2026-12-28), so the section numbers and their
+content below are the user's reading, not quoted here. As reported: **5a** limits use to
+research, testing, evaluation and feedback; **5b** and **6d** cover the user's own results,
+with credit to IQM; **6a** calls the operation and performance of Resonance confidential;
+**7b** requires IQM's written consent to use confidential information to develop or sell goods
+or services for others. The version or date of the terms was not reported.
 
-1. Which agreement governs the user's IQM account (IQM Resonance terms, an institutional
-   agreement such as a national HPC center's, or another), and which version applies?
-2. Who owns calibration sets, quality-metric sets and job results, and what may the user do
-   with them?
-3. May the user store calibration and quality-metric data locally, without a time limit?
-4. May the user publish, redistribute or commit such data, or values derived from it (for
-   example in a fixture, a paper, a dataset or this repository)?
-5. Is there a rule on benchmarking or publishing performance comparisons between IQM devices,
-   or between IQM and other providers?
-6. Does it permit automated, scripted reads of calibration data, and at what rate? Does reading
-   a calibration or quality-metric set consume credits?
-7. Is commercial use permitted under the user's plan, and is a product that records IQM data
-   for its users a permitted use?
-8. Are the fake devices' parameters (Apache-2.0 in `iqm-client`) free of these terms? The
-   package license suggests so; confirm that they are not device data under the terms.
-9. Does any term restrict the use of names, such as "IQM", "Garnet" or "Deneb", in Qivot's
-   output or docs?
+Each question is answered where these sections speak to it, and stays open otherwise. These
+are readings of the user's report, **not legal conclusions**.
 
-Until these are answered and recorded in `PLAN.md` (as D29 is for IBM), no IQM device data is
-committed, exported as a fixture or redistributed, and step 3 (live capture) does not start.
-The fakes' parameters may be used in tests, as they ship in the Apache-2.0 package; Qivot's
-own IQM test data is made up.
+1. *Which agreement governs?* In part: the Resonance terms of use above, for a Resonance
+   account. Open: their version or date, and whether an institutional agreement (for example
+   through an HPC center) replaces them for some users.
+2. *Who owns calibration sets, quality-metric sets and job results?* In part: 5b and 6d cover
+   the user's own results, with credit to IQM. Open: whether calibration and quality-metric
+   data are the user's results or fall under 6a ("operation and performance of Resonance",
+   confidential). Until IQM answers, Qivot treats them as possibly confidential.
+3. *What may users store?* Open; not covered by the sections reported: whether a user may
+   keep calibration, quality-metric and job data in a local store, and for how long.
+4. *May the user publish, redistribute or commit such data?* Own results: in part, yes with
+   credit to IQM (5b, 6d). Calibration and quality data: open, and possibly confidential
+   (6a). Not done until IQM answers.
+5. *Benchmarking or publishing performance comparisons?* Open. 6a makes the performance of
+   Resonance confidential, which may cover comparisons; 5a permits testing and evaluation.
+6. *Are automated reads limited?* Open: whether the terms permit scripted reads of
+   calibration data, whether a rate or volume limit applies, and whether reading a calibration
+   or quality-metric set uses credits.
+7. *Commercial use, and a product that records IQM data for others?* In part: 5a limits use to
+   research, testing, evaluation and feedback; 7b requires written consent to use confidential
+   information to develop or sell goods or services for others. A Qivot feature that records
+   IQM calibration or performance data on behalf of others may need IQM's written consent;
+   open until IQM says whether such data is confidential information.
+8. *Are the fakes' parameters free of these terms?* Open; not covered by the sections reported.
+   They ship in the Apache-2.0 `iqm-client` package, and are used in tests on that basis.
+9. *Names such as "IQM", "Garnet" or "Deneb" in Qivot's output and docs?* Open.
+10. *Does IQM document a measurement time* for calibration and quality-metric values (section
+    e, amendment D), and if so, in which field and for which values?
+11. *Mock environments* (section g, [doc]): do they publish calibration data, and is reading
+    it covered by the same terms?
+
+**Until IQM answers and the user approves**, no live IQM data is captured, stored, committed or
+published: step IQM-3 (live capture) does not start, and no IQM device data enters a fixture,
+an export or the repository. This ADR records no IQM calibration value. The
+fakes' parameters are used in tests as Apache-2.0 package data, not as device data; Qivot's
+own IQM observation test data is made up.
 
 ### j. Stored formats and identifiers
 
 **Nothing existing changes.** Run schema version 1, snapshot schema version 1, both SQLite
 tables and their columns, `ComparisonPolicy.version` for IBM-only comparisons, every method
-identifier and every existing golden file stay as they are, unless the user chooses
-otherwise in the decisions below. Existing stores open unchanged.
+identifier and every existing golden file stay as they are. Existing stores open
+unchanged.
 
 **New identifiers.**
 
@@ -453,121 +516,319 @@ otherwise in the decisions below. Existing stores open unchanged.
 - Backend names `iqm_fake_adonis`, `iqm_fake_apollo`, `iqm_fake_aphrodite`, `iqm_fake_deneb`,
   `iqm_fake_garnet`; live devices by the quantum computer name IQM gives.
 - The extra `iqm`.
-- Extraction method `qivot.iqm.observations` version 1 (snapshots, step 3) and a
-  fake-profile extraction method for runs (step 1).
-- Exporter record for IQM runs: `qiskit.qasm3` with its version, and the export option
-  `basis_gates=["move"]` (fix F8 decides where it is recorded).
+- Extraction method `qivot.iqm.observations` version 1 (snapshots, IQM-3) and a
+  fake-profile extraction method for runs (IQM-1a).
+- Exporter record for IQM runs: the exporter `name` carries the export option, as
+  `qiskit.qasm3 basis_gates=move` for targets with `move` (user decision 4, F8), and plain
+  `qiskit.qasm3` otherwise; `version` is the Qiskit version. No new field.
 - Raw keys under the run's `provider_raw`: `iqm_component_indexes`, `calibration_set_id`,
   `dynamic_quantum_architecture`, `static_quantum_architecture`, `error_profile` (fakes).
 
-**JSON output changes** (reviewed separately, fixes F1 to F3): new optional keys
-(`unusable_reason`, `uncertainty` on calibration values; resource names and kinds on
-footprint resources). If they are added as keys with null values in every output, the
-comparison goldens change and the JSON shape changes, which is a minor version under ADR 0009
-section 8; if the policy's rules change (invalid becomes `unavailable`), the policy becomes
-`qci.compare.v4`. A decision below.
+**JSON output** (user decision 3): the new keys (`unusable_reason` and `uncertainty` on
+calibration values; resource names and kinds on footprint resources; the renumbering note)
+are **omitted when empty**, so every IBM output, text and JSON, stays byte-identical and
+every existing golden file is unchanged. IQM-2 proposes whether IQM comparisons need a new
+`ComparisonPolicy.version`; until then the policy identifier is unchanged.
+
+### k. Run options on IQM fakes (amendment A)
+
+**What iqm-client 37.1.1 does.** [pkg][test] `IQMFakeBackend.run(run_input, **options)`
+reads only `shots` and calls `AerSimulator(noise_model=...).run(circuits, shots=shots)`; every
+other option is dropped without a warning. [user] An outside test got three different results
+from three runs with seed 7. Reproduced here (script `iqm_options.py`, outside the
+repository): three direct runs with `seed_simulator=7` gave different counts; `shots` was
+honored.
+
+**Every option Qivot sends, checked** [test]:
+
+| Option | Where Qivot sends it | On an IQM fake |
+|---|---|---|
+| `shots` | execution | honored |
+| `seed_simulator` (`--seed`, `--seed-simulator`) | execution | **dropped** |
+| `memory=True` (added by `BackendSamplerV2`) | execution, through the sampler | **dropped**; `BackendSamplerV2` then fills every shot with `0x0`: a Bell circuit returned `{'00': 500}`, seeded or not, with no error (script `iqm_sampler_memory.py`) |
+| `seed_transpiler` (`--seed`, `--seed-transpiler`) | compilation | honored: three compilations with seed 7 gave the same text, for `transpile_to_IQM` and `qiskit.transpile`, levels 0 to 3; seed 8 gave other text at level 0 |
+| `optimization_level` | compilation | honored: levels 0 and 3 gave different text |
+
+**Decision.**
+
+- **Execution.** The IQM executor never uses `BackendSamplerV2` on a fake. It calls the fake's
+  `run(circuit, shots=N)`, reads `get_counts()`, splits multi-register keys into Qivot's
+  per-register counts, and checks that the counts sum to the shots asked for; otherwise the
+  run is stored with `status = failed` at the execution stage (rule 4). The primitive is recorded as
+  `iqm.qiskit_iqm.IQMFakeBackend.run`. This departs from the `CLAUDE.md` convention "Execute
+  on fake backends with `qiskit.primitives.BackendSamplerV2`", which holds for IBM; IQM-1a
+  records the exception in `CLAUDE.md`.
+- **`--seed` on an IQM fake** applies to compilation only. The stored `seed_transpiler` is the
+  seed; the stored `seed_simulator` is null; the run output prints "note: iqm_fake_garnet
+  ignores a simulator seed (iqm-client 37.1.1); --seed set the transpiler seed only; no
+  simulator seed is recorded", and `provider_metadata` records the same fact. With a null
+  simulator seed, the shared-seed rule (M1.1c) never treats two IQM fake runs as drawn with
+  one seed, which is true: their samples are independent.
+- **An explicit `--seed-simulator`** on an IQM fake exits 2 before anything is loaded or
+  stored, with the reason ("iqm_fake_garnet ignores a simulator seed in iqm-client 37.1.1;
+  remove --seed-simulator"). The hub's run action says the same.
+- The adapter declares which options its fakes honor (fix F9), so the CLI decides from the
+  declaration, never from the backend name. A later iqm-client that honors the seed changes
+  the declaration in a reviewed step, with a test.
+
+### l. Testing and CI with two environments (amendment C)
+
+The `ibm` and `iqm` extras cannot share an environment (section a), so the gates run in two
+environments. Every test still runs somewhere, and none is skipped for a missing SDK.
+
+**Layout.**
+
+- Code that imports the IQM SDK lives in `src/qivot/adapters/qiskit_iqm/sdk/`. SDK-free IQM
+  code (the readers of stored JSON, the backend-name list, the option declaration) lives in
+  `src/qivot/adapters/qiskit_iqm/` outside `sdk/`, and is checked in both environments.
+- One SDK-free boundary module, `src/qivot/adapters/qiskit_iqm/boundary.py`, is the only
+  module outside `sdk/` that names the `sdk` package. Its factory imports the SDK adapter
+  inside the function and returns it as the `ProviderAdapter` Protocol of
+  `qivot/core/ports.py` with one `typing.cast`. The CLI and every other module reach the IQM
+  SDK only through this factory. Inside `sdk/`, a module-level annotated assignment
+  (`_CONFORMS: ProviderAdapter = IqmAdapter()`, or the same for each port) makes the IQM
+  environment's mypy check the adapter against the Protocol.
+- Tests that need the IQM SDK live in `tests/iqm/` and carry `pytestmark = pytest.mark.iqm`.
+  Test modules that need the IBM SDK carry `pytestmark = pytest.mark.ibm`. On 2026-12-28, 15
+  modules import an IBM SDK module or the IBM adapter's package directly (among them
+  `test_cli_e2e.py`, `test_footprint_parity.py`, `test_preflight.py` and
+  `test_snapshot_live.py`); others may reach the SDK through the CLI. IQM-1a settles the list
+  by running the unmarked tests in the IQM environment, where any test that still needs the
+  IBM SDK errors, and marks it. Every other test is provider-free and runs in both
+  environments.
+- The markers `ibm` and `iqm` are registered in `pyproject.toml`.
+
+**Which environment runs what.**
+
+| Gate | IBM environment (`.[ibm,dev]`) | IQM environment (`.[iqm,dev]`) |
+|---|---|---|
+| `ruff check .`, `ruff format --check .` | yes | no (environment-independent) |
+| `mypy --strict src tests scripts` | yes, with `src/qivot/adapters/qiskit_iqm/sdk/` and `tests/iqm/` excluded by `[tool.mypy] exclude`, and the `follow_imports = "skip"` override below, both in `pyproject.toml` | no |
+| `mypy --strict --config-file mypy-iqm.ini src/qivot/adapters/qiskit_iqm src/qivot/core tests/iqm` | no | yes; `mypy-iqm.ini` repeats the strict settings with neither the exclusion nor the override, so `sdk/` is fully checked |
+| experiments mypy (`MYPYPATH=...`) | yes | no |
+| `pytest -q` | provider-free and `ibm` tests | provider-free and `iqm` tests (`QIVOT_TEST_PROVIDER=iqm`) |
+| architecture tests (`tests/test_architecture.py`, provider-free) | yes | yes |
+
+The command `.venv/bin/pytest -q` keeps meaning the IBM environment (`QIVOT_TEST_PROVIDER`
+defaults to `ibm`), so the existing gate commands of `CLAUDE.md` keep their text; IQM-1a adds
+the IQM environment's commands to `CLAUDE.md`. `mypy --strict` checks files named on its
+command line even if `exclude` matches them (checked 2026-12-28 with mypy 2.5.0), so the IQM
+environment uses its own config file rather than naming excluded paths.
+
+**Why `exclude` is not enough, and the tested solution.** `[tool.mypy] exclude` only keeps
+mypy from *discovering* files; it still *follows* an import into an excluded file, also an
+import written inside a function. If any checked module imports `qiskit_iqm.sdk`, the IBM
+environment's mypy analyzes the SDK module and reports `import-not-found` for `iqm`. The IBM
+environment's `pyproject.toml` therefore adds a per-module override:
+
+```toml
+[[tool.mypy.overrides]]
+module = ["qivot.adapters.qiskit_iqm.sdk", "qivot.adapters.qiskit_iqm.sdk.*"]
+follow_imports = "skip"
+```
+
+With `follow_imports = "skip"`, every name imported from `sdk` is `Any`, and `--strict` then
+reports the call site (`no-any-return`) wherever an untyped `Any` leaks out. Hence the single
+boundary with one `cast` to the Protocol: everything past it is fully typed. Tested on
+2026-12-28 with mypy 2.5.0 on a scratch package with the same layout (outside the
+repository): `exclude` alone gave `import-not-found` in the SDK module (1 error);
+`exclude` and the override without a boundary gave `no-any-return` at the CLI's call
+(1 error); `exclude`, the override and the boundary gave "Success: no issues found"; a wrong
+argument type at the CLI's call through the boundary was still reported (`arg-type`); a
+direct import of `sdk` from the CLI, bypassing the boundary, was reported (`no-any-return`);
+in the IQM environment (iqm-client 37.1.1 installed), its own config checked `sdk/`, the
+boundary and `tests/iqm` with "Success", and an SDK adapter whose method no longer matched
+the Protocol was reported at the conformance assignment. Should a module checked in the IQM
+environment ever reach the IBM adapter's SDK modules, `mypy-iqm.ini` gets the mirror override
+for them.
+
+**A missing SDK is never a skip.** `tests/conftest.py` reads `QIVOT_TEST_PROVIDER` (`ibm` or
+`iqm`, default `ibm`; anything else is a usage error). If that provider's SDK modules cannot
+be found, the session stops with a non-zero exit and names the extra to install. The other
+provider's marked tests are deselected, so pytest's summary counts them ("N deselected"),
+never skipped. The session guards split by provider: the socket guard in both; the IBM
+account guard only with `ibm`; with `iqm`, `IQM_TOKEN`, `IQM_TOKENS_FILE` and `IQM_SERVER_URL`
+are removed from the environment and the IQM client constructors raise.
+
+**Architecture tests added** (provider-free, both environments):
+
+- `test_only_adapters_import_provider_sdks` and `test_domain_and_core_never_import_provider_sdks`
+  extend `PROVIDER_SDKS` with `iqm`.
+- `test_iqm_sdk_only_in_its_sdk_package`: only `src/qivot/adapters/qiskit_iqm/sdk/` imports
+  `iqm`.
+- `test_iqm_sdk_named_only_by_its_boundary`: outside `sdk/`, only
+  `src/qivot/adapters/qiskit_iqm/boundary.py` imports `qivot.adapters.qiskit_iqm.sdk`, at any
+  depth, including inside functions; `tests/iqm/` may import it too.
+- `test_readers_import_without_provider_sdks`: each adapter's SDK-free modules import in a
+  subprocess with both providers' SDKs blocked.
+- `test_test_markers_match_sdk_imports`: every test module that imports an IBM SDK module (or
+  the IBM adapter's SDK modules) is marked `ibm`; every module in `tests/iqm/` is marked
+  `iqm`; no test uses `importorskip`, or `skipif` on an SDK.
+
+**CI.** `.github/workflows/ci.yml` keeps its job `gates` unchanged, so its two checks keep
+their names: **`gates (Python 3.12)`** and **`gates (Python 3.13)`**. IQM-1a adds a job
+`gates-iqm` with `name: gates-iqm (Python ${{ matrix.python-version }})` and the matrix
+`["3.12", "3.13"]` (iqm-client 37.1.1 requires Python >=3.11,<3.15 [meta]). Its steps:
+install `.[iqm,dev]`; `pip check`; a step that exits non-zero if `qiskit_ibm_runtime` can be found;
+the IQM mypy command above; and `QIVOT_TEST_PROVIDER=iqm .venv/bin/pytest -q`. The two new
+checks to add to the GitHub ruleset are, exactly:
+
+- **`gates-iqm (Python 3.12)`**
+- **`gates-iqm (Python 3.13)`**
+
+They appear only after IQM-1a's workflow change has run once on a pull request, and should
+be added to the ruleset then.
+
 
 ## Provider-neutral fixes this forces in the core
 
-Each is reviewable on its own and keeps IBM behavior and output unchanged unless noted.
+Each is reviewable on its own and keeps IBM behavior and output, text and JSON, byte-identical
+(new keys are omitted when empty, user decision 3).
 
-- **F1. Physical identity of an index.** A new SDK-free port, `PhysicalResourceNames`, that
-  gives core the index-to-name map a run recorded (None for IBM, where the index is the
-  physical qubit). `compare_hardware`, `footprint_ages`, `compare_snapshots` and the check
-  service use it: resources are matched by name when both sides have a map; when an index
-  names different resources on the two sides, the hardware result is `not_comparable` with the
-  reason. `CalibrationReader.select`, `SnapshotResourceIndex.missing_resources` and
-  `MeasurementResourceIndex.resource` receive the map with the integers. IBM output unchanged.
-- **F2. Resource kinds in a footprint.** The footprint stays integers (ADR 0004 unchanged).
-  An adapter may label an index with a kind and a name (`resonator CR1`); output never calls a
-  resonator a qubit. IBM output unchanged.
-- **F3. Unusable values and uncertainty.** `CalibrationValue` gains `unusable_reason`
+- **F1. Physical identity of an index** (IQM-1b; rule of amendment B). A new SDK-free port,
+  `PhysicalResourceNames`, gives core the index-to-name map a run recorded, and says whether
+  the provider's runs need one (IQM: yes; IBM: no, the index is the physical qubit). Core
+  translates each run's footprint from indexes to names with that run's own map, then
+  compares footprints and hardware by name (`compare_footprints`, `compare_hardware`,
+  `footprint_ages`, `compare_snapshots`, the check service). A renumbering between two runs
+  is a note, never `not_comparable` and never a change. `not_comparable` only when a needed
+  map is missing or malformed (absent, not one-to-one, or not covering a footprint index).
+  `CalibrationReader.select`, `SnapshotResourceIndex.missing_resources` and
+  `MeasurementResourceIndex.resource` receive names where the provider uses them.
+- **F2. Resource kinds in a footprint** (IQM-1b). The footprint stays integers (ADR 0004
+  unchanged). An adapter may label an index with a kind and a name (`resonator CR1`); output
+  never calls a resonator a qubit.
+- **F3. Unusable values and uncertainty** (IQM-2). `CalibrationValue` gains `unusable_reason`
   (a value with a reason is never usable) and `uncertainty` (provider-reported, never used in
-  any calculation). The calibration comparison treats a value with a reason as unavailable.
-  Not persisted: comparisons, ages and checks are never stored.
-- **F4. Provider dispatch.** One registry in the CLI of the installed and SDK-free supports of
-  each provider, replacing the hard-wired `{PROVIDER_ID: ...}` maps in `app.py`; `qivot run`
-  finds the adapter from the explicit backend-name lists (section a).
-- **F5. Doctor and hub per provider.** Extra checks, credential presence lines and hub
-  actions per provider (section a).
+  any calculation), both omitted from output when empty. The calibration comparison treats a
+  value with a reason as unavailable. Not persisted: comparisons, ages and checks are never
+  stored. IQM-2 proposes whether IQM comparisons need a new policy version.
+- **F4. Provider dispatch** (IQM-1a). One registry in the CLI of the installed and SDK-free
+  supports of each provider, replacing the hard-wired `{PROVIDER_ID: ...}` maps in `app.py`;
+  `qivot run` finds the adapter from the explicit backend-name lists (section a).
+- **F5. Doctor and hub per provider** (IQM-1b). Extra checks, credential presence lines and
+  hub actions per provider (section a).
 - **F6. Neutral fake-package field.** `FakeRunSide.qiskit_ibm_runtime_version` becomes
-  `fake_package_version` with the package name beside it. A JSON key change in
-  `snapshot compare-run` output; can wait until a provider has a listed fake, so not in the
-  first version.
-- **F7. Snapshots without `calibrated_at` in selectors.** Only if the user chooses option
-  (ii) of section e.
-- **F8. Exporter options in the record.** `Exporter` gains an optional `options` field, so
-  `basis_gates=["move"]` is recorded with the QASM it produced. A new optional field in the
-  run record. Domain models forbid unknown keys, so a run written with that field cannot be
-  read by Qivot 0.2.0. Alternative: keep the option in the exporter's `name`
-  (`qiskit.qasm3 basis_gates=move`), with no new field. A decision below.
+  `fake_package_version` with the package name beside it. Waits until a provider other than
+  IBM has a listed fake; not in this plan.
+- **F7. Dropped for now** (user decision 2): IQM snapshots are selected by full ID or prefix
+  only; snapshot selectors are unchanged.
+- **F8. Export option in the exporter name** (IQM-1b; user decision 4). No new field: the
+  IQM adapter records `qiskit.qasm3 basis_gates=move` as the exporter `name` for targets with
+  `move`, so Qivot 0.2.0 can still read every IQM run.
+- **F9. Run options a fake honors** (IQM-1a; amendment A). Each adapter declares, per backend,
+  whether a simulator seed takes effect. The CLI applies `--seed` to compilation only where it
+  does not, stores `seed_simulator` as null, prints the note of section k, and exits 2 on an
+  explicit `--seed-simulator`. IBM's declaration is "honored", so IBM behavior is unchanged.
 
 ## Not in the first version
 
-- No live IQM job execution (paid QPU time), in any step of this plan.
+- No live IQM job execution (paid QPU time), in any step of this plan, and no mock
+  environments (`:mock`).
+- No live IQM data captured, stored, committed or published until IQM answers section i and
+  the user approves it.
 - No historical lookups or backfill for IQM.
 - No measurement ages for IQM values (section e), and no `calibration_age` check that can be
-  met on IQM data.
+  met on IQM data; no `calibrated_at` for IQM snapshots, and no `BACKEND:latest` for them.
+- No repeatable sampling on IQM fakes: a simulator seed has no effect in iqm-client 37.1.1
+  (section k).
 - No fake-to-device mapping for IQM, so no `snapshot compare-run` for IQM fakes.
-- No pre-flight (`snapshot ages --workload`) on IQM snapshots before step 4.
+- No pre-flight (`snapshot ages --workload`) on IQM snapshots before IQM-4.
 - No cross-provider hardware comparison: IBM and IQM runs compare distributions and
   observables only.
 - No Cirq or Qrisp workloads; IQM workloads are Qiskit circuits.
 - No single environment for both providers (section a).
-- No IQM data in the repository, fixtures, release files or docs.
+- No IQM device data in the repository, fixtures, release files or docs.
 
-## Build plan (four steps, each with its own approval)
+## Build plan (each step with its own approval)
 
-1. **IQM-1, offline runs (no network).** The `iqm` extra (`iqm-client[qiskit]` at a version
-   range the step fixes); `qivot/adapters/qiskit_iqm/` with loader, catalog (the five fakes),
-   compiler (`transpile_to_IQM`), executor (the fake's `run`), QASM export with the Star
-   option, the index-to-name map and error profile in `provider_raw`, and an SDK-free reader of
-   the fake profile; fixes F1, F2, F4 and F5 (and F8 as decided). Done when, in a fresh
-   environment with the `iqm` extra and no network: `qivot run` on `iqm_fake_garnet` and on
-   `iqm_fake_deneb` records runs; `qivot show` shows them with names; `qivot compare` of two
-   runs gives distribution, footprint and hardware sections; and in the `ibm` environment
-   `runs`, `show` and `compare` read the same IQM runs. Footprint parity tests cover all five
-   fakes. Every IBM golden is byte-identical.
-2. **IQM-2, IQM observations offline (no network).** The observation projection, the
-   non-measurement list, invalid and uncertainty (F3), on made-up observation-set JSON from a
-   committed generator; `snapshot ages` and `check` on such synthetic snapshots stored by
-   tests. No IQM device data.
-3. **IQM-3, live read-only capture (by the user, gated on section i).** `qivot snapshot
-   capture --backend <IQM device>` reads the current calibration set, its quality-metric set
-   and the DQA once, redacted, through the user's `IQM_TOKEN`. The user's live check records
-   what real data looks like (names, units, `source`, `invalid`, dropped qubits) in this ADR's
-   Findings, and revises the provisional rules of sections e and f.
-4. **IQM-4, pre-flight and release.** `snapshot ages --workload` against a target built from a
-   stored IQM snapshot's DQA, the docs (README, `docs/architecture.md`, `docs/data-model.md`,
-   `CHANGELOG.md`) and a release under ADR 0009.
+1. **IQM-1a, offline runs on Garnet (no network).** The `iqm` extra; provider dispatch (F4);
+   run options (F9, section k); the two-environment test and CI setup (section l); `qivot
+   run`, record, `qivot runs` and `qivot show` on `iqm_fake_garnet`, with the index-to-name
+   map stored in the run. IQM runs can be read in the IBM environment. `qivot compare` of two
+   IQM runs gives distributions and observables; the footprint and hardware sections are
+   withheld with a reason until IQM-1b. Acceptance criteria: `PLAN.md`, section "IQM"
+   (proposed for the user's approval).
+2. **IQM-1b, comparison by name and the other fakes (no network).** Comparison by name (F1),
+   Star devices and resonator labels (F2, F8), the other four fakes with footprint parity,
+   and `qivot doctor` and the hub per provider (F5).
+3. **IQM-2, IQM observations offline (no network).** The observation projection, the
+   non-measurement list, invalid values and uncertainty (F3), on made-up observation-set JSON
+   from a committed generator; `snapshot ages` and `check` on such synthetic snapshots stored
+   by tests; the proposal on IQM's policy version. No IQM device data.
+4. **IQM-3, live read-only capture (by the user; gated on section i and the user's
+   approval).** `qivot snapshot capture --backend <IQM device>` reads the static and dynamic
+   architectures, the current calibration set and its quality-metric set once, redacted,
+   through the user's `IQM_TOKEN`. The user's live check records what real data looks like
+   (names, units, `source`, `invalid`, dropped qubits) in this ADR's Findings, without values,
+   and revises the provisional rules of sections e and f.
+5. **IQM-4, pre-flight and release.** `snapshot ages --workload` against a target built from
+   a stored IQM snapshot's DQA, the docs (README, `docs/architecture.md`,
+   `docs/data-model.md`, `CHANGELOG.md`) and a release under ADR 0009.
 
 ## Consequences
 
-- **Good:** the second provider tests the ports, as ADR 0002 intended, and finds three
-  IBM-shaped assumptions (stable indexes, measurement dates, always-usable values) that the
-  core can lose without changing IBM's output.
+- **Good:** the second provider tests the ports, as ADR 0002 intended, and finds four
+  IBM-shaped assumptions (stable indexes, measurement dates, always-usable values, options a
+  simulator always honors) that the core can lose without changing IBM's output.
 - **Good:** every read-only command works on every stored run, whichever SDK is installed.
-- **Cost:** two environments for users of both providers, until IQM's client accepts Qiskit
-  2.5+ and pydantic 2.13+.
-- **Cost:** no calibration ages for IQM, until IQM documents a measurement time.
+- **Cost:** two environments, two CI jobs and two test selections, until IQM's client accepts
+  Qiskit 2.5+ and pydantic 2.13+.
+- **Cost:** no calibration ages for IQM, until IQM documents a measurement time; no
+  repeatable sampling on IQM fakes, until iqm-client honors a simulator seed.
 - **Risk:** IQM marks `ObservationFinder` and `get_calibration_quality_metrics` as
   experimental, with "no backwards compatibility" [pkg]. The adapter reads the documented
   pydantic models (`ObservationData`, `ObservationSetData`) instead, and pins the client's
   major version.
-- **Revisit when:** iqm-client supports Qiskit 2.5+ and pydantic 2.13+; IQM documents a
-  measurement time; the terms questions are answered; QPY or native footprints arrive
-  (ADR 0004).
+- **Risk:** a fake that drops options without a warning (section k) can return plausible but
+  wrong data through a generic primitive. The IQM executor checks its counts against the
+  shots asked for, and IQM-1a tests that a Bell circuit on `iqm_fake_garnet` yields more than
+  one outcome.
+- **Revisit when:** iqm-client supports Qiskit 2.5+ and pydantic 2.13+, or honors a simulator
+  seed or `memory`; IQM documents a measurement time; IQM answers section i; QPY or native
+  footprints arrive (ADR 0004).
 
-## Decisions needed from the user
+## Acceptance of 2026-12-28
 
-1. Two environments sharing one store, the extra named `iqm`, and the provider ID
-   `qiskit_iqm` (sections a and j).
-2. No measurement date for IQM values (`measured_at` null; ages unavailable), and how IQM
-   snapshots are selected (section e: by ID only, capture order, or the set's
-   `end_timestamp` labeled as such).
-3. Invalid values as `unavailable` with a reason, uncertainty shown but never used (section
-   f), and whether the resulting JSON change and policy `qci.compare.v4` are accepted, or the
-   new keys are omitted when null so IBM output stays byte-identical.
-4. Where the export option is recorded (F8: a new optional `Exporter` field, which Qivot 0.2.0
-   cannot read, or the exporter name).
-5. The answers to section i, before step 3.
+Accepted by the user on 2026-12-28 with these decisions and amendments, applied above. Where
+an earlier sentence of this ADR disagrees with them, they take precedence.
+
+**Decisions (the user's, 2026-12-28).**
+
+1. Two environments, one store; the extra `iqm`; the provider ID `qiskit_iqm` (sections a, j).
+2. `measured_at` and `calibrated_at` stay null for IQM. IQM snapshots are selected by ID or
+   prefix only. F7 is dropped for now (section e).
+3. Invalid values are unavailable; uncertainty is shown, never used. New keys are omitted when
+   empty, so IBM output stays byte-identical. IQM-2 proposes whether IQM comparisons need a
+   new policy version (sections f, j; F3).
+4. F8: the export option is recorded in the exporter name; no new field.
+5. M2b waits until IQM-1b is done (`PLAN.md`; corrected 2026-12-28 from "IQM-1a").
+
+**Amendments.**
+
+- **A. Seeds and run options** (section k, F9). `IQMFakeBackend.run` reads only `shots`;
+  verified in the source and by test. `--seed` on an IQM fake applies to compilation only,
+  the stored simulator seed is null and the output says so; an explicit `--seed-simulator`
+  exits 2 with the reason. Every other option was checked: `seed_transpiler` and
+  `optimization_level` are honored; `memory` is dropped, which makes `BackendSamplerV2`
+  return all-zero counts, so the IQM executor uses the fake's `run` and checks its counts.
+- **B. Translate, then compare by name** (section d, F1). A renumbering alone is a note,
+  never `not_comparable` and never a change; `not_comparable` only for a missing or
+  malformed map. The index shift was reproduced.
+- **C. Testing and CI** (section l). Two environments, provider markers, no skip for a missing
+  SDK, mypy with `exclude`, a `follow_imports = "skip"` override and one typed boundary
+  (tested; corrected 2026-12-28, as `exclude` alone does not stop mypy following an import),
+  the architecture tests named, and the CI job `gates-iqm` with the checks
+  `gates-iqm (Python 3.12)` and `gates-iqm (Python 3.13)`; `gates (Python 3.12)` and
+  `gates (Python 3.13)` keep their names.
+- **D. Measurement time** (section e): whether IQM documents a measurement time is an open
+  question for IQM (section i, question 10). Decision 2 stands.
+- **E. The terms** (section i): the user's reading of sections 5a, 5b, 6a, 6d and 7b of the
+  Resonance terms of use; questions answered where these speak to them, the rest open. Not
+  legal conclusions. No live IQM data is captured, stored, committed or published until IQM
+  answers and the user approves it.
+- **F. Other facts** (sections g, h, i): open questions on whether automated reads are
+  limited and what users may store (section i, questions 3 and 6); mock environments
+  (`:mock`), as IQM's public Qiskit guide describes them, return random bits from an IQM
+  Server without hardware and are never offline tests. No calibration value is recorded.
+- **G. IQM-1 split** into IQM-1a and IQM-1b (build plan).

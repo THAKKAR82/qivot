@@ -24,12 +24,35 @@ records keep the version they were written with.
   the Qiskit-index-to-qubit-name map, the calibration set ID, the architectures and the error
   profile. The fake ignores a simulator seed: `--seed` sets the transpiler seed only, prints a
   note and stores a null simulator seed; `--seed-simulator` exits 2. `runs`, `show` and
-  `compare` read IQM and IBM runs in either environment. `qivot compare` of two IQM runs
-  reports the distribution and observables; its footprint and hardware sections are
-  `unavailable` ("IQM physical resources are compared by name from IQM-1b"). An IQM run
-  against an IBM run keeps the cross-provider hardware result, and its footprint section is
-  unavailable with the same reason. Without the `iqm` extra, an IQM backend name exits 2 with
-  `pip install 'qivot[iqm]'`.
+  `compare` read IQM and IBM runs in either environment. Without the `iqm` extra, an IQM
+  backend name exits 2 with `pip install 'qivot[iqm]'`.
+- All five IQM fakes (IQM-1b): `iqm_fake_adonis`, `iqm_fake_apollo`, `iqm_fake_aphrodite`,
+  `iqm_fake_deneb` and `iqm_fake_garnet`. The stored index-to-name map lists the qubits, then
+  the computational resonators (Deneb's `CR1` is index 6). A compiled circuit that uses IQM's
+  `move` gate is exported with `move` as a basis gate beside `U`, and the exporter name says
+  so (`qiskit.qasm3 basis_gates=U,move`); every other export is unchanged.
+- `qivot compare` compares IQM footprints and hardware by component name (IQM-1b, ADR 0014
+  F1). Each run's indexes are translated with its own stored map:
+  - the same component at other indexes is a renumbering, a note and never a change;
+  - the same index naming another component is a difference;
+  - a missing, damaged, incomplete or non-one-to-one map makes both sections
+    `not_comparable`, with the reason;
+  - runs on different devices (Garnet against Adonis, or an IQM run against an IBM run)
+    are `not_comparable`.
+
+  Indexes stay beside the names. A computational resonator is never called a qubit. Hardware
+  values come from the fake's error profile, labeled in a new `value_origin` as simulator
+  model inputs, not device measurements or reported fidelities. New JSON keys, left out when
+  empty, appear only in comparisons by name: `resource_naming`, the footprint's `components`,
+  `resonators` and `notes`, `names` on operations and parameters, `candidate_qubits`,
+  `value_origin`, and the stored footprints' `components`.
+- Provider conformance tests (`tests/test_provider_conformance.py`), the minimum for a
+  supported provider (`docs/architecture.md`). The same definitions run on the IBM fakes and
+  on all five IQM fakes.
+- `qivot doctor` reports the `iqm` extra and whether an IQM token variable is set (never its
+  value). The hub's "Run workload" suggests an IQM fake in
+  the IQM environment and asks only for the transpiler seed where a simulator seed is not
+  applied.
 - A provider registry: a backend name selects its provider from explicit lists; a name listed
   by two providers exits 2.
 
@@ -67,8 +90,23 @@ records keep the version they were written with.
 - Tests and CI run in two environments: `QIVOT_TEST_PROVIDER` selects `ibm` (default) or
   `iqm`, and CI adds the checks `gates-iqm (Python 3.12)` and `gates-iqm (Python 3.13)`.
 
-No change to `ComparisonPolicy.version`, `ENGINE_VERSION`, any method identifier, any golden
-file, the run schema or the snapshot schema. Qivot 0.2.0 reads a store with IQM runs: `runs`,
+- A circuit with no measurements follows one rule on every provider (IQM-1b). The run is
+  recorded as succeeded with no counts and the note "the circuit has no measurements: no
+  counts are recorded" under `provider_metadata.qivot_no_measurements`; `run` and `show`
+  print it. On an IBM fake, a circuit with classical bits but no measurement stored its
+  unwritten register values as counts (`{"c": {"00": N}}`). They are now kept raw under the
+  note, never as counts. On an IQM fake such a circuit failed with "No counts for
+  experiment"; it now succeeds under the same rule.
+- In an environment where another provider is installed, a backend name no provider lists
+  exits 2 with the names the environment supports and the statement that IBM backend names
+  need a separate environment with the `ibm` extra (IQM-1b). It never asks to install an
+  extra. The IQM seed note names the installed iqm-client and says whether that version was
+  checked. Without the `ibm` extra, `doctor`'s note names "qivot run on IBM backends".
+
+No change to `ComparisonPolicy.version`, `ENGINE_VERSION`, any existing method identifier,
+any golden file, the run schema or the snapshot schema. A comparison by component name adds
+the naming method `qiskit_iqm.component_names.v1` to its `comparison_id`, so comparisons
+without names keep their IDs. Qivot 0.2.0 reads a store with IQM runs: `runs`,
 `show` and `compare` work, but it compares IQM footprints by Qiskit index and reports no
 hardware for them ("no calibration reader for provider 'qiskit_iqm'").
 

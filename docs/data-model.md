@@ -71,6 +71,15 @@ For a transpiled circuit, `num_qubits` is the whole device, 127 for `fake_sherbr
 qubits actually used are visible through `layout` and `two_qubit_edges`, which use physical
 indices. Logical-circuit edges use virtual indices.
 
+For a transpiled circuit, `num_qubits` is Qiskit's circuit width. On IQM's Deneb it counts the
+computational resonator `CR1` (7), while `Backend.num_qubits` is 6. When the compiled circuit
+uses IQM's `move` gate, `exporter.name` is `qiskit.qasm3 basis_gates=U,move` (IQM-1b, F8).
+
+A circuit with no measurements is recorded with `counts` `{}`, `total_shots` 0 and
+`provider_metadata.qivot_no_measurements` = `{"note": ..., "unmeasured_register_values":
+...}`. The second key holds the values a provider returned for registers that no measurement
+wrote, if any, and is never read as counts (`core/measurements.py`, IQM-1b).
+
 ### Raw payload encoding
 
 Provider payloads are converted to JSON losslessly. Types JSON cannot represent are tagged:
@@ -424,7 +433,7 @@ baseline. All models live in `qivot/domain/comparison.py`.
 Comparison
 ├── schema_version: 1
 ├── comparison_id      hash_json({baseline_run_id, candidate_run_id, engine_version,
-│                      observables_hash, policy_hash})
+│                      observables_hash, policy_hash[, resource_naming]})
 ├── engine_version     "qci.compare.engine.4"
 ├── policy: ComparisonPolicy (version "qci.compare.v3", gate rules,
 │                      distribution_null_resamples,
@@ -451,7 +460,9 @@ Comparison
 │                      difference: ObservableDifference (delta candidate minus baseline
 │                        calculated, Newcombe 95% bounds statistical | null)
 │                      difference_unavailable_reason: str | null
-└── limitations        fixed text: no regression, improvement or causal claims
+├── limitations        fixed text: no regression, improvement or causal claims
+└── resource_naming    the naming method, only when components were compared by name
+                       (IQM-1b); left out of the JSON otherwise
 ```
 
 `observables_hash` is the canonical hash of the requested observables, sorted by name, so the
@@ -515,6 +526,30 @@ only. See ADR 0004.
   - **null** if the footprints differ, or if some relevant value is unavailable.
 - Calibration date changes are listed separately from value changes.
 - IBM `general` pairwise data uses ambiguous key encodings and is listed as excluded.
+
+### Comparison by component name (IQM-1b)
+
+For a provider whose indexes are not stable names (IQM), the footprint and hardware sections
+compare component names, each run's indexes translated with its own stored map
+(`compare/by_name.py`; ADR 0014, F1). The fields below appear only then; they are left out of
+the JSON when None, so other comparisons are unchanged.
+
+- `FootprintComparison.qubits`, `measured_qubits`, the layouts and the operations' `names`
+  hold names. `qubits` holds qubits only; `resonators` holds computational resonators, when
+  either run uses one. `components` lists every component either run uses with its index in
+  each run (null where unused). `notes` holds facts that are not changes, such as a
+  renumbering. Operation `qubits` are the baseline's indexes, or the candidate's for a
+  candidate-only operation.
+- `ParameterComparison.names` names the resource; `qubits` holds the baseline's indexes, and
+  `candidate_qubits` the candidate's when they differ. `resource_kind` is
+  `computational_resonator` for a resonator, never `qubit`.
+- `HardwareComparison.value_origin` states what the values are when they are not device
+  measurements (an IQM fake: simulator model inputs).
+- `PhysicalFootprint.components` gives the index, name and kind of every index the footprint
+  uses.
+- The same component at other indexes is a note, never a change. The same index naming
+  another component is a difference. A missing, damaged, incomplete or non-one-to-one map, or
+  runs on different devices, make both sections `not_comparable`, with the reason.
 
 ### Distribution comparability gate
 

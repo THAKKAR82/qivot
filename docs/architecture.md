@@ -100,6 +100,13 @@ computational resonators), `calibration_set_id`, the
 static and dynamic quantum architectures and the error profile, through the IQM adapter's
 `to_jsonable` (tags `$uuid`, `$items` for non-string keys, `$enum`, beside IBM's).
 
+**Doctor and hub per provider** (IQM-1b, F5). `qivot doctor` reports each extra (in one
+environment the other extra's line is the expected note) and whether `IQM_TOKEN` or
+`IQM_TOKENS_FILE` is set, looking up the name only, never the value. The hub's "Run
+workload" suggests a backend of an installed provider, checks the name as `qivot run` does
+(`_run_provider`), and asks only for the transpiler seed where a simulator seed is not
+applied.
+
 **Comparison by component name** (IQM-1b, F1; `compare/by_name.py`). An IQM index is
 whatever component the backend object put there, so `qivot compare` translates each run's
 footprint into component names with that run's own stored map and compares the names. The

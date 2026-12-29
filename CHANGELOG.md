@@ -9,7 +9,29 @@ the package version; an entry names any of them that change.
 
 ## [Unreleased]
 
+The version on `main` is `0.3.0.dev0`, so development runs are not recorded as `0.2.0`; stored
+records keep the version they were written with.
+
 ### Added
+
+- IQM as the second provider, offline (IQM-1a, ADR 0014). The `iqm` extra
+  (`iqm-client[qiskit]>=37.1.1,<38`) cannot share an environment with the `ibm` extra; install
+  each in its own environment, both using the same store. `qivot run --backend
+  iqm_fake_garnet` records runs on IQM's fake Garnet backend (provider `qiskit_iqm`):
+  compilation by `transpile_to_IQM`, execution by the fake's own `run` (primitive
+  `iqm.qiskit_iqm.IQMFakeBackend.run`, never `BackendSamplerV2`, which reports only zeros
+  there), the transpiled OpenQASM 3, and a `static_fake` snapshot whose `provider_raw` holds
+  the Qiskit-index-to-qubit-name map, the calibration set ID, the architectures and the error
+  profile. The fake ignores a simulator seed: `--seed` sets the transpiler seed only, prints a
+  note and stores a null simulator seed; `--seed-simulator` exits 2. `runs`, `show` and
+  `compare` read IQM and IBM runs in either environment. `qivot compare` of two IQM runs
+  reports the distribution and observables; its footprint and hardware sections are
+  `unavailable` ("IQM physical resources are compared by name from IQM-1b"). An IQM run
+  against an IBM run keeps the cross-provider hardware result, and its footprint section is
+  unavailable with the same reason. Without the `iqm` extra, an IQM backend name exits 2 with
+  `pip install 'qivot[iqm]'`.
+- A provider registry: a backend name selects its provider from explicit lists; a name listed
+  by two providers exits 2.
 
 - `qivot check FILE [--as-of TIME] [--json] [--verbose]` (M2a, ADR 0013): evaluates the
   conditions written in a version-controlled TOML file (`schema = "qivot.checks.1"`, read with
@@ -36,6 +58,19 @@ the package version; an entry names any of them that change.
   `qivot.check.v1`, methods `qivot.check.calibration_value` and
   `qivot.check.calibration_age` (version 1). `ComparisonPolicy.version`, `ENGINE_VERSION`,
   every existing method identifier, every golden file and both store schemas are unchanged.
+
+### Changed
+
+- `qivot doctor` reports the `ibm` extra as not installed (a note) when `qiskit_ibm_runtime`
+  is missing, also when `qiskit` and `qiskit_aer` are present, as in an environment with the
+  `iqm` extra; it reported "partly installed" (a problem) there.
+- Tests and CI run in two environments: `QIVOT_TEST_PROVIDER` selects `ibm` (default) or
+  `iqm`, and CI adds the checks `gates-iqm (Python 3.12)` and `gates-iqm (Python 3.13)`.
+
+No change to `ComparisonPolicy.version`, `ENGINE_VERSION`, any method identifier, any golden
+file, the run schema or the snapshot schema. Qivot 0.2.0 reads a store with IQM runs: `runs`,
+`show` and `compare` work, but it compares IQM footprints by Qiskit index and reports no
+hardware for them ("no calibration reader for provider 'qiskit_iqm'").
 
 ## [0.2.0] - 2026-12-26
 

@@ -1,7 +1,10 @@
 # PLAN
 
-**Current step: IQM-1a, offline runs on `iqm_fake_garnet` (section "IQM" below): not
-started; its acceptance criteria are proposed below and need the user's approval. IQM-design
+**Current step: IQM-1a, offline runs on `iqm_fake_garnet` (section "IQM" below): built
+on branch `feat/iqm-1a-offline-runs` (2026-12-28) with the user's additions; every criterion
+is met except the first run of the CI job `gates-iqm` and the ruleset update by the user.
+IQM-1b (comparison by name, the other fakes, doctor and hub per provider) is next and needs
+the user's approval. IQM-design
 is done: [ADR 0014](docs/adr/0014-iqm-second-provider.md) "IQM as the second provider" was
 accepted on 2026-12-28 with the user's decisions 1 to 5 and amendments A to G (branch
 `docs/iqm-adapter-design`). M2b, the rank method for k candidate runs and its offline
@@ -1835,36 +1838,39 @@ or published until IQM answers the questions of ADR 0014 section i and the user 
       and amendments A to G, in a final revision on the same branch; R1d closed and R1 marked
       done in the same commit; IQM-1 split into IQM-1a and IQM-1b.)
 
-### IQM-1a acceptance criteria (PROPOSED 2026-12-28, for the user's approval)
+### IQM-1a acceptance criteria (approved 2026-12-28 with the user's additions; built 2026-12-28)
 
 Scope: ADR 0014 build plan step 1, sections a, k and l, fixes F4 and F9. No network, no IQM
-or IBM service call, no account, no IQM device data. Branch proposed:
-`feat/iqm-1a-offline-runs`, from `main` after `docs/iqm-adapter-design` is merged.
+or IBM service call, no account, no IQM device data. Branch: `feat/iqm-1a-offline-runs`, from
+`main` at `6b5d161`. The user approved the criteria below on 2026-12-28 (the `CLAUDE.md`
+exception, the doctor fix, committed run fixtures from `iqm_fake_garnet`) and added four
+(section "IQM-1a additions" below).
 
 Packaging and layout:
 
-- [ ] `pyproject.toml` gains the extra `iqm = ["iqm-client[qiskit]>=37.1.1,<38"]`; the `ibm`,
+- [x] `pyproject.toml` gains the extra `iqm = ["iqm-client[qiskit]>=37.1.1,<38"]`; the `ibm`,
       `dev` and core dependencies are unchanged. `pip install '.[ibm,iqm]'` is refused by the
       resolver (recorded in the step report, not tested). The version stays `0.2.0` until a
-      release step; `CHANGELOG.md` Unreleased describes the change.
-- [ ] The adapter is `src/qivot/adapters/qiskit_iqm/`, provider ID `qiskit_iqm`; code that
+      release step; `CHANGELOG.md` Unreleased describes the change. (Superseded by addition
+      4 of 2026-12-28: the version on `main` is `0.3.0.dev0`.)
+- [x] The adapter is `src/qivot/adapters/qiskit_iqm/`, provider ID `qiskit_iqm`; code that
       imports the IQM SDK is only under its `sdk/` package; the backend-name list and the run
       option declaration are SDK-free.
 
 Dispatch and run options (F4, F9; ADR 0014 sections a and k):
 
-- [ ] One provider registry in the CLI replaces the hard-wired `{PROVIDER_ID: ...}` maps; a
+- [x] One provider registry in the CLI replaces the hard-wired `{PROVIDER_ID: ...}` maps; a
       backend name selects its adapter from the adapters' explicit lists only; a name listed
       by no adapter is an unknown backend as today; a name listed by two is refused (tested
       with a stub adapter). `qivot run --backend iqm_fake_garnet` without the `iqm` extra
       exits 2 with `pip install 'qivot[iqm]'`, and without the `ibm` extra an IBM name exits
       2 as today.
-- [ ] `--seed N` on `iqm_fake_garnet` stores `seed_transpiler = N` and `seed_simulator =
+- [x] `--seed N` on `iqm_fake_garnet` stores `seed_transpiler = N` and `seed_simulator =
       null`, prints the note of section k, and records the fact in `provider_metadata`;
       `--seed-simulator` (with or without `--seed`) exits 2 with the reason before any
       workload is loaded, and the store's bytes are unchanged. Every existing seed test for
       IBM passes unchanged.
-- [ ] The IQM executor runs the fake's `run(circuit, shots=N)` (never `BackendSamplerV2`),
+- [x] The IQM executor runs the fake's `run(circuit, shots=N)` (never `BackendSamplerV2`),
       splits multi-register counts, and stores the run as failed at the execution stage when
       the counts do not sum to the shots. A Bell circuit on `iqm_fake_garnet` gives counts
       that sum to the shots and contain more than one outcome; a two-register circuit gives
@@ -1872,7 +1878,7 @@ Dispatch and run options (F4, F9; ADR 0014 sections a and k):
 
 Record, `runs` and `show`:
 
-- [ ] A run on `iqm_fake_garnet` records: `provider = qiskit_iqm`; the compilation by
+- [x] A run on `iqm_fake_garnet` records: `provider = qiskit_iqm`; the compilation by
       `transpile_to_IQM` with `seed_transpiler` and `optimization_level`; the transpiled
       OpenQASM 3 with exporter `qiskit.qasm3`; a `BackendSnapshot` with `source =
       static_fake`, `calibrated_at` null, and in `provider_raw` (through the IQM adapter's
@@ -1881,7 +1887,7 @@ Record, `runs` and `show`:
       packages `iqm-client`, `qiskit` and `qiskit-aer` in environment provenance; the
       primitive `iqm.qiskit_iqm.IQMFakeBackend.run`. Run schema version 1, unchanged. A
       workload that raises during compilation is stored with `status = failed` and the stage.
-- [ ] `qivot runs`, `qivot show` and `qivot show --json` work on IQM runs in the IQM
+- [x] `qivot runs`, `qivot show` and `qivot show --json` work on IQM runs in the IQM
       environment and, from committed run fixtures, in the IBM environment; IBM runs work in
       the IQM environment. The fixtures are written by a committed script from
       `iqm_fake_garnet` and contain the fake's Apache-2.0 parameters, no IQM device data
@@ -1889,7 +1895,7 @@ Record, `runs` and `show`:
 
 Compare (ADR 0014 build plan step 1):
 
-- [ ] `qivot compare` of two IQM runs reports the distribution and observable sections as for
+- [x] `qivot compare` of two IQM runs reports the distribution and observable sections as for
       IBM runs; the footprint and hardware sections have status `unavailable` with the reason
       "IQM physical resources are compared by name from IQM-1b". An IQM run against an IBM run
       keeps the existing cross-provider hardware result. Every existing golden file is
@@ -1898,17 +1904,17 @@ Compare (ADR 0014 build plan step 1):
 
 Credentials and network:
 
-- [ ] No option, prompt or config key takes an IQM token or tokens-file path. Under the `iqm`
+- [x] No option, prompt or config key takes an IQM token or tokens-file path. Under the `iqm`
       test selection, `IQM_TOKEN`, `IQM_TOKENS_FILE` and `IQM_SERVER_URL` are removed and the
       IQM client constructors raise; the socket guard covers both selections.
 
 Testing and CI (ADR 0014 section l):
 
-- [ ] The markers `ibm` and `iqm` are registered; `tests/conftest.py` selects by
+- [x] The markers `ibm` and `iqm` are registered; `tests/conftest.py` selects by
       `QIVOT_TEST_PROVIDER` (default `ibm`), stops with a non-zero exit and the extra to
       install when the selected provider's SDK is missing, and deselects (never skips) the
       other provider's tests. No test uses `importorskip`, or `skipif` on an SDK.
-- [ ] In `pyproject.toml`, `[tool.mypy] exclude` covers `src/qivot/adapters/qiskit_iqm/sdk/`
+- [x] In `pyproject.toml`, `[tool.mypy] exclude` covers `src/qivot/adapters/qiskit_iqm/sdk/`
       and `tests/iqm/`, and a `[[tool.mypy.overrides]]` entry sets `follow_imports = "skip"`
       for `qivot.adapters.qiskit_iqm.sdk` and `qivot.adapters.qiskit_iqm.sdk.*`; the CLI
       reaches the IQM SDK only through `src/qivot/adapters/qiskit_iqm/boundary.py`, which
@@ -1916,7 +1922,7 @@ Testing and CI (ADR 0014 section l):
       assignment to the Protocol. `mypy-iqm.ini` (no exclusion, no override) checks
       `src/qivot/adapters/qiskit_iqm`, `src/qivot/core` and `tests/iqm` strictly in the IQM
       environment. Both mypy commands report no issues (ADR 0014 section l).
-- [ ] The architecture tests of section l exist and run in both environments:
+- [x] The architecture tests of section l exist and run in both environments:
       `test_iqm_sdk_only_in_its_sdk_package`, `test_iqm_sdk_named_only_by_its_boundary`,
       `test_readers_import_without_provider_sdks` and `test_test_markers_match_sdk_imports`,
       and `PROVIDER_SDKS` includes `iqm`.
@@ -1925,18 +1931,39 @@ Testing and CI (ADR 0014 section l):
       ${{ matrix.python-version }})` for 3.12 and 3.13: install `.[iqm,dev]`, `pip check`, a
       step that exits non-zero if `qiskit_ibm_runtime` can be found, the IQM mypy command and
       `QIVOT_TEST_PROVIDER=iqm .venv/bin/pytest -q`. The user adds `gates-iqm (Python 3.12)`
-      and `gates-iqm (Python 3.13)` to the GitHub ruleset after the first run.
-- [ ] `qivot doctor` in the IQM environment reports the `ibm` extra as not installed (a
+      and `gates-iqm (Python 3.13)` to the GitHub ruleset after the first run. (2026-12-28:
+      the workflow is changed and both environments' gates are clean locally; open until the
+      job has run once on a pull request and the user has updated the ruleset.)
+- [x] `qivot doctor` in the IQM environment reports the `ibm` extra as not installed (a
       note), not as "partly installed", since `qiskit` is present there without
       `qiskit_ibm_runtime` (proposed here, ahead of F5's other parts in IQM-1b).
 
 Docs and gates:
 
-- [ ] `CLAUDE.md` gives the IQM environment's commands and gates, and records the exception
+- [x] `CLAUDE.md` gives the IQM environment's commands and gates, and records the exception
       to "Execute on fake backends with `qiskit.primitives.BackendSamplerV2`" for IQM fakes
       (section k); `docs/architecture.md` describes the two environments and the provider
       registry. All gates are clean in both environments, and every neutral-wording hit is
       justified.
+
+### IQM-1a additions (the user's step prompt, 2026-12-28)
+
+- [x] The version on `main` is `0.3.0.dev0`, so development runs are not recorded as `0.2.0`;
+      historical records are unchanged.
+- [x] A regression test shows why `BackendSamplerV2` is not used: on iqm-client 37.1.1 it
+      returns only zeros for a Bell circuit, seeded or not; its failure message says clearly
+      when a later version no longer does (`tests/iqm/test_iqm_sampler.py`).
+- [x] A run stored in the IQM environment reads the same in the IBM environment, and the
+      reverse, with one temporary store (`scripts/check_cross_environment.py`: 18 of 18 reads
+      identical, one except the numpy version a comparison's sampling floor records; the store
+      unchanged), and in CI from the committed fixtures (`tests/test_iqm_fixtures.py`).
+- [x] What Qivot 0.2.0 does with a store that holds IQM runs, tested from PyPI in a throwaway
+      environment with a temporary store (2026-12-28): `runs`, `show`, `show --json` and
+      `compare` exit 0 and the store's bytes are unchanged; one IQM run does not break `runs`.
+      0.2.0 compares the footprints of two IQM runs by Qiskit index ("physical footprint:
+      unchanged") and reports their hardware as unavailable ("no calibration reader for
+      provider 'qiskit_iqm'"); an IQM run against an IBM run gives a changed footprint and the
+      cross-provider hardware result.
 
 ## Deferred backlog (unplanned order)
 

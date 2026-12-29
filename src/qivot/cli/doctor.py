@@ -6,6 +6,7 @@ call, constructs an IBM client or writes a file: stores are opened read-only (SQ
 through ``DoctorInputs``, so tests replace the account lister and the environment.
 """
 
+import os
 import sys
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -56,6 +57,8 @@ class DoctorInputs:
     directory, each when its ``qci.db`` exists and neither home variable is set."""
     missing_iqm_modules: Callable[[], list[str]] = iqm_extra.missing_sdk_modules
     """The IQM SDK modules that cannot be found (IQM-1b, F5)."""
+    variable_is_set: Callable[[str], bool] = lambda name: name in os.environ
+    """Whether an environment variable is set. Only the name is looked up, never the value."""
 
 
 def installed_version(distribution: str) -> str | None:
@@ -161,6 +164,24 @@ def check_iqm_extra(missing_modules: list[str], version_of: VersionLookup) -> Ch
     )
 
 
+def check_iqm_token(variable_is_set: Callable[[str], bool]) -> Check:
+    """Whether an IQM token variable is set (F5). The value is never read."""
+    name = "IQM token"
+    found = [v for v in iqm_extra.TOKEN_VARIABLES if variable_is_set(v)]
+    if not found:
+        return Check(
+            "ok",
+            name,
+            f"{' and '.join(iqm_extra.TOKEN_VARIABLES)} not set; no Qivot command uses an IQM "
+            "service yet",
+        )
+    return Check(
+        "note",
+        name,
+        f"{', '.join(found)} set (the value is not read); no Qivot command uses an IQM service yet",
+    )
+
+
 def check_account(extra_check: Check, lister: AccountLister) -> Check:
     name = "saved IBM account"
     if extra_check.outcome != "ok":
@@ -242,6 +263,7 @@ def run_checks(inputs: DoctorInputs) -> list[Check]:
         extra_check,
         check_account(extra_check, inputs.account_lister),
         check_iqm_extra(inputs.missing_iqm_modules(), inputs.version_of),
+        check_iqm_token(inputs.variable_is_set),
         *check_store(inputs.location),
         *check_legacy(inputs.legacy),
     ]

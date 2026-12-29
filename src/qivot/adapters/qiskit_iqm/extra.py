@@ -11,6 +11,9 @@ EXTRA_ONLY_MODULES = ("iqm.iqm_client", "iqm.qiskit_iqm")
 """Modules only the iqm extra brings; qiskit and qiskit_aer also come with the ibm extra."""
 SDK_DISTRIBUTIONS = ("iqm-client", "qiskit", "qiskit-aer")
 EXTRA = "iqm"
+TOKEN_VARIABLES = ("IQM_TOKEN", "IQM_TOKENS_FILE")
+"""Environment variables iqm-client reads a token from. Qivot checks only whether they are
+set (``qivot doctor``), never their values."""
 
 
 def _installed(module: str) -> bool:

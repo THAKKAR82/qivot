@@ -1,5 +1,10 @@
 # PLAN
 
+**MCP-design (2026-12-30): [ADR 0015](docs/adr/0015-mcp-server-for-ai-agents.md) "An MCP
+server for AI agents" is proposed on branch `docs/mcp-server-design` (documentation only) and
+waits for the user's review and the decisions in its section e, including where MCP-1 goes
+relative to IQM-1b and M2b (section "MCP" below). The current step is unchanged:**
+
 **Current step: IQM-1a, offline runs on `iqm_fake_garnet` (section "IQM" below): built
 on branch `feat/iqm-1a-offline-runs` (2026-12-28) with the user's additions; every criterion
 is met except the first run of the CI job `gates-iqm` and the ruleset update by the user.
@@ -1964,6 +1969,49 @@ Docs and gates:
       unchanged") and reports their hardware as unavailable ("no calibration reader for
       provider 'qiskit_iqm'"); an IQM run against an IBM run gives a changed footprint and the
       cross-provider hardware result.
+
+## MCP: an MCP server for AI agents (user decision, 2026-12-30; MCP-design proposed)
+
+**Goal:** let an AI agent (Claude Code, Cursor and others) call Qivot directly through the
+Model Context Protocol, and get Qivot's records and comparisons as structured data with the
+same evidence labels and limitations as `--json`. Design:
+[ADR 0015](docs/adr/0015-mcp-server-for-ai-agents.md), proposed 2026-12-30. The user chose an
+MCP server over an agent skill file (2026-12-30). Steps, each with its own approval: MCP-1
+(the `mcp` extra, `qivot mcp` and the read tools), MCP-2 (the local action tools behind
+`--allow-run` and `--allow-network`). Running jobs on real hardware (level 3) is not
+planned: it needs its own ADR and D29 first (ADR 0015, section g).
+
+**Order:** not decided. ADR 0015 recommends MCP-1 after IQM-1b and before M2b (question e1).
+
+### MCP-design acceptance criteria (from the user's request, 2026-12-30)
+
+- [x] ADR 0015, status Proposed, documentation only, with a plain-English summary at the top.
+- [x] Three levels: read (default), local actions (explicit flags), real hardware (outlined
+      only, with what a later ADR must decide).
+- [x] Tools mapped one to one to existing commands and their `--json` output; the module
+      boundary and the architecture-test rule for the `mcp` import.
+- [x] Qivot's rules (no causal claims, no better/worse, sampling floor first, limitations) in
+      the tool descriptions, with a test for them.
+- [x] Offline tests planned; questions for the user with recommendations; a build plan.
+- [x] The `mcp` package's metadata read from PyPI (2026-12-30); no dependency added, no
+      version bump, no code.
+- [ ] The user reviews ADR 0015, answers section e, and accepts or revises it. Then MCP-1
+      needs its own approval.
+
+### MCP-1 acceptance criteria (draft; to be approved with ADR 0015)
+
+- [ ] An `mcp` extra with an upper bound on the major version; an install test shows whether
+      it shares an environment with the `ibm` extra and with the `iqm` extra.
+- [ ] `qivot mcp` serves the read tools of ADR 0015 section b3 on stdio, opens the store
+      read-only and exits 2 with the install command when the extra is missing.
+- [ ] Each read tool returns the same JSON as the matching `--json` option, byte for byte, on
+      the same store (golden tests).
+- [ ] No action tool is listed without its flag (MCP-2 adds them).
+- [ ] The rule sentences of ADR 0015 section b5 are in the tool descriptions, asserted by a
+      test; the server sends the instruction text at connection.
+- [ ] The architecture test rejects an `mcp` import outside `qivot/mcp/`.
+- [ ] A docs section and a README section: install, `claude mcp add`, the tools, the flags.
+- [ ] All gates pass, offline.
 
 ## Deferred backlog (unplanned order)
 

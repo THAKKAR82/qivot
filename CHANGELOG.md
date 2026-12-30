@@ -14,6 +14,12 @@ records keep the version they were written with.
 
 ### Added
 
+- `qivot mcp`, an MCP server for AI agents on stdio (MCP-1, ADR 0015), in a new `mcp` extra
+  (`mcp>=2.4,<3`). Its read tools return the same JSON as the matching `--json` commands
+  and open the store read-only.
+- `--json` for `qivot runs` and `qivot snapshots`: the list items, in listing order, and
+  `[]` when there are none (ADR 0015, decision 4).
+
 - IQM as the second provider, offline (IQM-1a, ADR 0014). The `iqm` extra
   (`iqm-client[qiskit]>=37.1.1,<38`) cannot share an environment with the `ibm` extra; install
   each in its own environment, both using the same store. `qivot run --backend

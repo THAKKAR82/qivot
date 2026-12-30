@@ -16,6 +16,7 @@ import importlib.util
 import os
 import re
 import socket
+import threading
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -51,13 +52,34 @@ def _forbidden(*args: object, **kwargs: object) -> Any:
 
 
 _real_connect = socket.socket.connect
+_real_socketpair = socket.socketpair
+_making_socketpair = threading.local()
+"""Set only while the standard library builds a socket pair (see _socketpair)."""
 
 
 def _guarded_connect(self: socket.socket, address: Any) -> None:
     if self.family == getattr(socket, "AF_UNIX", None):
         _real_connect(self, address)
         return
+    if getattr(_making_socketpair, "active", False):
+        _real_connect(self, address)
+        return
     _forbidden()
+
+
+def _socketpair(*args: Any, **kwargs: Any) -> tuple[socket.socket, socket.socket]:
+    """socket.socketpair, which an asyncio event loop calls for its self-pipe.
+
+    On Linux and macOS it is a native AF_UNIX pair and never calls connect. Windows has no
+    AF_UNIX socketpair, so CPython builds one over loopback TCP: it listens on 127.0.0.1 and
+    connects to that listener, in this process. Only that connect is let through; every other
+    connect stays forbidden.
+    """
+    _making_socketpair.active = True
+    try:
+        return _real_socketpair(*args, **kwargs)
+    finally:
+        _making_socketpair.active = False
 
 
 PROVIDERS = {
@@ -168,6 +190,7 @@ def _no_live_client_account_or_network() -> Iterator[None]:
         else:
             _iqm_guards(mp)
         mp.setattr(socket.socket, "connect", _guarded_connect)
+        mp.setattr(socket, "socketpair", _socketpair)
         mp.setattr(socket, "create_connection", _forbidden)
         yield
 

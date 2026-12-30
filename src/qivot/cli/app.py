@@ -1,5 +1,6 @@
 """Qivot command-line interface: run, runs, show, compare, and calibration snapshots."""
 
+import importlib.util
 import sys
 from collections.abc import Callable, Sequence
 from contextlib import redirect_stderr
@@ -10,7 +11,7 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from qivot.adapters.qiskit_ibm import live as ibm_live
 from qivot.adapters.qiskit_ibm.extra import EXTRA_MESSAGE, missing_sdk_modules
@@ -44,7 +45,7 @@ from qivot.domain.backend import SnapshotSource
 from qivot.domain.circuit import CircuitSummary, CompileConfig
 from qivot.domain.comparison import Comparison, ObservableSpec
 from qivot.domain.execution import ExecutionConfig
-from qivot.domain.run import Run, RunStatus
+from qivot.domain.run import Run, RunListItem, RunStatus
 from qivot.domain.snapshot import CalibrationSnapshot, SnapshotCapture, SnapshotListItem
 from qivot.services.run_service import RunRequest, RunService, sanitize_error_message
 from qivot.services.snapshot_service import SnapshotService
@@ -233,6 +234,11 @@ def _parse_tags(values: list[str]) -> dict[str, str]:
     return tags
 
 
+# JSON for the list commands (ADR 0015, decision 4): the list items, in listing order.
+_RUN_LIST = TypeAdapter(list[RunListItem])
+_SNAPSHOT_LIST = TypeAdapter(list[SnapshotListItem])
+
+
 @dataclass(frozen=True)
 class EffectiveSeeds:
     transpiler: int | None
@@ -344,6 +350,9 @@ def run(
 @app.command()
 def runs(
     limit: Annotated[int, typer.Option(min=1, help="Maximum number of runs to list.")] = 20,
+    as_json: Annotated[
+        bool, typer.Option("--json", help="Print the list as JSON (an empty list if none).")
+    ] = False,
 ) -> None:
     """List persisted runs, newest first."""
     repository = _repository(read_only=True)
@@ -351,6 +360,9 @@ def runs(
         items = repository.list_runs(limit=limit)
     finally:
         repository.close()
+    if as_json:
+        typer.echo(_RUN_LIST.dump_json(items, indent=2).decode())
+        return
     if not items:
         typer.echo("No runs recorded yet.")
         return
@@ -780,6 +792,9 @@ def snapshot_backfill(
 def snapshots(
     backend: Annotated[str | None, typer.Option(help="Only this backend.")] = None,
     limit: Annotated[int, typer.Option(min=1, help="Maximum number of snapshots.")] = 20,
+    as_json: Annotated[
+        bool, typer.Option("--json", help="Print the list as JSON (an empty list if none).")
+    ] = False,
 ) -> None:
     """List calibration snapshots, newest first capture first."""
     repository = _snapshot_repository(read_only=True)
@@ -787,6 +802,9 @@ def snapshots(
         items = repository.list_snapshots(backend_name=backend, limit=limit)
     finally:
         repository.close()
+    if as_json:
+        typer.echo(_SNAPSHOT_LIST.dump_json(items, indent=2).decode())
+        return
     if not items:
         typer.echo("No snapshots recorded yet.")
         return
@@ -1320,6 +1338,27 @@ def check(
         raise typer.Exit(code=CHECK_EXIT_MET)
     if CheckOutcome.NOT_EVALUATED in outcomes:
         raise typer.Exit(code=CHECK_EXIT_NOT_EVALUATED)
+
+
+MCP_EXTRA_MESSAGE = (
+    "qivot mcp needs the mcp extra. Install it with: python -m pip install 'qivot[ibm,mcp]'"
+)
+
+
+@app.command(name="mcp")
+def mcp_server() -> None:
+    """Start the MCP server for AI agents on standard input and output (ADR 0015).
+
+    The server offers read tools only: they open the store read-only, run no workload and use
+    no network. Add it to an agent with: claude mcp add qivot -- qivot mcp
+    """
+    if importlib.util.find_spec("mcp") is None:
+        typer.echo(f"error: {MCP_EXTRA_MESSAGE}", err=True)
+        raise typer.Exit(code=2)
+    # Imported here so that every other command loads without the mcp extra.
+    from qivot.mcp.server import serve
+
+    serve()
 
 
 @app.command()

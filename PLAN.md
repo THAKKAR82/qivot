@@ -2,8 +2,9 @@
 
 **MCP (a separate feature, 2026-12-30): [ADR 0015](docs/adr/0015-mcp-server-for-ai-agents.md)
 "An MCP server for AI agents" was accepted on 2026-12-30 with the user's decisions 1 to 7.
-MCP-1 (read tools) and MCP-2 (local simulator actions) are approved and run independently of
-IQM and M2. Real-hardware runs (level 3) wait until MCP-1 and MCP-2 work on simulators (section
+MCP-1 (read tools) is built on branch `feat/mcp-1-read-tools` (2026-12-30); every criterion is
+met except the install test in the IQM environment. MCP-2 (local simulator actions) is approved
+and next. Both run independently of IQM and M2. Real-hardware runs (level 3) wait until MCP-1 and MCP-2 work on simulators (section
 "MCP" below). The IQM and M2 steps are unchanged:**
 
 **Current step: IQM-1a, offline runs on `iqm_fake_garnet` (section "IQM" below): built
@@ -2004,17 +2005,26 @@ until the server works on simulators, because it costs money.
 
 ### MCP-1 acceptance criteria (approved 2026-12-30 with ADR 0015)
 
-- [ ] An `mcp` extra with an upper bound on the major version; an install test shows whether
-      it shares an environment with the `ibm` extra and with the `iqm` extra.
-- [ ] `qivot mcp` serves the read tools of ADR 0015 section b3 on stdio, opens the store
+- [x] An `mcp` extra with an upper bound on the major version (`mcp>=2.4,<3`), also in `dev`
+      so the MCP tests run in both test environments with nothing skipped.
+- [x] It shares an environment with the `ibm` extra: `pip install -e '.[ibm,dev]'` resolved with
+      `mcp` 2.4.1, `pydantic` 2.14.4 and `qiskit-ibm-runtime` 0.50.1 (Windows, Python 3.13.17,
+      2026-12-30).
+- [ ] It shares an environment with the `iqm` extra (`pip install -e '.[iqm,dev]'`, then
+      `QIVOT_TEST_PROVIDER=iqm pytest`): not yet run.
+- [x] `qivot mcp` serves the read tools of ADR 0015 section b3 on stdio, opens the store
       read-only and exits 2 with the install command when the extra is missing.
-- [ ] Each read tool returns the same JSON as the matching `--json` option, byte for byte, on
-      the same store (golden tests).
-- [ ] No action tool is listed without its flag (MCP-2 adds them).
-- [ ] The rule sentences of ADR 0015 section b5 are in the tool descriptions, asserted by a
+- [x] Each read tool returns the same JSON as the matching `--json` option, byte for byte, on
+      the same store (`tests/test_mcp_server.py`: each tool through the SDK's in-process client
+      against the same command through the Typer runner; errors carry the command's message).
+- [x] No action tool is listed without its flag (MCP-2 adds them).
+- [x] The rule sentences of ADR 0015 section b5 are in the tool descriptions, asserted by a
       test; the server sends the instruction text at connection.
-- [ ] The architecture test rejects an `mcp` import outside `qivot/mcp/`.
-- [ ] A docs section and a README section: install, `claude mcp add`, the tools, the flags.
+- [x] The architecture test rejects an `mcp` import outside `qivot/mcp/`, and checks that
+      `qivot.cli.app` loads without the SDK.
+- [x] A README section ("AI agents (MCP, not in 0.2.0)") with install, `claude mcp add` and the
+      tools; `--json` for `runs` and `snapshots` (decision 4); a CHANGELOG entry. The flags
+      are documented with MCP-2, which adds them.
 - [ ] All gates pass, offline.
 
 ## Deferred backlog (unplanned order)

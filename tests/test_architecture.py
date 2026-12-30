@@ -90,6 +90,28 @@ def test_importing_neutral_layers_does_not_load_qiskit() -> None:
     assert out.stdout.strip() == "[]"
 
 
+def test_only_the_mcp_package_imports_the_mcp_sdk() -> None:
+    """ADR 0015, section b2: the MCP SDK is a protocol SDK, kept to qivot/mcp like a provider's."""
+    bad = [
+        f"{path.relative_to(SRC)} imports {module}"
+        for path in SRC.rglob("*.py")
+        if "mcp" not in path.relative_to(SRC).parts[:1]
+        for module in _imported_modules(path)
+        if module.split(".")[0] == "mcp"
+    ]
+    assert bad == []
+
+
+def test_the_cli_loads_without_the_mcp_sdk() -> None:
+    """Every command but qivot mcp works without the mcp extra (ADR 0015, section b1)."""
+    code = "import sys; import qivot.cli.app; print('mcp' in sys.modules)"
+    env = {"PYTHONPATH": str(SRC.parent), "SYSTEMROOT": os.environ.get("SYSTEMROOT", "")}
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, env=env, check=True
+    )
+    assert result.stdout.strip() == "False"
+
+
 def test_selectors_are_pure() -> None:
     """Selector resolution has no SQL and no provider import (ADR 0009, section 5)."""
     imported = _imported_modules(SRC / "core" / "selectors.py")

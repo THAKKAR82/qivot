@@ -42,7 +42,14 @@ ibm = [
 iqm = [
     "iqm-client[qiskit]>=37.1.1,<38",
 ]
+# The MCP server for AI agents, qivot mcp (ADR 0015). Capped at the major version whose API
+# Qivot uses; it carries an HTTP stack, so it stays out of the core install. dev includes it,
+# so the MCP tests run in both test environments with nothing skipped.
+mcp = [
+    "mcp>=2.4,<3",
+]
 dev = [
+    "mcp>=2.4,<3",
     "pytest>=8.4",
     "ruff>=0.12",
     "mypy>=1.17",

@@ -39,6 +39,10 @@ running mypy. When `CLAUDE.md` adds an experiment directory to `MYPYPATH`, add i
   scrubs the environment of the subprocess it starts. On Windows, `asyncio` imports
   `_overlapped` (Winsock), which fails with `WinError 10106` without `SYSTEMROOT`. Do not
   reduce that environment to `PYTHONPATH` alone.
+- **An asyncio test needs the socket pair exception in `tests/conftest.py`.** Windows has no
+  AF_UNIX `socket.socketpair`, so CPython builds one over loopback TCP, and every asyncio event
+  loop makes one for itself. The network guard lets only that connect through (`_socketpair`);
+  every other connect stays forbidden. The MCP tests (`tests/test_mcp_server.py`) need it.
 
 ## Store location on Windows
 

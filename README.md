@@ -240,12 +240,12 @@ both snapshots, Qivot says which of three cases it is:
 | Command | What it does | Needs `ibm` |
 |---|---|---|
 | `qivot run WORKLOAD --backend NAME` | Run a workload on a local simulator and record it. Options: `--seed`, `--seed-transpiler`, `--seed-simulator`, `--shots` (default 1000), `--optimization-level` (default 2), `--entrypoint`, `--tag KEY=VALUE`. | yes |
-| `qivot runs` | List recorded runs, newest first (`--limit`, default 20). | no |
+| `qivot runs` | List recorded runs, newest first (`--limit`, default 20; `--json` since 0.3.0). | no |
 | `qivot show RUN` | Show a run (`--json` for the full record). | no |
 | `qivot compare BASELINE CANDIDATE` | Compare two runs (`--observable`, `--verbose`, `--json`). | no |
 | `qivot snapshot capture --backend NAME` | Read a device's current calibration once and store it. Uses the network. | yes |
 | `qivot snapshot backfill --backend NAME --days N` | Look up past calibration documents (`--step-hours`, `--max-requests`, `--pause`). Uses the network. | yes |
-| `qivot snapshots` | List stored snapshots (`--backend`, `--limit`). | no |
+| `qivot snapshots` | List stored snapshots (`--backend`, `--limit`; `--json` since 0.3.0). | no |
 | `qivot snapshot show SNAPSHOT` | Show a snapshot (`--json`). | no |
 | `qivot snapshot compare BASELINE CANDIDATE --footprint-run RUN` | Compare two snapshots for a run's footprint (`--allow-footprint-backend-mismatch`, `--verbose`, `--json`). | no |
 | `qivot snapshot compare-run RUN SNAPSHOT` | Compare a fake-backend run's frozen calibration with a live snapshot (`--verbose`, `--json`). | no |
@@ -254,6 +254,7 @@ both snapshots, Qivot says which of three cases it is:
 | `qivot check FILE` | Evaluate the conditions written in a check file against stored records (`--as-of TIME`, `--verbose`, `--json`). Not in 0.2.0. | no |
 | `qivot snapshot export SNAPSHOT --fixture PATH` | Write a sanitized test fixture, for developers. | yes |
 | `qivot browse` (or `qivot` alone) | Open the interactive command hub in a terminal. Since 0.2.0. | no |
+| `qivot mcp` | Start the MCP server for AI agents on stdio (needs the `mcp` extra). Since 0.3.0. | no |
 | `qivot where` | Print the path of the store file in use. | no |
 | `qivot doctor` | Check the installation, the saved account and the store. | no |
 
@@ -301,6 +302,25 @@ is met, 4 when none is met and at least one could not be evaluated, 2 for an inv
 1 for a damaged store. The first three lines always give the count and names of each
 outcome. Qivot sends no notification: your script, cron job or CI job acts on the exit code
 or on the JSON (`--json`). Nothing is stored. See ADR 0013 in the repository.
+
+### AI agents (MCP, not in 0.2.0)
+
+`qivot mcp` starts a Model Context Protocol server, so an AI agent such as Claude Code or
+Cursor can call Qivot directly and read its results as JSON. Install the `mcp` extra and add
+the server to your agent:
+
+```bash
+python -m pip install 'qivot[ibm,mcp]'
+claude mcp add qivot -- qivot mcp
+```
+
+The server offers read tools only: `list_runs`, `show_run`, `compare_runs`,
+`list_snapshots`, `show_snapshot`, `compare_snapshots`, `compare_run_with_snapshot`,
+`calibration_ages`, `evaluate_checks` and `store_location`. Each returns the same JSON as
+the matching command with `--json`. The tools open the store read-only. They run no
+workload and use no network. The tool descriptions tell the agent Qivot's rules: report what
+differs and by how much, read the sampling floor before it discusses a result difference, and
+state the limitations that apply. See ADR 0015 in the repository.
 
 ### Interactive terminal
 

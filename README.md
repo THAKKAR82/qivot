@@ -10,9 +10,14 @@ immutable, inspectable record of each run (source, environment, circuits, compil
 backend calibration and counts) and compares two records section by section, so you can see
 what changed, and by how much, before you decide what it means.
 
-Qivot is at version 0.2.0 and runs on Python 3.12 and 3.13. Today it supports IBM Quantum
-through Qiskit: workloads run on local simulators of IBM devices, and calibration is read from
-the devices themselves. Its core is provider-neutral.
+Qivot is at version 0.3.0 and runs on Python 3.12 and 3.13. Its core is provider-neutral, and
+it supports two providers through Qiskit:
+
+- **IBM Quantum:** workloads run on local simulators of IBM devices, and calibration is read
+  from the devices themselves.
+- **IQM, on simulated devices only:** workloads run on the fake IQM devices that ship with
+  IQM's `iqm-client` package, on your machine. Qivot reads no live IQM data and runs nothing
+  on IQM hardware.
 
 ## Install
 
@@ -24,18 +29,34 @@ simulators and read IBM calibration data:
 python -m pip install 'qivot[ibm]'
 ```
 
+With the `iqm` extra, Qivot can run workloads on IQM's simulated devices (`iqm_fake_adonis`,
+`iqm_fake_apollo`, `iqm_fake_aphrodite`, `iqm_fake_deneb` and `iqm_fake_garnet`). It reads no
+live IQM data and runs nothing on IQM hardware:
+
+```bash
+python -m pip install 'qivot[iqm]'
+```
+
+**The two extras cannot be installed together.** The `iqm` extra needs `iqm-client` 37, which
+needs older versions of Qiskit and pydantic than the `ibm` extra allows. To use both providers,
+make two virtual environments, one per extra. Both use the same store, so a run recorded in
+one environment is listed, shown and compared in the other (the IQM quickstart below shows
+it).
+
 The core install has no provider SDK. It lists, shows and compares runs and snapshots that are
-already in your store, and runs `qivot where` and `qivot doctor`:
+already in your store, and runs `qivot check`, `qivot where` and `qivot doctor`:
 
 ```bash
 python -m pip install qivot
 ```
 
-`qivot run`, `qivot snapshot capture`, `qivot snapshot backfill`, `qivot snapshot export` and
-`qivot snapshot ages --workload` need the extra. Without it they exit with code 2 and print the
-install command. The `ibm` extra installs `qiskit`, `qiskit-ibm-runtime` (below 0.51, the
-version whose behavior Qivot verifies) and `qiskit-aer`. The distribution, the command and the
-Python package are all named `qivot`. Qivot was called QCI before version 0.1.0 was released.
+`qivot run` needs the extra of the backend's provider. `qivot snapshot capture`, `qivot
+snapshot backfill`, `qivot snapshot export` and `qivot snapshot ages --workload` need the `ibm`
+extra. Without the extra they need, they exit with code 2 and print the install command. The
+`ibm` extra installs `qiskit`, `qiskit-ibm-runtime` (below 0.51, the version whose behavior
+Qivot verifies) and `qiskit-aer`. The `iqm` extra installs `iqm-client[qiskit]` (37.1.1 or a
+later 37 release; Qivot was checked with 37.1.1). The distribution, the command and the Python
+package are all named `qivot`. Qivot was called QCI before version 0.1.0 was released.
 
 ## Quickstart (about five minutes)
 
@@ -107,6 +128,30 @@ qivot snapshot capture --backend ibm_fez
 qivot snapshot compare-run latest ibm_fez:latest
 ```
 
+### IQM quickstart (simulated devices only)
+
+This part runs on IQM's fake Garnet device, a simulator on your machine; nothing is sent to
+IQM. It needs a second virtual environment: the `iqm` extra cannot share one with the `ibm`
+extra. In the directory that holds `bell.py`, open a new terminal (or run `deactivate` first),
+then:
+
+```bash
+python3 -m venv qivot-iqm-env
+source qivot-iqm-env/bin/activate
+python -m pip install 'qivot[iqm]'
+qivot doctor
+qivot run bell.py --backend iqm_fake_garnet --seed 7
+qivot run bell.py --backend iqm_fake_garnet --seed 7
+qivot runs
+qivot compare 'iqm_fake_garnet:latest~1' iqm_fake_garnet:latest
+```
+
+The IQM fakes ignore a simulator seed, so `--seed` sets only the transpiler seed, and the two
+runs sample independently; `qivot run` prints a note that says so. `qivot runs` also lists the
+IBM runs from the quickstart above: both environments use the same store. `qivot compare`
+compares IQM qubits by name (`QB4`), with the Qiskit index beside it, and labels the
+hardware values as the fake's simulator model inputs, not device measurements.
+
 ## Core ideas
 
 ### Runs
@@ -126,7 +171,9 @@ Runs are immutable: Qivot writes each record once and never edits or deletes it.
 stops with an error after its workload loaded is still recorded, with the stage where it
 stopped and the error. `--seed N` seeds both the transpiler and the simulator;
 `--seed-transpiler` and `--seed-simulator` set one stage each and take precedence for it, so
-you can vary one source of randomness while holding the other fixed.
+you can vary one source of randomness while holding the other fixed. The IQM fakes ignore a
+simulator seed, so there `--seed` sets only the transpiler seed, no simulator seed is
+recorded, and `--seed-simulator` is refused.
 
 ### Comparisons
 
@@ -179,6 +226,16 @@ resources that are in both runs' footprints, one resource with itself: Qivot nev
 calibration of qubit 3 in one run with qubit 5 in another. When two runs used different
 qubits, the comparison says so and compares only what they share. A missing calibration value
 is reported as unavailable, never as 0.
+
+IQM runs are compared by component name, translated with each run's own stored map from
+Qiskit indexes to IQM names. The same qubit at another index is a renumbering, reported as a
+note and not as a change; runs on different devices are not compared at all, even when both
+have a qubit named `QB1`; and a computational resonator, such as Deneb's `CR1`, is never
+called a qubit. The compilation section still compares the stored layouts by index.
+
+A circuit with no measurements is recorded with no counts and a note that says so, on every
+provider. Values a simulator returns for classical bits that no operation wrote are kept in
+the record, but never as counts.
 
 The summary gives, for each calibration parameter of the footprint (grouped by qubit or
 operation, parameter name and unit), how many resources were compared and how many differ,
@@ -237,58 +294,72 @@ both snapshots, Qivot says which of three cases it is:
 
 ## Command reference
 
-| Command | What it does | Needs `ibm` |
+| Command | What it does | Needs an extra |
 |---|---|---|
-| `qivot run WORKLOAD --backend NAME` | Run a workload on a local simulator and record it. Options: `--seed`, `--seed-transpiler`, `--seed-simulator`, `--shots` (default 1000), `--optimization-level` (default 2), `--entrypoint`, `--tag KEY=VALUE`. | yes |
+| `qivot run WORKLOAD --backend NAME` | Run a workload on a local simulator and record it. Options: `--seed`, `--seed-transpiler`, `--seed-simulator` (not on IQM fakes), `--shots` (default 1000), `--optimization-level` (default 2), `--entrypoint`, `--tag KEY=VALUE`. | `ibm` or `iqm`, by backend |
 | `qivot runs` | List recorded runs, newest first (`--limit`, default 20). | no |
 | `qivot show RUN` | Show a run (`--json` for the full record). | no |
 | `qivot compare BASELINE CANDIDATE` | Compare two runs (`--observable`, `--verbose`, `--json`). | no |
-| `qivot snapshot capture --backend NAME` | Read a device's current calibration once and store it. Uses the network. | yes |
-| `qivot snapshot backfill --backend NAME --days N` | Look up past calibration documents (`--step-hours`, `--max-requests`, `--pause`). Uses the network. | yes |
+| `qivot snapshot capture --backend NAME` | Read an IBM device's current calibration once and store it. Uses the network. | `ibm` |
+| `qivot snapshot backfill --backend NAME --days N` | Look up past IBM calibration documents (`--step-hours`, `--max-requests`, `--pause`). Uses the network. | `ibm` |
 | `qivot snapshots` | List stored snapshots (`--backend`, `--limit`). | no |
 | `qivot snapshot show SNAPSHOT` | Show a snapshot (`--json`). | no |
 | `qivot snapshot compare BASELINE CANDIDATE --footprint-run RUN` | Compare two snapshots for a run's footprint (`--allow-footprint-backend-mismatch`, `--verbose`, `--json`). | no |
 | `qivot snapshot compare-run RUN SNAPSHOT` | Compare a fake-backend run's frozen calibration with a live snapshot (`--verbose`, `--json`). | no |
 | `qivot snapshot ages SNAPSHOT --footprint-run RUN` | Report the calibration ages of a run's footprint in a snapshot, beside stored intervals (`--as-of TIME`, `--history-days N`, `--verbose`, `--json`). Needs a stored snapshot; capturing one needs an IBM Quantum account, free or paid. Since 0.2.0. | no |
-| `qivot snapshot ages SNAPSHOT --workload PATH` | Pre-flight: the same report for the qubits one offline compilation against the snapshot chooses, with nothing executed (`--seed`, `--seed-transpiler`, `--optimization-level`, `--entrypoint`, and the options above). Since 0.2.0. | yes |
-| `qivot check FILE` | Evaluate the conditions written in a check file against stored records (`--as-of TIME`, `--verbose`, `--json`). Not in 0.2.0. | no |
-| `qivot snapshot export SNAPSHOT --fixture PATH` | Write a sanitized test fixture, for developers. | yes |
+| `qivot snapshot ages SNAPSHOT --workload PATH` | Pre-flight: the same report for the qubits one offline compilation against the snapshot chooses, with nothing executed (`--seed`, `--seed-transpiler`, `--optimization-level`, `--entrypoint`, and the options above). Since 0.2.0. | `ibm` |
+| `qivot check FILE` | Evaluate the conditions written in a check file against stored records (`--as-of TIME`, `--verbose`, `--json`). Since 0.3.0. | no |
+| `qivot snapshot export SNAPSHOT --fixture PATH` | Write a sanitized test fixture, for developers. | `ibm` |
 | `qivot browse` (or `qivot` alone) | Open the interactive command hub in a terminal. Since 0.2.0. | no |
 | `qivot where` | Print the path of the store file in use. | no |
-| `qivot doctor` | Check the installation, the saved account and the store. | no |
+| `qivot doctor` | Check the installation, both extras, the saved IBM account and the store. | no |
 
 `capture`, `backfill` and `export` take `--account NAME`, the name of a saved IBM account
 (default `default-ibm-quantum-platform`). Exit codes: 0 when the command did what was asked;
 1 when something was not found, a selector is ambiguous, a run stopped with an error, a
 capture or lookup request returned an error, the store is damaged, or a `qivot doctor` check
-reports a problem; 2 for a usage error, a workload that cannot be loaded, a missing `ibm`
-extra, or a backend that `capture` or `backfill` does not accept (a fake, a simulator, or a
-lookup beyond the device's verified depth). `qivot check` also uses 3 and 4 (below).
+reports a problem; 2 for a usage error, a workload that cannot be loaded, a missing extra,
+a backend name the environment does not list, or a backend that `capture` or `backfill` does
+not accept (a fake, a simulator, or a lookup beyond the device's verified depth). `qivot
+check` also uses 3 and 4 (below).
 
-### Checks (not in 0.2.0)
+### Checks (since 0.3.0)
 
 `qivot check FILE` reads conditions you write in a small TOML file, kept in version control,
 and reports for each one "condition met", "condition not met" or "could not be evaluated".
-This version checks the calibration of the qubits and gates a stored run used: a reported
-value beyond a limit (`calibration_value`), or a value dated more than a number of hours
-before the check (`calibration_age`). Every number is yours; Qivot suggests none. All names,
-IDs and numbers below are made up:
+It runs only when you run it, and it sends no notification. This version checks the IBM
+calibration of the qubits and gates a stored run used: a reported value beyond a limit
+(`calibration_value`), or a value dated more than a number of hours before the check
+(`calibration_age`). Every number is yours; Qivot suggests none, and the limit below is made
+up. In the IBM environment of the quickstart, in the directory that holds `bell.py`:
 
-```toml
+```bash
+RUN=$(qivot run bell.py --backend fake_fez --seed 7)
+cat > checks.toml <<EOF
 schema = "qivot.checks.1"
 
 [[check]]
 name = "cz-error"
 kind = "calibration_value"
-device = "ibm_example"
-footprint_run = "01JEXAMPLEF00T000000000001"   # a full run ID
-operation = "cz"                               # omit for a qubit parameter such as T1
+device = "ibm_fez"
+footprint_run = "$RUN"
+operation = "cz"
 parameter = "gate_error"
-unit = ""                                      # as the provider reports it; "" is no unit
-when = "any_above"                             # or "any_below"
+unit = ""
+when = "any_above"
 limit = 0.005
-snapshot_max_age_hours = 26                    # or "no_limit"
+snapshot_max_age_hours = 26
+EOF
+qivot check checks.toml
 ```
+
+`footprint_run` is a full run ID (here the one `qivot run` printed). Leave `operation` out for
+a qubit parameter such as T1; `unit` is as the provider reports it, and `""` is no unit;
+`when` is `any_above` or `any_below`; `snapshot_max_age_hours` may be `"no_limit"`. Without a
+stored snapshot of `ibm_fez`, as here, the check could not be evaluated: the report says "no
+snapshot of ibm_fez is stored" and the command exits 4. With an IBM Quantum account, `qivot
+snapshot capture --backend ibm_fez` stores one, and the same command then reports "condition
+met" (exit 3) or "condition not met" (exit 0).
 
 The check uses the device's snapshot with the newest live capture at or before the check
 time, and is not evaluated when that capture is more than `snapshot_max_age_hours` old (a
@@ -309,7 +380,8 @@ keys and Enter to run a workload, browse saved runs and snapshots, compare runs,
 snapshot. Choose a saved record to view details, see its JSON, or open related actions. The hub
 asks for confirmation before executing a workload, capturing calibration, or exporting a fixture.
 Without the `ibm` extra, choosing an action that needs it shows the install command at once,
-before any question. "Run workload" suggests `fake_fez` as the backend.
+before any question. "Run workload" suggests `fake_fez` as the backend, or `iqm_fake_garnet`
+in an environment with the `iqm` extra, where it asks only for a transpiler seed.
 
 "Calibration ages", on the main menu and in the menu of a chosen snapshot, runs
 `qivot snapshot ages` for a stored run or for a new circuit (a workload file, with an optional
@@ -358,7 +430,10 @@ candidates, and nothing is selected.
 - **It does not explain why.** A calibration difference next to a result difference is
   reported as two facts. Qivot makes no claim that one produced the other.
 - **It does not run on quantum hardware.** `qivot run` executes only on local simulators.
-  `capture` and `backfill` read published calibration and run nothing on a device.
+  `capture` and `backfill` read published IBM calibration and run nothing on a device. For
+  IQM, Qivot uses only the simulated devices of `iqm-client`: it reads no live IQM data.
+- **It does not watch for you.** `qivot check` evaluates its conditions when you run it and
+  sends no notification; a script, cron job or CI job of yours acts on its exit code.
 - **It does not send your data anywhere.** There is no telemetry, no account system, no
   hosted service and no update check. `qivot snapshot capture` and `qivot snapshot backfill` are
   the only commands that use the network, and they only read from IBM.
@@ -382,12 +457,15 @@ candidates, and nothing is selected.
 - **Credentials.** Qivot uses only accounts saved with `QiskitRuntimeService.save_account`,
   selected by name. It never asks for, stores, logs or prints a token, and never reads
   credentials from environment variables. `qivot doctor` reports saved accounts by name only.
+  Where the `iqm` extra is installed, it says whether `IQM_TOKEN` or `IQM_TOKENS_FILE` is set,
+  without reading the value; no Qivot command uses an IQM service.
   Credential-like values in calibration payloads (tokens, instance CRNs, URLs, emails) are
   replaced with a `{"$redacted": ...}` marker before anything is stored.
 - **IBM data stays local.** Calibration you capture or backfill is IBM's data, provided under
   IBM's terms. Qivot keeps it in your local store and never uploads it, and
   `qivot snapshot export` refuses backfilled data. The Qivot packages themselves contain no IBM
-  calibration data.
+  or IQM calibration data. An IQM run records the error profile of the fake device it ran on,
+  from the installed `iqm-client` package, never data from an IQM device.
 
 ## License and contributing
 

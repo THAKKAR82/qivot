@@ -56,7 +56,9 @@ qivot snapshot capture --backend ibm_fez
 qivot snapshot ages ibm_fez:latest --footprint-run latest
 ```
 
-M2 adds a command for checks the user writes; its name and shape are decided in its ADR.
+`qivot check FILE` (M2a, since 0.3.0) evaluates checks the user writes against stored
+records. The same `run`, `runs`, `show` and `compare` work on IQM's simulated devices, in an
+environment with the `iqm` extra (since 0.3.0; no live IQM data).
 
 V1 is delivered in small slices, which `PLAN.md` tracks:
 
@@ -72,8 +74,8 @@ V1 is delivered in small slices, which `PLAN.md` tracks:
 | R1 (done; 0.2.0 on PyPI) | Packaging, the per-user store, `where`, `doctor`, selectors and summary-first output |
 | PR #10 (done) | The interactive terminal hub (`qivot`, `qivot browse`) |
 | M1.6 (done) | `snapshot ages`: measurement ages for a footprint, stored re-measurement intervals, and pre-flight for a workload file. The modeled no-error probability is designed (ADR 0012) and deferred |
-| M2 (M2a done; M2b waits for IQM-1b) | Alerts: checks the user writes, evaluated against stored records (`qivot check`) |
-| Next provider | An IQM adapter as the second provider (design: ADR 0014, accepted), then CUDA-Q |
+| M2 (M2a done, in 0.3.0) | Alerts: checks the user writes, evaluated against stored records (`qivot check`) |
+| IQM (IQM-1a and IQM-1b done, in 0.3.0) | IQM as the second provider, on simulated devices only: runs on IQM's five fake devices, compared by component name (ADR 0014); IQM observations (IQM-2) next, then CUDA-Q |
 | Deferred | M0.5 archival and richer measurement; the modeled no-error probability |
 
 ## Who it is for, initially

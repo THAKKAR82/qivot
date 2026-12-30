@@ -98,10 +98,11 @@ MYPYPATH=src:experiments/repeated_sampling:experiments/calibration_history .venv
 .venv/bin/pytest -q
 ```
 
-Tests are offline: they use IBM fake backends and seeded local simulation, a session guard
-blocks the IBM client, saved accounts and network connections, and every test runs with a
-fresh empty `HOME`. `tests/test_distribution_contents.py` builds the sdist and the wheel and
-checks that they hold exactly the allow-listed files and no IBM data.
+Tests are offline: they use IBM and IQM fake backends and seeded local simulation, a session
+guard blocks the IBM client, saved accounts, IQM token variables and network connections, and
+every test runs with a fresh empty `HOME`. IQM tests run in a second environment with the `iqm`
+extra (`QIVOT_TEST_PROVIDER=iqm`; `CLAUDE.md` gives the commands). `tests/test_distribution_contents.py` builds the sdist and the wheel and
+checks that they hold exactly the allow-listed files and no IBM or IQM data.
 `tests/test_readme.py` runs the README quickstart's offline commands.
 
 ## Running the CLI from a checkout

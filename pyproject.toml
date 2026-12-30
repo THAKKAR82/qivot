@@ -26,6 +26,12 @@ dependencies = [
     "openqasm3[parser]>=1.0.1,<2",
 ]
 
+[project.urls]
+Homepage = "https://qivot.vercel.app/"
+Repository = "https://github.com/THAKKAR82/qivot"
+Changelog = "https://github.com/THAKKAR82/qivot/blob/main/CHANGELOG.md"
+Issues = "https://github.com/THAKKAR82/qivot/issues"
+
 [project.optional-dependencies]
 # Provider SDKs: needed by qivot run, snapshot capture, snapshot backfill and snapshot export
 # (ADR 0009, section 2). qiskit-ibm-runtime is capped at the minor version whose behavior was

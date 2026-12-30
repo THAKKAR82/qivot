@@ -101,8 +101,9 @@ static and dynamic quantum architectures and the error profile, through the IQM 
 `to_jsonable` (tags `$uuid`, `$items` for non-string keys, `$enum`, beside IBM's).
 
 **Doctor and hub per provider** (IQM-1b, F5). `qivot doctor` reports each extra (in one
-environment the other extra's line is the expected note) and whether `IQM_TOKEN` or
-`IQM_TOKENS_FILE` is set, looking up the name only, never the value. The hub's "Run
+environment the other extra's line is the expected note) and, only where the `iqm` extra is
+installed (user decision, 2026-12-30), whether `IQM_TOKEN` or `IQM_TOKENS_FILE` is set,
+looking up the name only, never the value. The hub's "Run
 workload" suggests a backend of an installed provider, checks the name as `qivot run` does
 (`_run_provider`), and asks only for the transpiler seed where a simulator seed is not
 applied.
@@ -154,8 +155,13 @@ stored record:
    and the note "the circuit has no measurements: no counts are recorded" under
    `provider_metadata.qivot_no_measurements`. It is never reported as a provider failure, and
    counts are never invented: register values that no measurement wrote (an IBM fake returns
-   zeros for them) are kept raw under the note, never as counts. A circuit with control flow
-   is left alone, since it may measure inside a body.
+   zeros for them) are kept raw under the note, never as counts. "No measurements" means the
+   adapter knows that no operation of the circuit that ran can write a classical bit
+   (`CompiledCircuit.writes_no_classical_bit`), decided from what each operation is, never
+   from its name: the Qiskit adapters accept only gates, barriers, delays and resets
+   (`adapters/qiskit_common/classical.py`). Any other operation, such as a measurement, IBM's
+   mid-circuit measurement `measure_2`, a `Store`, a control-flow body or an unknown
+   instruction, keeps the counts (release 0.3.0, fix 6).
 6. A provider error produces a clear Qivot message (`run failed at stage ...`), and the
    provider's original exception type and message are kept in the failed run's record.
 

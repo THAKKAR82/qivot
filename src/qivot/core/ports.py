@@ -50,6 +50,10 @@ class ResolvedBackend:
 class CompiledCircuit:
     record: CompilationRecord
     native: object
+    writes_no_classical_bit: bool = False
+    """True only when the adapter knows that no operation of the compiled circuit can write a
+    classical bit; False when one can or when that is uncertain. Qivot's rule for a circuit
+    with no measurements applies only when it is True (``core/measurements.py``)."""
 
 
 @dataclass(frozen=True)

@@ -12,6 +12,7 @@ from qiskit_ibm_runtime import fake_provider
 from qiskit_ibm_runtime.fake_provider.fake_backend import FakeBackendV2
 
 from qivot.adapters.qiskit_common.circuits import layout_of, native_circuit
+from qivot.adapters.qiskit_common.classical import writes_no_classical_bit
 from qivot.adapters.qiskit_common.workload import QiskitWorkloadLoader
 from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
 from qivot.adapters.qiskit_ibm.jsonable import to_jsonable
@@ -152,7 +153,11 @@ class QiskitTranspiler:
             layout=layout_of(compiled),
             duration_ms=duration_ms,
         )
-        return CompiledCircuit(record=record, native=compiled)
+        return CompiledCircuit(
+            record=record,
+            native=compiled,
+            writes_no_classical_bit=writes_no_classical_bit(compiled),
+        )
 
 
 class QiskitSamplerExecutor:

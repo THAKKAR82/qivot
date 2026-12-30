@@ -9,7 +9,7 @@ from typing import Any
 from qivot import __version__
 from qivot.core.hashing import hash_json
 from qivot.core.ids import new_run_id
-from qivot.core.measurements import has_no_measurements, without_counts
+from qivot.core.measurements import without_counts
 from qivot.core.ports import (
     CompiledCircuit,
     ExecutionOutput,
@@ -150,7 +150,7 @@ class RunService:
             captured.output = self._adapter.executor.execute(
                 captured.compiled, captured.resolved, request.execution_config
             )
-            if has_no_measurements(captured.compiled.record.output):
+            if captured.compiled.writes_no_classical_bit:
                 captured.output = without_counts(captured.output)
             finished_at = datetime.now(UTC)
             captured.execution = ExecutionRecord(

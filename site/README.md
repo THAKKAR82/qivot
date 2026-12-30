@@ -1,9 +1,11 @@
 # Website
 
-The static landing page for Qivot: `index.html` and the docs page `docs.html`, with `styles.css`, `docs.css` and their scripts
-(`script.js`, `terminal.js`, `bloch-sphere.js`, `quotes.js`, `story.js`, `theme.js`, `clocks.js`, `docs.js`) the portrait data in
+The static landing page for Qivot: `index.html`, the docs page `docs.html` and `company-facts.html`, with `styles.css`, `docs.css`,
+`facts.css` and their scripts
+(`script.js`, `terminal.js`, `bloch-sphere.js`, `quotes.js`, `story.js`, `theme.js`, `clocks.js`, `docs.js`, `facts.js`) the portrait data in
 `portraits/` the tab icon `favicon.svg` and the university logos in `logos/` (from Wikimedia Commons
-and Wikipedia, where Waterloo's logo is marked fair use).
+and Wikipedia, where Waterloo's logo is marked fair use; York's logo is public domain on Commons, with a
+`viewBox` added so it scales).
 `site-config.js` holds the outbound links and must stay free of secrets.
 
 The site is independent of the Python package: it has no build step, is never included in

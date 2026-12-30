@@ -3,13 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f5f5f2" />
+    <meta name="theme-color" content="#0e1013" />
     <meta name="description" content="Qivot documentation: install Qivot, record quantum runs, compare them, check calibration ages and drive Qivot from Python." />
     <title>Docs | Qivot</title>
     <script>
-      // Set the theme before first paint (saved choice, else the system setting), so there is no flash.
+      // Set the theme before first paint, so there is no flash: a saved choice, else dark.
       try { var saved = localStorage.getItem("qivot-theme"); } catch (e) {}
-      document.documentElement.dataset.theme = saved === "dark" || saved === "light" ? saved : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -99,6 +99,7 @@
           <a href="#exit-codes">Exit codes</a>
           <a href="#data">Data and privacy</a>
           <a href="#limits">What Qivot does not do</a>
+          <a href="./company-facts.html">Company facts</a>
         </div>
       </nav>
       <div class="docs-scrim" hidden></div>

@@ -194,3 +194,45 @@ def test_the_offline_quickstart_runs_as_written(tmp_path: Path) -> None:
     assert (work / "bell.py").is_file()
     # No store in the working directory: loading the workload writes only its bytecode.
     assert {p.name for p in work.iterdir()} <= {"bell.py", "__pycache__"}
+
+
+def _subsection(text: str, heading: str) -> str:
+    start = text.index(f"\n{heading}\n")
+    ends = [i for i in (text.find("\n## ", start + 1), text.find("\n### ", start + 1)) if i != -1]
+    return text[start : min(ends) if ends else len(text)]
+
+
+def bell_block() -> str:
+    (block,) = [b for b in _bash_blocks(quickstart()) if b.startswith("cat > bell.py")]
+    return block
+
+
+def check_example() -> str:
+    (block,) = _bash_blocks(_subsection(_text(), "### Checks (since 0.3.0)"))
+    return block
+
+
+@pytest.mark.skipif(
+    os.name != "posix" or shutil.which("bash") is None, reason="the example is a bash script"
+)
+def test_the_check_example_runs_as_written(tmp_path: Path) -> None:
+    """Offline there is no stored snapshot of ibm_fez: the check is not evaluated, exit 4."""
+    home, work = tmp_path / "home", tmp_path / "work"
+    home.mkdir()
+    work.mkdir()
+    bin_dir = _shim(tmp_path / "bin")
+    env = {
+        "PATH": f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}",
+        "HOME": str(home),
+        "LANG": os.environ.get("LANG", "C.UTF-8"),
+    }
+    script = "set -euo pipefail\n" + bell_block() + check_example()
+    result = subprocess.run(
+        ["bash", "-c", script], cwd=work, env=env, capture_output=True, text=True, timeout=600
+    )
+    assert result.returncode == 4, result.stdout + result.stderr
+    assert result.stdout.startswith("0 met\n0 not met\n1 could not be evaluated: cz-error\n")
+    assert "Reason: no snapshot of ibm_fez is stored" in result.stdout
+    checks = (work / "checks.toml").read_text(encoding="utf-8")
+    assert re.search(r'^footprint_run = "[0-9A-Z]{26}"$', checks, flags=re.MULTILINE)
+    assert "limit = 0.005" in checks

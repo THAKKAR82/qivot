@@ -12,7 +12,9 @@ A member is reported when:
 2. it is not on the allow-list;
 3. it is byte-identical (SHA-256) to a file under ``tests/fixtures/``;
 4. its bytes match an IBM payload marker (whitespace-tolerant) or contain a SQLite header;
-5. it contains the committed fixture's own ``last_update_date`` value.
+5. it contains the committed fixture's own ``last_update_date`` value;
+6. it contains the IQM run fixtures' device label or one of their error-profile T1 values
+   (release 0.3.0: no IQM device or fake-profile data in a package).
 """
 
 import hashlib
@@ -36,6 +38,13 @@ import qivot
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests" / "fixtures"
 IBM_FEZ = FIXTURES / "snapshots" / "synthetic_ibm_fez.json"
+IQM_RUNS = sorted((FIXTURES / "iqm").glob("*.json"))
+PROJECT_URLS = {
+    "Homepage": "https://qivot.vercel.app/",
+    "Repository": "https://github.com/THAKKAR82/qivot",
+    "Changelog": "https://github.com/THAKKAR82/qivot/blob/main/CHANGELOG.md",
+    "Issues": "https://github.com/THAKKAR82/qivot/issues",
+}
 VERSION = qivot.__version__
 SDIST_PREFIX = f"qivot-{VERSION}/"
 DIST_INFO = f"qivot-{VERSION}.dist-info/"
@@ -128,8 +137,20 @@ def fixture_stamp() -> bytes:
     return value.encode()
 
 
+@cache
+def iqm_markers() -> tuple[bytes, ...]:
+    """The IQM run fixtures' device label and T1 values, as their JSON writes them."""
+    markers: set[bytes] = set()
+    for path in IQM_RUNS:
+        raw = json.loads(path.read_text(encoding="utf-8"))["backend_snapshot"]["provider_raw"]
+        markers.add(json.dumps(raw["static_quantum_architecture"]["dut_label"]).encode())
+        markers.update(json.dumps(v).encode() for v in raw["error_profile"]["t1s"].values())
+    assert len(markers) > 10
+    return tuple(sorted(markers))
+
+
 def findings(archive: Archive) -> list[str]:
-    """Every member that meets any of the five conditions, one line per condition."""
+    """Every member that meets any of the six conditions, one line per condition."""
     found: list[str] = []
     for name, data in sorted(archive.members.items()):
         where = f"{archive.kind}: {name}"
@@ -144,6 +165,9 @@ def findings(archive: Archive) -> list[str]:
                 found.append(f"{where}: matches {marker.pattern!r}")
         if fixture_stamp() in data:
             found.append(f"{where}: contains the fixture's last_update_date")
+        for value in iqm_markers():
+            if value in data:
+                found.append(f"{where}: contains IQM fixture value {value.decode()}")
     return found
 
 
@@ -227,7 +251,9 @@ def test_wheel_is_typed_and_licensed(built: Built) -> None:
     assert "Name: qivot\n" in metadata
     assert f"Version: {VERSION}\n" in metadata
     assert "License-Expression: Apache-2.0\n" in metadata
-    assert "Project-URL" not in metadata
+    # Release 0.3.0 (user's step prompt, 2026-12-30): the project URLs, exactly these four.
+    urls = [line for line in metadata.splitlines() if line.startswith("Project-URL: ")]
+    assert urls == [f"Project-URL: {name}, {url}" for name, url in PROJECT_URLS.items()]
 
 
 def test_build_writes_nothing_in_the_working_tree(built: Built) -> None:
@@ -299,3 +325,17 @@ def test_scanner_reports_a_store_and_a_tagged_date() -> None:
     reported = findings(Archive("wheel", members))
     for name in members:
         assert [line for line in reported if line.startswith(f"wheel: {name}: matches")], name
+
+
+def test_scanner_reports_iqm_fixture_values() -> None:
+    """Check 6: an IQM error profile copied into a module, compact or indented."""
+    raw = json.loads(IQM_RUNS[0].read_text(encoding="utf-8"))["backend_snapshot"]["provider_raw"]
+    members = {
+        "qivot/profile.py": f"PROFILE = {json.dumps(raw['error_profile']['t1s'])}\n".encode(),
+        "qivot/label.py": json.dumps(raw["static_quantum_architecture"], indent=2).encode(),
+        "qivot/clean.py": b"X = 1\n",
+    }
+    reported = findings(Archive("wheel", members))
+    assert [line for line in reported if line.startswith("wheel: qivot/profile.py: contains IQM")]
+    assert [line for line in reported if line.startswith("wheel: qivot/label.py: contains IQM")]
+    assert not [line for line in reported if line.startswith("wheel: qivot/clean.py")]

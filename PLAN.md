@@ -1,7 +1,8 @@
 # PLAN
 
 **Current step: release 0.3.0, part 1, preparation and rehearsal (section "Release 0.3.0"
-below), on branch `chore/release-0.3.0` (2026-12-30). Part 2, the release files built from
+below): done on branch `chore/release-0.3.0` (2026-12-30), every acceptance criterion met,
+waiting for the user's review. Next sub-step: release 0.3.0 part 2. Part 2, the release files built from
 the merged commit, follows only with the user's approval; nothing is tagged or uploaded by
 an agent. IQM-2, IQM observations offline (ADR 0014 build plan step 3), is not started and
 needs the user's approval. IQM-1b is done (2026-12-30): an outside check reproduced it
@@ -2096,48 +2097,57 @@ pushes, merges or uploads. The MCP branches are not part of 0.3.0, and `site/` i
 
 Records:
 
-- [ ] IQM-1b is marked done; the user's answers on its open questions and the decision of
+- [x] IQM-1b is marked done; the user's answers on its open questions and the decision of
       2026-12-30 on live IQM data are recorded here and in ADR 0014 (documentation only).
-- [ ] The IQM fixture README says that commit `0ae9677` is `9a65b5e` on `main`.
-- [ ] `qivot doctor` shows the IQM token line only where the `iqm` extra is installed.
+- [x] The IQM fixture README says that commit `0ae9677` is `9a65b5e` on `main`.
+- [x] `qivot doctor` shows the IQM token line only where the `iqm` extra is installed.
 
 Fix 6, the no-measurement rule:
 
-- [ ] The rule no longer looks for an operation named `measure`. It applies only when the
+- [x] The rule no longer looks for an operation named `measure`. It applies only when the
       adapter knows that no operation of the circuit that ran can write a classical bit,
       decided from what each operation is; when that is uncertain, the counts are kept.
-- [ ] Tested with IBM's `measure_2` (`MidCircuitMeasure`) as far as it can be tested
+- [x] Tested with IBM's `measure_2` (`MidCircuitMeasure`) as far as it can be tested
       offline. No IBM golden file changes.
 
 Release content:
 
-- [ ] `__version__` is `0.3.0`. `CHANGELOG.md` has a `[0.3.0] - <date>` entry, with an empty
+- [x] `__version__` is `0.3.0`. `CHANGELOG.md` has a `[0.3.0] - <date>` entry, with an empty
       `Unreleased` section above it, that covers `qivot check`, IQM on simulated devices,
       comparison by name, the no-measurement rule (including what changed for IBM), and the
       doctor and hub changes.
-- [ ] The README says how to install for IBM and for IQM, in separate environments that
+- [x] The README says how to install for IBM and for IQM, in separate environments that
       share one store, and has a short, tested IQM quickstart and a short, tested `qivot
       check` example with made-up limits. It states plainly: IQM support is for simulated
       devices only, with no live IQM data or hardware; `qivot check` runs only when you run
       it and sends no notification; the two extras cannot be installed together.
-- [ ] `[project.urls]` names the GitHub repository, `https://qivot.vercel.app/`, the
+- [x] `[project.urls]` names the GitHub repository, `https://qivot.vercel.app/`, the
       changelog and the issue tracker.
-- [ ] README, docs, `NOTICE` and the package metadata hold no wording that 0.3.0 makes wrong
+- [x] README, docs, `NOTICE` and the package metadata hold no wording that 0.3.0 makes wrong
       ("IBM only", "test release", "unreleased" and the like); `site/` is not edited, and
       what the website needs is listed for the teammate.
 
 Rehearsal (files in a temporary folder; not the release):
 
-- [ ] The wheel and the sdist are built once, with the pinned build environment, from a
+- [x] The wheel and the sdist are built once, with the pinned build environment, from a
       fresh clone of the committed branch tip; both hashes are recorded. `twine check
       --strict` and the archive test pass, and neither file holds IBM or IQM device data.
-- [ ] From the built wheel, in fresh environments outside the repository with an empty
+- [x] From the built wheel, in fresh environments outside the repository with an empty
       `HOME`: core only, the `ibm` extra and the `iqm` extra. Every README command is run
       exactly as written, and each exit code is recorded.
-- [ ] Upgrade: a store created by qivot 0.2.0 from PyPI is opened with 0.3.0, and every run
+- [x] Upgrade: a store created by qivot 0.2.0 from PyPI is opened with 0.3.0, and every run
       reads the same. What 0.2.0 does with a store written by 0.3.0 is recorded.
-- [ ] All gates pass in both environments, with the neutral-wording check against
+- [x] All gates pass in both environments, with the neutral-wording check against
       `origin/main`.
+
+Results (2026-12-30; ADR 0009, "Release 0.3.0 part 1 rehearsal"): wheel
+`6cafe139…a366cbdf6` and sdist `04c33fdc…366c4b98` (hashes in full in
+ADR 0009); archive test 10 passed; `twine check --strict` exit 0; no IBM or IQM device data;
+README commands from the wheel on Python 3.13.18 and 3.12.16 with the expected exit codes
+(`snapshot capture` not run: an IBM call); a 0.2.0 store reads the same in 0.3.0 (29 of 30
+outputs byte-identical, `doctor` differing in the version and the iqm line), and 0.2.0
+reads a 0.3.0 store with exit 0 everywhere, comparing IQM runs by index. Part 2 waits for
+the user's approval after the merge.
 
 ## Deferred backlog (unplanned order)
 

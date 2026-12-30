@@ -38,7 +38,7 @@
           <a href="#problem">Problem</a>
           <a href="#features">Features</a>
           <a href="#example">Demo</a>
-          <a href="#direction">Roadmap</a>
+          <a href="#direction">Thesis</a>
           <a href="./docs.html">Docs</a>
         </nav>
         <div class="header-actions">
@@ -51,7 +51,7 @@
         <a href="#problem">Problem</a>
         <a href="#features">Features</a>
         <a href="#example">Demo</a>
-        <a href="#direction">Roadmap</a>
+        <a href="#direction">Thesis</a>
         <a href="./docs.html">Docs</a>
       </nav>
     </header>
@@ -375,14 +375,18 @@
         </div>
       </section>
 
-      <section class="direction-section" id="direction">
+      <section class="direction-section" id="direction" aria-labelledby="thesis-title">
         <div class="shell direction-layout">
-          <div class="direction-copy"><p class="section-label"><span class="label-num">06</span>Principles and roadmap</p><h2>Never more than the evidence supports.</h2><p>Every number states how it was obtained: measured, calculated or statistical. "Changed" never quietly becomes "worse," and a correlation is never presented as a cause. Where the data cannot support a number, Qivot says so. It works with IBM Quantum through Qiskit today, and its core is built for other providers.</p></div>
-          <div class="direction-stages">
-            <div class="direction-stage stage-now"><span>Today · built</span><h3>Record and compare</h3><p>Run records, comparisons with the luck check, live and historical IBM calibration, simulator checks, calibration ages and pre-flight.</p></div>
-            <div class="direction-stage"><span>Next</span><h3>Alerts and automatic checks</h3><p>You set the limits; Qivot flags what crosses them. Each new version is checked against a trusted group of past runs, not one lucky run. Support for NVIDIA CUDA-Q.</p></div>
-            <div class="direction-stage"><span>Later</span><h3>Shared proof</h3><p>Signed records that travel with a result, so anyone can verify how it was produced. Controlled re-runs that separate the program, the compiler and the machine.</p></div>
+          <div class="direction-copy">
+            <p class="section-label"><span class="label-num">06</span>Thesis</p>
+            <h2 id="thesis-title">Every quantum result should come with proof of how it was made.</h2>
+            <p>Version history made code trustworthy once people could share and review it. Quantum results need the same: a record of what ran, on which qubits, against which calibration, that anyone can check. Qivot never claims more than that record supports. Every number says how it was obtained, and a correlation is never presented as a cause.</p>
           </div>
+          <ol class="direction-stages thesis-steps">
+            <li class="direction-stage stage-now"><span><b>1</b> Today</span><h3>A tool</h3><p>One researcher records every run and compares any two. Built: run records, the luck check, IBM calibration, simulator checks, data ages and pre-flight.</p></li>
+            <li class="direction-stage"><span><b>2</b> Next</span><h3>A team habit</h3><p>Every important program is checked automatically against a trusted group of past runs, with alerts when results or calibration drift. Support for NVIDIA CUDA-Q.</p></li>
+            <li class="direction-stage"><span><b>3</b> Later</span><h3>A shared standard</h3><p>Papers, vendors and customers attach a signed Qivot record to a result, and anyone can verify how it was produced.</p></li>
+          </ol>
         </div>
       </section>
 

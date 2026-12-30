@@ -672,6 +672,7 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 .clock-city { color: var(--ink-2); }
 .clock time { color: var(--ink); font: 500 13px var(--mono); font-variant-numeric: tabular-nums; }
 .footer-inner > a:last-child { text-decoration: none; }
+.footer-link { margin-left: 8px; color: var(--ink-2); text-underline-offset: 3px; }
 .footer-inner > a:last-child:hover { color: var(--muted); }
 
 @media (max-width: 720px) {

@@ -1,9 +1,8 @@
-// Light and dark themes. The inline script in each page's <head> sets data-theme before first
-// paint (from a saved choice, else the system setting); this module wires the toggle, follows the
-// system setting until the visitor picks one, and tells the canvases to repaint.
+// Light and dark themes. Dark is the default. The inline script in each page's <head> sets
+// data-theme before first paint (a saved choice, else dark); this module wires the switch and tells
+// the canvases to repaint.
 
 const root = document.documentElement;
-const system = window.matchMedia("(prefers-color-scheme: dark)");
 const STORAGE_KEY = "qivot-theme";
 
 function saved() {
@@ -40,8 +39,4 @@ for (const button of document.querySelectorAll("[data-theme-toggle]")) {
   });
 }
 
-system.addEventListener("change", (event) => {
-  if (!saved()) apply(event.matches ? "dark" : "light");
-});
-
-apply(saved() || (system.matches ? "dark" : "light"));
+apply(saved() || "dark");

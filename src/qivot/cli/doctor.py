@@ -256,14 +256,17 @@ def check_legacy(legacy: list[Path]) -> list[Check]:
 
 def run_checks(inputs: DoctorInputs) -> list[Check]:
     extra_check = check_ibm_extra(inputs.missing_sdk_modules(), inputs.version_of)
+    missing_iqm = inputs.missing_iqm_modules()
+    # The token line only where the iqm extra is installed (user decision, 2026-12-30).
+    iqm_token = [] if missing_iqm else [check_iqm_token(inputs.variable_is_set)]
     return [
         check_python(inputs.python_version),
         check_package(inputs.version_of),
         check_core(inputs.version_of),
         extra_check,
         check_account(extra_check, inputs.account_lister),
-        check_iqm_extra(inputs.missing_iqm_modules(), inputs.version_of),
-        check_iqm_token(inputs.variable_is_set),
+        check_iqm_extra(missing_iqm, inputs.version_of),
+        *iqm_token,
         *check_store(inputs.location),
         *check_legacy(inputs.legacy),
     ]

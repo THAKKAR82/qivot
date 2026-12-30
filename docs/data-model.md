@@ -75,7 +75,9 @@ For a transpiled circuit, `num_qubits` is Qiskit's circuit width. On IQM's Deneb
 computational resonator `CR1` (7), while `Backend.num_qubits` is 6. When the compiled circuit
 uses IQM's `move` gate, `exporter.name` is `qiskit.qasm3 basis_gates=U,move` (IQM-1b, F8).
 
-A circuit with no measurements is recorded with `counts` `{}`, `total_shots` 0 and
+A circuit with no measurements (no operation of the circuit that ran can write a classical
+bit; `docs/architecture.md`, provider conformance rule 5) is recorded with `counts` `{}`,
+`total_shots` 0 and
 `provider_metadata.qivot_no_measurements` = `{"note": ..., "unmeasured_register_values":
 ...}`. The second key holds the values a provider returned for registers that no measurement
 wrote, if any, and is never read as counts (`core/measurements.py`, IQM-1b).

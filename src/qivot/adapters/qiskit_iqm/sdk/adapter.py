@@ -17,6 +17,7 @@ from iqm.qiskit_iqm import IQMFakeBackend, transpile_to_IQM
 from qiskit import QuantumCircuit
 
 from qivot.adapters.qiskit_common.circuits import layout_of, native_circuit
+from qivot.adapters.qiskit_common.classical import writes_no_classical_bit
 from qivot.adapters.qiskit_common.summarize import summarize_circuit
 from qivot.adapters.qiskit_common.workload import QiskitWorkloadLoader
 from qivot.adapters.qiskit_iqm.adapter_ids import PROVIDER_ID
@@ -140,7 +141,11 @@ class IqmTranspiler:
             layout=layout_of(compiled),
             duration_ms=duration_ms,
         )
-        return CompiledCircuit(record=record, native=compiled)
+        return CompiledCircuit(
+            record=record,
+            native=compiled,
+            writes_no_classical_bit=writes_no_classical_bit(compiled),
+        )
 
 
 def split_counts(counts: dict[str, int], circuit: QuantumCircuit) -> dict[str, dict[str, int]]:
@@ -168,10 +173,11 @@ class IqmFakeRunExecutor:
         circuit = native_circuit(compiled.native)
         job = native.run(circuit, shots=config.shots)
         result = job.result()
-        # Without a measurement the fake has no counts and get_counts raises "No counts for
-        # experiment"; Qivot's rule for such a circuit records no counts (core/measurements).
+        # When no operation can write a classical bit the fake has no counts, and get_counts
+        # raises "No counts for experiment"; Qivot's rule for such a circuit records no counts
+        # (core/measurements). When that is uncertain, the counts are read.
         counts: dict[str, dict[str, int]] = {}
-        if circuit.count_ops().get("measure"):
+        if not compiled.writes_no_classical_bit:
             raw_counts = result.get_counts()
             counts = split_counts({str(k): int(v) for k, v in raw_counts.items()}, circuit)
         for register, register_counts in counts.items():

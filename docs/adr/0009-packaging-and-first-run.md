@@ -1482,6 +1482,89 @@ below were made outside this repository's sessions.
 - **R1d and R1** are done (2026-12-29). R1c's open name check criterion is superseded by
   this record.
 
+### Release 0.3.0 part 1 rehearsal (2026-12-30)
+
+Run by Claude Code on branch `chore/release-0.3.0`, with the process of section 8 and its
+pinned build environment. Rehearsal files only, built in a temporary folder outside the
+repository: not the release. Nothing was uploaded, tagged or pushed; no IBM or IQM service
+was called; `~/.qci-live`, `~/qci-archive` and `~/qivot-release` were not opened. Every
+command ran with a new, empty `HOME` and, where a store was used, a temporary `QIVOT_HOME` or
+the per-user default inside that `HOME`.
+
+- **Project URLs (decided 2026-12-30 by the user).** 0.3.0 adds `[project.urls]`: the
+  website `https://qivot.vercel.app/`, the GitHub repository, the changelog and the issue
+  tracker. Section 8's statement that "the metadata has no project URLs" describes R1c;
+  the archive test now checks exactly these four `Project-URL` lines.
+- **Build.** One build, by a script that halts at the first failed check: a fresh clone of
+  the repository with commit `d8343b6` (`d8343b6e1f2d2d128cf5d700aeddb65cee118f81`, tree
+  `1e1e764a503b0a956e43809ef18b926c69514629`) checked out by full ID, clean before and after;
+  Homebrew Python 3.13.18 and its bundled pip wheel (`47980dce…`) checked; the requirements
+  taken from the block in section 8 of that clone and installed with `--require-hashes`;
+  `pip list` exactly the nine pinned packages; `pip check` clean.
+  - `qivot-0.3.0-py3-none-any.whl`, 228382 bytes, SHA-256
+    `6cafe139b5a5d40cc5755bf6e869c80366241cd51622c01ff92b093a366cbdf6`
+  - `qivot-0.3.0.tar.gz`, 197979 bytes, SHA-256
+    `04c33fdcae1b8f1cdab17f5d5bcab2143057ab20b86882f73d4933aa6a7c4b98`
+
+  The later commits of the branch change no packaged file (only `PLAN.md`, this ADR and
+  tests); a rebuild from the branch tip gave the same two hashes (below).
+- **Archive test** over those files (`QIVOT_DIST_DIR`): 10 passed, with the new sixth
+  condition (the IQM run fixtures' device label and T1 values) and the four project URLs.
+  `twine check --strict` (twine 7.0.0): exit 0 for both files.
+- **No device data.** Both files hold 202 members: Python modules, `py.typed`, the README,
+  the changelog, the license files and the build metadata; no JSON, database, CSV or other
+  data file. A separate scan found none of 3709 values from every IBM fake's properties file
+  in `qiskit-ibm-runtime` 0.50.1 (each `last_update_date` and T1 value), and none of 88 T1
+  and T2 values of the five IQM fakes in `iqm-client` 37.1.1.
+- **Clean-machine test from the wheel,** on Python 3.13.18 and 3.12.16, each session in a
+  new empty `HOME` with `PYTHONPATH` and `QIVOT_HOME` unset, in a working directory outside
+  the repository. Three environments per session share the per-user store, as the README
+  says: `ibm` extra, `iqm` extra, core only. The commands were read from the README of the
+  built commit and run as written, except that each install line installed the built wheel
+  (`'qivot[EXTRA] @ file:///…'`) instead of the PyPI release. Not run: `qivot snapshot
+  capture --backend ibm_fez` (an IBM service call) and the Python block that saves an IBM
+  account. Both sessions gave the same exit codes:
+  - IBM quickstart: `python3 --version`, the venv, the install, `doctor`, `where`, the
+    workload, both runs, `runs`, the three comparisons: 0. `doctor` again: 0. `snapshot
+    compare-run latest ibm_fez:latest`: 1 (no snapshot of `ibm_fez` stored). The check
+    example: `RUN=$(qivot run …)` 0, the file 0, `qivot check checks.toml` 4 ("no snapshot of
+    ibm_fez is stored").
+  - IQM quickstart: the venv, the install, `doctor` (the iqm extra ok on iqm-client 37.1.1,
+    the IQM token line not set), both Garnet runs (with the seed note), `runs` (the IBM runs
+    listed too), `compare` (footprint and hardware unchanged, values labeled simulator model
+    inputs): 0. `qivot run bell.py --backend fake_fez` there: 2, naming the five IQM names
+    and the separate `ibm` environment. `qivot check checks.toml`: 4.
+  - Core only: `doctor`, `where`, `runs`, `show latest`, an IBM and an IQM `compare`: 0;
+    `qivot check checks.toml`: 4; `qivot run` on `fake_fez` and on `iqm_fake_garnet`, and
+    `snapshot ages --workload`: 2, each naming the extra it needs.
+  - `qivot where` named a path under the temporary `HOME`; no traceback; nothing was written
+    in the working directory but the workload, the check file and the environments.
+- **Upgrade from 0.2.0.** The 0.2.0 wheel was downloaded from PyPI (SHA-256 `7f4b00de…07af5b4`,
+  the recorded hash) and installed with the `ibm` extra in a fresh environment. It created a
+  store with six runs: two Bell runs, a circuit with classical bits and no measurement (which
+  0.2.0 stores with counts `{"c": {"00": 1000}}`), a circuit without classical bits, a run on
+  an unknown backend (failed), and a `measure_2` circuit on `fake_kingston` (failed at
+  execute: Aer does not know `measure_2`). 0.2.0 and 0.3.0 then read it with `doctor`,
+  `runs`, `show` and `show --json` of every run, and `compare` (text, `--json`, `--verbose`)
+  of five pairs. Every command gave the same exit code in both versions, and 29 of the 30
+  outputs were byte-identical; `doctor` differs only in the version and the new `iqm extra`
+  note. The run 0.2.0 stored with counts for a circuit without measurement reads unchanged:
+  stored runs are never rewritten. The store's SHA-256 was the same before and after.
+- **0.2.0 reading a store written by 0.3.0.** 0.3.0 added, to a copy of that store, IBM runs
+  (Bell, no measurement, no classical bits, `measure_2`) and IQM runs (two Garnet, one
+  Deneb, one Garnet without measurement). 0.2.0 read it: every command exited 0, every `show
+  --json` equaled 0.3.0's, and the store bytes were unchanged. It differs where expected:
+  `show` of a run under the no-measurement rule lacks the note line; it compares IQM pairs
+  by Qiskit index and reports no hardware ("no calibration reader for provider
+  'qiskit_iqm'"); and for a pair of an IBM and an IQM run it reports the footprint as
+  `changed`, where 0.3.0 reports `not_comparable` (different devices).
+- **For a new user.** The IQM install pulls `iqm-client` 37 with Qiskit 2.1 into its own
+  environment. Asking for both extras in one environment (`pip install --dry-run
+  'qivot[ibm,iqm] @ file:///…'`, checked 2026-12-30) stops with "Cannot install
+  iqm-client[qiskit]==37.1.1 and qivot[ibm,iqm]==0.3.0 because these package versions have
+  conflicting dependencies" (`ResolutionImpossible`, exit 1); the README says so first. The README's PyPI install lines install 0.2.0 until
+  0.3.0 is uploaded.
+
 ## Consequences
 
 - **Good:** a user installs with one command, can read and compare records without the

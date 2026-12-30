@@ -1,9 +1,10 @@
 # PLAN
 
-**MCP-design (2026-12-30): [ADR 0015](docs/adr/0015-mcp-server-for-ai-agents.md) "An MCP
-server for AI agents" is proposed on branch `docs/mcp-server-design` (documentation only) and
-waits for the user's review and the decisions in its section e, including where MCP-1 goes
-relative to IQM-1b and M2b (section "MCP" below). The current step is unchanged:**
+**MCP (a separate feature, 2026-12-30): [ADR 0015](docs/adr/0015-mcp-server-for-ai-agents.md)
+"An MCP server for AI agents" was accepted on 2026-12-30 with the user's decisions 1 to 7.
+MCP-1 (read tools) and MCP-2 (local simulator actions) are approved and run independently of
+IQM and M2. Real-hardware runs (level 3) wait until MCP-1 and MCP-2 work on simulators (section
+"MCP" below). The IQM and M2 steps are unchanged:**
 
 **Current step: IQM-1a, offline runs on `iqm_fake_garnet` (section "IQM" below): built
 on branch `feat/iqm-1a-offline-runs` (2026-12-28) with the user's additions; every criterion
@@ -1970,18 +1971,21 @@ Docs and gates:
       provider 'qiskit_iqm'"); an IQM run against an IBM run gives a changed footprint and the
       cross-provider hardware result.
 
-## MCP: an MCP server for AI agents (user decision, 2026-12-30; MCP-design proposed)
+## MCP: an MCP server for AI agents (user decision, 2026-12-30; MCP-design done)
 
 **Goal:** let an AI agent (Claude Code, Cursor and others) call Qivot directly through the
 Model Context Protocol, and get Qivot's records and comparisons as structured data with the
 same evidence labels and limitations as `--json`. Design:
-[ADR 0015](docs/adr/0015-mcp-server-for-ai-agents.md), proposed 2026-12-30. The user chose an
+[ADR 0015](docs/adr/0015-mcp-server-for-ai-agents.md), accepted 2026-12-30 with the user's
+decisions 1 to 7. The user chose an
 MCP server over an agent skill file (2026-12-30). Steps, each with its own approval: MCP-1
 (the `mcp` extra, `qivot mcp` and the read tools), MCP-2 (the local action tools behind
 `--allow-run` and `--allow-network`). Running jobs on real hardware (level 3) is not
 planned: it needs its own ADR and D29 first (ADR 0015, section g).
 
-**Order:** not decided. ADR 0015 recommends MCP-1 after IQM-1b and before M2b (question e1).
+**Order (user decision, 2026-12-30):** MCP is a separate feature. It does not wait on IQM or
+M2, and they do not wait on it. MCP-1 and MCP-2 are approved. Level 3 (real hardware) waits
+until the server works on simulators, because it costs money.
 
 ### MCP-design acceptance criteria (from the user's request, 2026-12-30)
 
@@ -1995,10 +1999,10 @@ planned: it needs its own ADR and D29 first (ADR 0015, section g).
 - [x] Offline tests planned; questions for the user with recommendations; a build plan.
 - [x] The `mcp` package's metadata read from PyPI (2026-12-30); no dependency added, no
       version bump, no code.
-- [ ] The user reviews ADR 0015, answers section e, and accepts or revises it. Then MCP-1
-      needs its own approval.
+- [x] The user reviews ADR 0015, answers section e, and accepts or revises it. (2026-12-30:
+      accepted with decisions 1 to 7; MCP-1 and MCP-2 approved.)
 
-### MCP-1 acceptance criteria (draft; to be approved with ADR 0015)
+### MCP-1 acceptance criteria (approved 2026-12-30 with ADR 0015)
 
 - [ ] An `mcp` extra with an upper bound on the major version; an install test shows whether
       it shares an environment with the `ibm` extra and with the `iqm` extra.

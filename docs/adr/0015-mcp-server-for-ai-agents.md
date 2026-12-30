@@ -1,7 +1,9 @@
 # ADR 0015: An MCP server for AI agents
 
-- **Status:** Proposed
-- **Date:** 2026-12-30 (proposed)
+- **Status:** Accepted
+- **Date:** 2026-12-30 (proposed); 2026-12-30 (accepted with the user's decisions; see
+  "Acceptance of 2026-12-30" at the end, which takes precedence over any earlier wording it
+  contradicts)
 - **Milestone:** MCP-design (`PLAN.md`), branch `docs/mcp-server-design`. Documentation only:
   no code, extra or dependency is added by this ADR.
 
@@ -204,7 +206,18 @@ All tests stay offline (CLAUDE.md rule 6):
   and the estimated cost, and that the agent cannot answer for the user.
 - A record for every submitted job, with the provider job ID, in the same immutable store.
 
-## Status of this ADR
+## Acceptance of 2026-12-30
 
-Proposed. The user reviews it, answers the questions in section e, and accepts or revises it.
-MCP-1 then needs its own approval.
+The user accepted this ADR on 2026-12-30 with these decisions:
+
+1. **Order (e1):** MCP is a separate feature. It does not wait on IQM-1b or M2b, and they do
+   not wait on it.
+2. **Tool names (e2):** plain names, as recommended.
+3. **Pre-flight (e3):** behind `--allow-run`, as recommended.
+4. **List JSON (e4):** `qivot runs` and `qivot snapshots` get `--json` in MCP-1, as
+   recommended.
+5. **Transport (e5):** stdio only, as recommended.
+6. **Level 3 (section g):** deferred. Real-hardware runs cost money. The server must first work
+   on simulators (MCP-1 and MCP-2). Level 3 is not planned until then.
+7. **Approval to build:** MCP-1 and MCP-2 are approved, to show that the server works on
+   simulators.

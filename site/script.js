@@ -44,6 +44,35 @@ desktopNav.addEventListener("change", (event) => {
   if (event.matches) setMenu(false);
 });
 
+// "Copy" on the install command shows "Copied" for 1.5 s.
+const copyStatus = document.querySelector("[data-copy-status]");
+for (const button of document.querySelectorAll(".copy-button")) {
+  let reset;
+  button.addEventListener("click", async () => {
+    const text = button.dataset.copy;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.append(field);
+      field.select();
+      document.execCommand("copy");
+      field.remove();
+    }
+    clearTimeout(reset);
+    button.querySelector("[data-copy-label]").textContent = "Copied";
+    copyStatus.textContent = `Copied: ${text}`;
+    reset = setTimeout(() => {
+      button.querySelector("[data-copy-label]").textContent = "Copy";
+      copyStatus.textContent = "";
+    }, 1500);
+  });
+}
+
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 // Explainers ("What's this?" on the sphere, "Who is this?" on the portrait).

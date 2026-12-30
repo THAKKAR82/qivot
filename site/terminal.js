@@ -59,7 +59,7 @@ if (section) {
         { at: "Oldest:", text: "The oldest value on those qubits, and how old it is." },
         { at: "qubit T2                2", text: "Every parameter group: its age at capture, and now." },
       ],
-      callout: "Before anything runs: which qubits your program would use, and how old their calibration is.",
+      callout: "Before the program runs, Qivot shows which qubits it would use and how old their calibration is.",
     },
   };
 
@@ -90,7 +90,7 @@ if (section) {
         { at: "logical circuit: changed", text: "So the circuit itself changed." },
         { at: "Monte Carlo p", text: "Chance alone almost never produces a gap this large." },
       ],
-      callout: "The code was edited, and the gap is far larger than chance alone would produce.",
+      callout: "Someone changed the code, and the gap is much larger than chance alone produces.",
     },
     qubits: {
       status: "partially_comparable",
@@ -108,7 +108,7 @@ if (section) {
       notes: [
         { at: "compilation: changed", text: "A different transpiler seed…" },
         { at: "physical footprint: changed", text: "…put the program on different physical qubits." },
-        { at: "hardware (footprint-scoped)", text: "So calibration is compared only on the qubits both runs share." },
+        { at: "hardware (footprint-scoped)", text: "Qivot compares calibration only for the qubits that both runs used." },
       ],
       callout: "Same code, different qubits. Qivot compares hardware data only for the qubits both runs used.",
     },
@@ -126,7 +126,7 @@ if (section) {
         { at: "execution: changed", text: "Only the sampling seed differs." },
         { at: "Monte Carlo p", text: "A gap this size is common from chance alone." },
       ],
-      callout: "Only the sampling seed differed, and the gap is well within what chance alone produces.",
+      callout: "Only the sampling seed was different, and chance alone often produces a gap this size.",
     },
     missing: {
       status: "partially_comparable",
@@ -145,9 +145,9 @@ if (section) {
       resultHi: [0],
       notes: [
         { at: "compilation: unavailable", text: "The second run stopped before it compiled." },
-        { at: "result distribution: unavailable", text: "Qivot says what it can't compare, instead of guessing." },
+        { at: "result distribution: unavailable", text: "Qivot shows what it cannot compare. It does not guess." },
       ],
-      callout: "The second run failed before it compiled. Qivot says what it can't compare instead of guessing.",
+      callout: "The second run failed before it compiled. Qivot shows what it cannot compare, and does not guess.",
     },
   };
 

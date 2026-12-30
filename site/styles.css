@@ -152,8 +152,21 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 .hero h1 { max-width: none; margin: 0 0 24px; font-size: 48px; font-weight: 650; line-height: .95; letter-spacing: -.045em; }
 .hero-description { max-width: 38ch; margin: 0; color: var(--ink); font-size: 20px; font-weight: 450; line-height: 1.35; text-wrap: pretty; }
 .hero-eyebrow { margin: 0 0 20px; color: var(--q); font: 500 13px/1.4 var(--mono); letter-spacing: .04em; text-transform: uppercase; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+/* The install command, copyable, between the paragraph and the buttons. */
+.hero-install { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-top: 32px; padding: 6px 6px 6px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.hero-install code { overflow-x: auto; color: var(--ink); font: 500 15px/1.4 var(--mono); white-space: nowrap; scrollbar-width: none; }
+.install-prompt { color: var(--ink-3); user-select: none; }
+.copy-button { flex: none; height: 34px; margin-left: 12px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--tint); color: var(--ink-2); font: 500 13px var(--sans); }
+.copy-button:hover { color: var(--ink); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .hero-meta { margin: 20px 0 0; color: var(--ink-2); font-size: 14px; }
+/* Where Qivot is used: a quiet row of university logos under the hero, in grey to suit the page. */
+.used-by { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
+.used-by-label { margin: 0; color: var(--ink-3); font: 500 12px var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.used-by-list { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; margin: 0; padding: 0; list-style: none; }
+.used-by img { display: block; height: 28px; width: auto; filter: grayscale(1) contrast(1.1); opacity: .7; transition: opacity .2s ease; }
+.used-by img:hover { opacity: 1; }
+:root[data-theme="dark"] .used-by img { filter: grayscale(1) invert(1) brightness(1.1); opacity: .75; }
 
 /* Buttons: one solid, one outlined. */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border: 1px solid var(--ink); border-radius: 10px; font-size: 16px; font-weight: 550; letter-spacing: -.01em; text-decoration: none; white-space: nowrap; transition: background-color .15s ease, color .15s ease, transform .15s ease; }
@@ -173,8 +186,8 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
   .hero { min-height: calc(100svh - var(--header-height)); grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); column-gap: clamp(40px, 5vw, 96px); align-items: center; align-content: center; padding-block: clamp(24px, 4vh, 48px); }
   .hero-copy { grid-column: 1; grid-row: 1; max-width: none; }
   /* One line beside the sphere: the size follows the column width (cqi), capped at 96px. */
-  /* Two lines on desktop, "Why did my quantum / result change?"; the size fits the longer line to the column. */
-  .hero h1 { font-size: min(96px, max(52px, 6.4vw), 11.1cqi); }
+  /* Two lines on desktop, "See what changed between / two quantum runs."; the size fits the longer line to the column. */
+  .hero h1 { font-size: min(84px, max(44px, 5vw), 8.4cqi); }
   .hero-h1-line { display: block; white-space: nowrap; }
   .hero-description { font-size: clamp(20px, 1.7vw, 26px); }
   .sphere-stage { grid-column: 2; grid-row: 1; justify-self: center; width: min(100%, 560px, 64svh); }
@@ -629,6 +642,18 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 .direction-stage h3 { margin: 0 0 .1rem; font-size: var(--fs-small); }
 .direction-stage p { margin: 0; color: var(--body); font-size: var(--fs-small); line-height: 1.45; }
 .stage-now > span { color: var(--muted); }
+/* Thesis: one column, read top to bottom; then the path, read left to right. */
+.thesis .direction-copy h2 { max-width: 20ch; text-wrap: balance; }
+.thesis .direction-copy > p:last-child { max-width: 56ch; margin: 20px 0 0; color: var(--ink-2); font-size: var(--fs-body); line-height: 1.5; }
+.thesis-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; margin: clamp(40px, 6vw, 64px) 0 0; padding: 0; border: 0; list-style: none; }
+.thesis-steps .direction-stage { display: block; padding: 20px 0 0; border: 0; border-top: 2px solid var(--line); }
+.thesis-steps .stage-now { border-top-color: var(--q); }
+.thesis-steps .direction-stage > span { display: flex; align-items: baseline; gap: 10px; color: var(--ink-2); font: 500 13px var(--mono); letter-spacing: .04em; text-transform: uppercase; }
+.thesis-steps .direction-stage > span b { color: var(--ink); font-weight: 600; }
+.thesis-steps .stage-now > span { color: var(--q); }
+.thesis-steps .direction-stage h3 { margin: 10px 0 6px; font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+.thesis-steps .direction-stage p { max-width: 34ch; margin: 0; color: var(--ink-2); font-size: 16px; line-height: 1.5; }
+@media (min-width: 760px) { .thesis-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; } }
 
 
 .site-footer { padding-block: 1.8rem; background: var(--paper); border-top: 1px solid var(--line); }

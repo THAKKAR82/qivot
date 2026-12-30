@@ -7,6 +7,11 @@ it was run (each record's git provenance names that commit, with `dirty=false`).
 them to read IQM runs in the IBM environment, where the IQM SDK is not installed (ADR 0014,
 section a).
 
+The commit those records name, `0ae9677`, is a commit of the IQM-1a branch. The rebase merge
+gave it a new ID on `main`: it is `9a65b5e` there, with the same tree
+(`3a2bc3817f964acca4915056bb6f0bab7a04c1e1`, checked 2026-12-30). The records are kept as
+they were written (user decision, 2026-12-30).
+
 ## Source and license
 
 The backend data in each record (`backend_snapshot.provider_raw`: the error profile, the

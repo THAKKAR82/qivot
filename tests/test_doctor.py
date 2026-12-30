@@ -376,3 +376,25 @@ def test_doctor_on_the_store_leaves_its_bytes_unchanged(
     assert "ok       store: runs healthy, schema version 1, 1 runs" in result.stdout
     assert (tmp_path / "qci.db").read_bytes() == before
     assert sorted(p.name for p in tmp_path.iterdir()) == ["qci.db"]
+
+
+@pytest.mark.parametrize("missing", [["iqm.iqm_client", "iqm.qiskit_iqm"], ["iqm.qiskit_iqm"]])
+def test_the_iqm_token_line_appears_only_where_the_iqm_extra_is_installed(
+    tmp_path: Path, missing: list[str]
+) -> None:
+    """User decision, 2026-12-30: not installed or partly installed, no token line, and no
+    variable is looked up."""
+    looked_up: list[str] = []
+
+    def is_set(name: str) -> bool:
+        looked_up.append(name)
+        return True
+
+    checks = doctor.run_checks(
+        inputs(tmp_path, missing_iqm_modules=lambda: missing, variable_is_set=is_set)
+    )
+    assert by_name(checks, "IQM token") == []
+    assert len(by_name(checks, "iqm extra")) == 1
+    assert looked_up == []
+    installed = doctor.run_checks(inputs(tmp_path, variable_is_set=is_set))
+    assert one(installed, "IQM token").outcome == "note"

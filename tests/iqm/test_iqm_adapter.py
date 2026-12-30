@@ -11,6 +11,7 @@ import pytest
 from qiskit import ClassicalRegister, QuantumCircuit, QuantumRegister
 from typer.testing import CliRunner
 
+import qivot
 from qivot.adapters.qiskit_iqm.backends import FAKE_CLASSES
 from qivot.adapters.qiskit_iqm.jsonable import from_jsonable
 from qivot.adapters.qiskit_iqm.sdk.adapter import split_counts
@@ -110,7 +111,7 @@ def test_the_record_of_an_iqm_fake_run(store: Path) -> None:
     assert ("QB1", "QB2") in profile["two_qubit_gate_depolarizing_error_parameters"]["cz"]
     packages = r["provenance"]["environment"]["packages"]
     assert {"iqm-client", "qiskit", "qiskit-aer"} <= set(packages)
-    assert packages["qci"] == "0.3.0.dev0"
+    assert packages["qci"] == qivot.__version__
 
 
 def test_the_transpiler_seed_is_honored(store: Path) -> None:

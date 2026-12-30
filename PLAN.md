@@ -1,10 +1,16 @@
 # PLAN
 
-**Current step: IQM-1b, comparison by name, the five IQM fakes, provider conformance tests,
-doctor and hub per provider (section "IQM" below): done on branch
-`feat/iqm-1b-compare-by-name` (2026-12-29), every acceptance criterion met, waiting for the
-user's review. Next sub-step: IQM-2, IQM observations offline (ADR 0014 build plan step 3),
-not started; it needs the user's approval. IQM-1a is done (2026-12-29): an
+**Current step: release 0.3.0, part 1, preparation and rehearsal (section "Release 0.3.0"
+below), on branch `chore/release-0.3.0` (2026-12-30). Part 2, the release files built from
+the merged commit, follows only with the user's approval; nothing is tagged or uploaded by
+an agent. IQM-2, IQM observations offline (ADR 0014 build plan step 3), is not started and
+needs the user's approval. IQM-1b is done (2026-12-30): an outside check reproduced it
+from an identical copy of the branch (both test suites, the cross-environment check, and
+edited records for renumbering, changed values and damaged maps), and the user merged it
+after all four CI checks passed. The user's decision of 2026-12-30 on live IQM data (section
+"IQM", ADR 0014) replaces the earlier terms gate: private, read-only live capture from the
+user's own account, once IQM-2 is built, with nothing from it committed, published or
+exposed to an AI agent until IQM agrees in writing. IQM-1a is done (2026-12-29): an
 outside check reproduced it from an identical copy of the branch (both test suites, the
 cross-environment check, and 0.2.0 reading the store), and the user merged it after all four
 CI checks passed. IQM-design
@@ -1805,7 +1811,7 @@ live capture is possible.
       over Python's digit limit and deeply nested values give exit 2, not a traceback. No
       "Watched" line when nothing matched. Durations of 72 h or more also give days.
 
-## IQM: the second provider (user decision, 2026-12-28; IQM-design done)
+## IQM: the second provider (user decision, 2026-12-28; IQM-design, IQM-1a and IQM-1b done)
 
 **Goal:** record and compare runs on IQM devices with the same records and rules as IBM,
 without IBM- or IQM-shaped assumptions in the core. Design:
@@ -1824,6 +1830,32 @@ IQM-2 into IQM-1b, because hardware comparison needs it. README changes for IQM 
 
 **Terms gate (user decision, 2026-12-28):** no live IQM data is captured, stored, committed
 or published until IQM answers the questions of ADR 0014 section i and the user approves it.
+(Replaced 2026-12-30 by the decision below, as far as capture and local storage go.)
+
+**Live IQM data (user decision, 2026-12-30; ADR 0014, "Decision of 2026-12-30").** IQM has
+not answered yet.
+
+- The user approves live, read-only capture from the user's own IQM account, for private
+  testing on the user's own computer, once IQM-2 is built. This replaces the earlier rule
+  that nothing is captured before IQM answers.
+- Until IQM agrees in writing, no live IQM data, and no statistics derived from it, is
+  committed, published, shown in a demo, used in a commercial product or exposed to an AI
+  agent.
+- Live IQM data goes in its own store, separate from the default one. No MCP or agent
+  feature may read that store.
+- The user runs every live command. No agent handles the user's token.
+- `main` also holds website changes (`site/`), which agents do not edit. The MCP branches
+  are the teammate's work: they are not merged by an agent and are not part of 0.3.0.
+
+**User answers of 2026-12-30 (release 0.3.0 prompt), on the IQM-1b open questions.**
+1. Renumbered pairs: the compilation section stays as it is (it compares stored layouts and
+   text by index, so a renumbered pair shows `compilation: changed`); revisit before live
+   IQM capture.
+2. The Garnet fixtures stay as recorded; their README says that commit `0ae9677` is
+   `9a65b5e` on `main` after the rebase.
+3. Every manual command, `doctor` included, uses a temporary `HOME` from now on.
+4. The component name order (natural sort, so `CR1` before `QB1`) stays.
+5. `qivot doctor` shows the IQM token line only where the `iqm` extra is installed.
 
 ### IQM-design acceptance criteria (from the user's step prompt, 2026-12-28)
 
@@ -1973,7 +2005,7 @@ Docs and gates:
       provider 'qiskit_iqm'"); an IQM run against an IBM run gives a changed footprint and the
       cross-provider hardware result.
 
-### IQM-1b acceptance criteria (from the user's step prompt, 2026-12-29)
+### IQM-1b acceptance criteria (from the user's step prompt, 2026-12-29; done 2026-12-30)
 
 Scope: ADR 0014 build plan step 2, fixes F1, F2, F5 and F8, the fake-profile reader (moved
 from IQM-2), and the provider conformance tests (the user's addition, which replaces build
@@ -2050,6 +2082,62 @@ Tests and gates:
 - [x] All gates clean in both environments; every neutral-wording hit justified; docs
       updated (`CLAUDE.md`, `docs/architecture.md`, `CHANGELOG.md`, ADR 0014 findings). README
       unchanged until the 0.3.0 release step.
+
+## Release 0.3.0 (user decision, 2026-12-30)
+
+**Goal:** publish the work since 0.2.0 (`qivot check`, IQM on simulated devices, comparison by
+component name, the no-measurement rule, doctor and hub per provider) as 0.3.0, with the
+release process of ADR 0009 section 8 and the pinned build environment. Branch
+`chore/release-0.3.0`, from `main` at `aee5b00`. Part 1 prepares and rehearses; part 2
+builds the release files from the merged commit and is the user's to approve. No agent tags,
+pushes, merges or uploads. The MCP branches are not part of 0.3.0, and `site/` is not edited.
+
+### Release 0.3.0 part 1 acceptance criteria (from the user's step prompt, 2026-12-30)
+
+Records:
+
+- [ ] IQM-1b is marked done; the user's answers on its open questions and the decision of
+      2026-12-30 on live IQM data are recorded here and in ADR 0014 (documentation only).
+- [ ] The IQM fixture README says that commit `0ae9677` is `9a65b5e` on `main`.
+- [ ] `qivot doctor` shows the IQM token line only where the `iqm` extra is installed.
+
+Fix 6, the no-measurement rule:
+
+- [ ] The rule no longer looks for an operation named `measure`. It applies only when the
+      adapter knows that no operation of the circuit that ran can write a classical bit,
+      decided from what each operation is; when that is uncertain, the counts are kept.
+- [ ] Tested with IBM's `measure_2` (`MidCircuitMeasure`) as far as it can be tested
+      offline. No IBM golden file changes.
+
+Release content:
+
+- [ ] `__version__` is `0.3.0`. `CHANGELOG.md` has a `[0.3.0] - <date>` entry, with an empty
+      `Unreleased` section above it, that covers `qivot check`, IQM on simulated devices,
+      comparison by name, the no-measurement rule (including what changed for IBM), and the
+      doctor and hub changes.
+- [ ] The README says how to install for IBM and for IQM, in separate environments that
+      share one store, and has a short, tested IQM quickstart and a short, tested `qivot
+      check` example with made-up limits. It states plainly: IQM support is for simulated
+      devices only, with no live IQM data or hardware; `qivot check` runs only when you run
+      it and sends no notification; the two extras cannot be installed together.
+- [ ] `[project.urls]` names the GitHub repository, `https://qivot.vercel.app/`, the
+      changelog and the issue tracker.
+- [ ] README, docs, `NOTICE` and the package metadata hold no wording that 0.3.0 makes wrong
+      ("IBM only", "test release", "unreleased" and the like); `site/` is not edited, and
+      what the website needs is listed for the teammate.
+
+Rehearsal (files in a temporary folder; not the release):
+
+- [ ] The wheel and the sdist are built once, with the pinned build environment, from a
+      fresh clone of the committed branch tip; both hashes are recorded. `twine check
+      --strict` and the archive test pass, and neither file holds IBM or IQM device data.
+- [ ] From the built wheel, in fresh environments outside the repository with an empty
+      `HOME`: core only, the `ibm` extra and the `iqm` extra. Every README command is run
+      exactly as written, and each exit code is recorded.
+- [ ] Upgrade: a store created by qivot 0.2.0 from PyPI is opened with 0.3.0, and every run
+      reads the same. What 0.2.0 does with a store written by 0.3.0 is recorded.
+- [ ] All gates pass in both environments, with the neutral-wording check against
+      `origin/main`.
 
 ## Deferred backlog (unplanned order)
 

@@ -500,7 +500,9 @@ are readings of the user's report, **not legal conclusions**.
 published: step IQM-3 (live capture) does not start, and no IQM device data enters a fixture,
 an export or the repository. This ADR records no IQM calibration value. The
 fakes' parameters are used in tests as Apache-2.0 package data, not as device data; Qivot's
-own IQM observation test data is made up.
+own IQM observation test data is made up. (Replaced 2026-12-30 for capture and local storage
+by the user's decision at the end of this ADR: private, read-only live capture once IQM-2 is
+built. Committing, publishing and the rest stay closed until IQM agrees in writing.)
 
 ### j. Stored formats and identifiers
 
@@ -726,7 +728,8 @@ Each is reviewable on its own and keeps IBM behavior and output, text and JSON, 
 - No live IQM job execution (paid QPU time), in any step of this plan, and no mock
   environments (`:mock`).
 - No live IQM data captured, stored, committed or published until IQM answers section i and
-  the user approves it.
+  the user approves it. (Replaced 2026-12-30: capture and storage in a separate local store,
+  for the user's private testing, once IQM-2 is built; see "Decision of 2026-12-30".)
 - No historical lookups or backfill for IQM.
 - No measurement ages for IQM values (section e), and no `calibration_age` check that can be
   met on IQM data; no `calibrated_at` for IQM snapshots, and no `BACKEND:latest` for them.
@@ -757,7 +760,7 @@ Each is reviewable on its own and keeps IBM behavior and output, text and JSON, 
    from a committed generator; `snapshot ages` and `check` on such synthetic snapshots stored
    by tests; the proposal on IQM's policy version. No IQM device data.
 4. **IQM-3, live read-only capture (by the user; gated on section i and the user's
-   approval).** `qivot snapshot capture --backend <IQM device>` reads the static and dynamic
+   approval; since 2026-12-30, on IQM-2 being built, under "Decision of 2026-12-30").** `qivot snapshot capture --backend <IQM device>` reads the static and dynamic
    architectures, the current calibration set and its quality-metric set once, redacted,
    through the user's `IQM_TOKEN`. The user's live check records what real data looks like
    (names, units, `source`, `invalid`, dropped qubits) in this ADR's Findings, without values,
@@ -923,3 +926,28 @@ accepted decisions were built, and they name where the build differs from the te
 - **Fixture provenance.** The committed Garnet fixtures record git commit `0ae9677` of the
   IQM-1a branch. The rebase merge gave that commit a new hash on `main` (`9a65b5e`), so the
   recorded commit is not on `main`; the tree is the same.
+
+## Decision of 2026-12-30: live IQM data before IQM answers
+
+Recorded from the user's release 0.3.0 prompt (2026-12-30). Documentation only: no code in
+that step reads, captures or stores live IQM data.
+
+- **IQM has not answered** the questions of section i.
+- **Private live capture is approved.** The user approves live, read-only capture from the
+  user's own IQM account, for private testing on the user's own computer, once IQM-2 is
+  built. This replaces the rule of section i and "Not in the first version" that nothing is
+  captured before IQM answers.
+- **Nothing leaves that computer.** Until IQM agrees in writing, no live IQM data, and no
+  statistics derived from it, is committed, published, shown in a demo, used in a commercial
+  product or exposed to an AI agent.
+- **A separate store.** Live IQM data goes in its own store, separate from the default one
+  (a `QIVOT_HOME` of its own). No MCP or agent feature may read that store.
+- **The user runs every live command.** No agent handles the user's token (section h).
+- **Out of scope for this project's agents:** `site/` on `main`, and the MCP branches, which
+  are a teammate's work and are not part of 0.3.0.
+
+The user's answers of the same day on IQM-1b's open questions: the compilation section of a
+renumbered pair stays as it is (compared by index) and is revisited before live capture; the
+Garnet fixtures stay as recorded, with their README naming `9a65b5e` as `0ae9677`'s commit
+on `main`; the component name order stays; `qivot doctor` shows the IQM token line only
+where the `iqm` extra is installed.

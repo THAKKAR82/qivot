@@ -91,9 +91,38 @@ def test_a_fixture_holds_no_username_hostname_or_local_path(name: str) -> None:
     for pattern in (r"/Users/", r"/home/", r"[A-Za-z]:\\\\", r"/private/", r"/tmp/", r"file:"):
         assert not re.search(pattern, content), pattern
     host = socket.gethostname()
-    for word in {getpass.getuser(), host, host.split(".")[0], str(Path.home())}:
+    for word in {getpass.getuser(), host, host.split(".")[0]}:
         if len(word) >= 3:
-            assert word.lower() not in content.lower(), "found a local name"
+            assert not contains_word(content, word), "found a local name"
+    assert str(Path.home()).lower() not in content.lower(), "found the home path"
+
+
+def contains_word(text: str, word: str) -> bool:
+    """``word`` in ``text``, ignoring case, not inside a longer run of letters and digits:
+    the host name ``Mac`` is not found in ``macos-26``, but is in ``Mac.local``."""
+    pattern = rf"(?<![A-Za-z0-9]){re.escape(word)}(?![A-Za-z0-9])"
+    return re.search(pattern, text, flags=re.IGNORECASE) is not None
+
+
+def test_a_short_host_name_is_not_found_inside_a_longer_word() -> None:
+    platform = '"platform": "macos-26.7.3-arm64-arm-64bit-mach-o"'
+    assert not contains_word(platform, "Mac")
+    assert not contains_word("macbook", "Mac")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "/Users/build-host-7/dev/qivot/examples/bell.py",
+        "https://build-host-7.local:8080/runs",
+        "the run was recorded on build-host-7 yesterday",
+        "BUILD-HOST-7",
+        '"hostname": "build-host-7"',
+    ],
+)
+def test_a_real_host_name_is_still_found(text: str) -> None:
+    assert contains_word(text, "build-host-7")
+    assert contains_word(text.replace("build-host-7", "Mac").replace("BUILD-HOST-7", "MAC"), "Mac")
 
 
 def test_the_fixture_folder_states_source_version_and_license() -> None:

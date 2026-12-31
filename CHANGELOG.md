@@ -28,6 +28,21 @@ the package version; an entry names any of them that change.
   Every other comparison keeps `qci.compare.v3`, `ENGINE_VERSION` is unchanged, and their
   output and IDs are byte-identical.
 
+### Changed
+
+- The `qivot compare` summary and the interactive hub say whether a `changed` result
+  distribution is within or above the sampling floor, from the TVD and the floor's p95
+  already computed (for example `result distribution: changed, within the sampling floor
+  (tvd 0.021, p95 0.037)`), with one sentence below: within, sampling alone often gives a
+  difference this large and this does not show the runs are the same; above, sampling alone
+  rarely gives a difference this large and this does not say why the results differ. A TVD
+  equal to p95, up to the p-value's tie tolerance of 1e-12, is within. A `changed`
+  observable says whether its 95% interval includes 0, in the same form. Without a floor or
+  an interval, the output says so and gives the reason. When the floor and an interval point
+  different ways, a note shows both and chooses neither. Text only: statuses, `--json`,
+  comparison IDs, `ComparisonPolicy.version`, `ENGINE_VERSION`, stored data and the
+  `--verbose` full text are unchanged.
+
 ## [0.3.0] - 2026-12-30
 
 `qivot check`, IQM on simulated devices, comparison by component name, one rule for circuits

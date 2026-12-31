@@ -2194,6 +2194,73 @@ Tests:
       `CHANGELOG.md`, ADR 0014 findings). README unchanged (it names 0.3.0; user answer,
       2026-12-31).
 
+## Clear result summary (user decision, 2026-12-31)
+
+**Goal:** the comparison summary says whether a `changed` result distribution is larger than
+sampling alone usually produces. Before this step, `result distribution: changed` appears
+whenever the counts are not identical, even with Monte Carlo p = 0.276, and readers take it to
+mean something is wrong. Text output only: the floor and the intervals Qivot already computes
+(M1.1, M1.2) are read, never recomputed, and no threshold is added.
+
+### Clear result summary acceptance criteria (from the user's step prompt, 2026-12-31)
+
+Scope: no IBM or IQM service call, upload, tag, push or merge; no version change; no edit to
+`site/`; IQM-2 not started. Branch: `feat/clear-result-summary`, from `main` at `48c9839`.
+User decisions of 2026-12-31: the summary line limit of the golden test rises from 30 to 32
+(the `observable` golden is already at 30); the sentence above the floor ends "this does not
+say why the results differ", because the word lists of the README and summary tests reject
+"caus".
+
+Unchanged (rule 1):
+
+- [ ] Statuses, `--json` output, comparison IDs, policy versions and stored data are unchanged:
+      every JSON golden is byte-identical, and the `--verbose` full text after the summary is
+      byte-identical (ADR 0009, section 6).
+
+Result distribution (rules 2 to 4):
+
+- [ ] A `changed` result distribution with a floor reads `result distribution: changed,
+      within the sampling floor (tvd X, p95 Y)` or `..., above the sampling floor (tvd X, p95
+      Y)`, from the stored TVD and the floor's p95, with no new threshold.
+- [ ] Above means tvd - p95 > 1e-12, the tie tolerance the Monte Carlo p-value already uses
+      (`P_VALUE_TOLERANCE`); tvd equal to p95 is within, because at least 5% of the
+      resampled differences are that large. Numbers have 3 decimals, more when two different
+      values would print alike or a nonzero value would print as 0.
+- [ ] One sentence below it. Within: "sampling alone often gives a difference this large;
+      this does not show the runs are the same". Above: "sampling alone rarely gives a
+      difference this large; this does not say why the results differ".
+- [ ] Without a floor, the line says `sampling floor not computed`, and the sentence gives the
+      reason and says the output does not say whether sampling alone often or rarely gives a
+      difference this large. It never implies either case.
+- [ ] `unchanged` (identical counts), `not_comparable` and `unavailable` lines are unchanged.
+
+Observables (rules 5 and 6):
+
+- [ ] A `changed` observable with a Newcombe interval says whether the 95% interval includes
+      0 (an endpoint at exactly 0 includes it), with one sentence below in the same form.
+      Without an interval, the sentence gives the reason and says the output does not say
+      either way.
+- [ ] When the floor and an observable's interval point different ways, a note shows both and
+      does not choose between them.
+
+Wording and surfaces (rules 7 and 9):
+
+- [ ] Never "pass", "fail", "better", "worse", "significant" or "regression"; the summary
+      and README word-list tests cover the new text.
+- [ ] The same strings in the summary and the interactive hub, for same-provider and
+      cross-provider pairs, from one function.
+
+Goldens, docs and tests (rule 8):
+
+- [ ] IBM golden text files change only in the result-distribution and observable lines;
+      every changed golden line is listed in the report; no JSON golden changes.
+- [ ] Tests: within, above and equal to the floor; no floor; identical counts; an observable
+      including and excluding 0 and with no interval; a disagreement (rule 6); the hub; a
+      cross-provider pair.
+- [ ] README shows examples of both cases, and a test renders them from the code.
+- [ ] All gates in both environments, the cross-environment check and the neutral-wording
+      check; docs updated (`docs/architecture.md`, `CHANGELOG.md`).
+
 ## Release 0.3.0 (user decision, 2026-12-30; done 2026-12-31)
 
 **Goal:** publish the work since 0.2.0 (`qivot check`, IQM on simulated devices, comparison by
@@ -2299,7 +2366,13 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
   2026-12-31, cross-provider step): today two runs with several registers are
   `not_comparable`, on one provider or two. A later design states how several registers are
   compared, needs a new policy version, and fixes the width check, which pools the widths of
-  all registers ("bitstring widths differ" for registers of different sizes).
+  all registers ("bitstring widths differ" for registers of different sizes). Repeated by the
+  user on 2026-12-31 (clear-result-summary step).
+- Give `qci.compare.v3` the clearer logical-circuit mismatch reasons that v4 gives (added
+  2026-12-31 by the user): v3 says only "logical circuit changed (OpenQASM 3 text differs)"
+  or "logical circuit OpenQASM 3 unavailable"; v4 names a missing export with the exporter's
+  error, or texts that differ. The reasons are in the JSON, so this needs a policy decision
+  (a new policy version, or a documented exception) before it is built.
 - A way to try `qivot snapshot ages` without an IBM account (added 2026-12-26 by the user):
   clearly made-up calibration data, labeled synthetic wherever it appears, never IBM data
   (D29), so a new user can see the report before capturing a snapshot.

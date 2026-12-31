@@ -1606,7 +1606,7 @@ As reported by the user on 2026-12-31. This record was written without opening
 - **Not changed:** the changelog says nothing about 0.2.0 reading a store with mixed pairs
   (user decision, 2026-12-30).
 - **Backlog.** `test_build_writes_nothing_in_the_working_tree` failed the first time a new
-  environment inside the repository ran it, because Python wrote `__pycache__` files into that
+  environment inside the repository ran it: Python wrote `__pycache__` files into that
   environment (seen by an outside check). Fixed after the release on branch
   `docs/iqm-access-result` (2026-12-31): the test ignores bytecode caches inside a virtual
   environment and still reports any other new file.

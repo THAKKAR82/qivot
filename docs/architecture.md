@@ -387,6 +387,16 @@ presentation only: comparison rules, record schemas and JSON output are unchange
   (`qci.summary.magnitude`, version 1), computed on the text path only and never persisted. A
   baseline of 0, an unavailable value, a text value and a unit difference are counted, never
   entered as 0. `tests/golden/cli/` pins the JSON, the summary and the full text of each case.
+- **Sampling words** (clear-result-summary step, 2026-12-31). `cli/sampling_text.py` gives the
+  summary and the hub (`cli/compare_view.py`) one set of strings for a `changed` result: the
+  result distribution is within or above the sampling floor (above means `tvd - p95 >
+  P_VALUE_TOLERANCE`, the p-value's tie tolerance, so a TVD equal to p95 is within), and an
+  observable's Newcombe 95% interval includes or excludes 0 (an endpoint at 0 includes it).
+  Each comes with one sentence; a floor or interval not computed is said so with its reason;
+  a note shows both when the floor and an interval point different ways. It reads values
+  the comparison already holds and computes nothing; statuses, JSON, IDs, policies and the
+  `--verbose` full text are unchanged, and `unchanged`, `not_comparable` and `unavailable`
+  read as before.
 
 ## Qiskit/IBM adapter notes (M0)
 

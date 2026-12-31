@@ -13,6 +13,7 @@ import math
 
 from qivot.compare.divergence import hellinger_distance, total_variation_distance
 from qivot.compare.sampling import tvd_sampling_floor
+from qivot.domain.circuit import CircuitSummary
 from qivot.domain.comparison import (
     ComparisonPolicy,
     ComparisonStatus,
@@ -21,6 +22,7 @@ from qivot.domain.comparison import (
     PhysicalFootprint,
     SamplingFloor,
 )
+from qivot.domain.counts import CountsConvention
 from qivot.domain.metric import EvidenceKind, Metric
 from qivot.domain.run import Run, RunStatus
 
@@ -60,6 +62,45 @@ def _probabilities(counts: dict[str, int]) -> dict[str, float]:
     return {k: v / total for k, v in counts.items()}
 
 
+def _exporter(summary: CircuitSummary) -> str:
+    return f"{summary.exporter.name} {summary.exporter.version}"
+
+
+def _logical_text_reasons(b: CircuitSummary, c: CircuitSummary) -> list[str]:
+    """Why two logical circuits cannot be shown to be the same, under ``qci.compare.v4``.
+
+    The only evidence is equal, complete OpenQASM 3 text (ADR 0014, "Cross-provider results").
+    The text is never normalized: each case is named instead.
+    """
+    missing = [
+        f"{side} run has no logical OpenQASM 3 export ({_exporter(s)}: "
+        f"{s.qasm3_error or 'no exporter error recorded'})"
+        for side, s in (("baseline", b), ("candidate", c))
+        if s.qasm3 is None
+    ]
+    if missing:
+        return [
+            *missing,
+            "without both exports, Qivot cannot tell whether the circuits are the same",
+        ]
+    if b.qasm3 == c.qasm3:
+        return []
+    if _exporter(b) == _exporter(c):
+        return [f"logical circuit changed (OpenQASM 3 text differs; {_exporter(b)} on both sides)"]
+    return [
+        f"logical circuit OpenQASM 3 text differs ({_exporter(b)} vs {_exporter(c)}); this can "
+        "mean different circuits, or one circuit written differently by two Qiskit versions, "
+        "and Qivot cannot tell which"
+    ]
+
+
+def _providers_and_devices(baseline: Run, candidate: Run) -> str:
+    def where(run: Run) -> str:
+        return f"{run.backend.provider} {run.backend.name}" if run.backend else "unknown"
+
+    return f"the providers and devices differ ({where(baseline)} vs {where(candidate)})"
+
+
 def compare_distributions(
     baseline: Run,
     candidate: Run,
@@ -68,8 +109,12 @@ def compare_distributions(
     policy: ComparisonPolicy,
     *,
     seed: int,
+    counts_conventions: tuple[CountsConvention, CountsConvention] | None = None,
 ) -> DistributionComparison:
-    """Gate, then TVD, Hellinger distance and the TVD sampling floor (resampled with ``seed``)."""
+    """Gate, then TVD, Hellinger distance and the TVD sampling floor (resampled with ``seed``).
+
+    ``counts_conventions`` are the baseline's and the candidate's declared conventions, given
+    under ``qci.compare.v4`` (two providers that both declare one)."""
     br, cr = baseline.result, candidate.result
     missing = []
     for side, run in (("baseline", baseline), ("candidate", candidate)):
@@ -81,17 +126,37 @@ def compare_distributions(
     reasons: list[str] = []
     if br.total_shots == 0 or cr.total_shots == 0:
         reasons.append("a run has zero shots")
+    across = policy.distribution_requires_equal_counts_conventions is True
     b_qasm, c_qasm = baseline.logical_circuit.qasm3, candidate.logical_circuit.qasm3
     if policy.distribution_requires_identical_logical_qasm3:
-        if b_qasm is None or c_qasm is None:
+        if across:
+            reasons += _logical_text_reasons(baseline.logical_circuit, candidate.logical_circuit)
+        elif b_qasm is None or c_qasm is None:
             reasons.append("logical circuit OpenQASM 3 unavailable; logical artifact unknown")
         elif b_qasm != c_qasm:
             reasons.append("logical circuit changed (OpenQASM 3 text differs)")
-    if policy.distribution_requires_same_provider:
-        bp = baseline.backend.provider if baseline.backend else None
-        cp = candidate.backend.provider if candidate.backend else None
+    bp = baseline.backend.provider if baseline.backend else None
+    cp = candidate.backend.provider if candidate.backend else None
+    if policy.distribution_requires_same_provider and bp != cp:
+        reasons.append(f"providers differ ({bp} vs {cp}); bit-order convention unverified")
+    notes: list[str] = []
+    if across:
+        notes.append(_providers_and_devices(baseline, candidate))
         if bp != cp:
-            reasons.append(f"providers differ ({bp} vs {cp}); bit-order convention unverified")
+            if counts_conventions is None:
+                reasons.append(f"providers differ ({bp} vs {cp}); bit-order convention unverified")
+            elif counts_conventions[0] != counts_conventions[1]:
+                b_conv, c_conv = (conv.describe() for conv in counts_conventions)
+                reasons.append(
+                    f"providers differ ({bp} vs {cp}); their declared counts conventions "
+                    f"differ ({b_conv} vs {c_conv})"
+                )
+            else:
+                notes.append(
+                    "both runs' counts were read under one declared counts convention "
+                    f"({counts_conventions[0].identifier}); this comparison attributes no "
+                    "difference to a provider, a device or anything else"
+                )
     if set(br.counts) != set(cr.counts):
         reasons.append(f"classical registers differ ({sorted(br.counts)} vs {sorted(cr.counts)})")
     elif len(br.counts) > policy.distribution_max_classical_registers:
@@ -108,7 +173,7 @@ def compare_distributions(
     if reasons:
         return DistributionComparison(
             status=ComparisonStatus.NOT_COMPARABLE,
-            reasons=reasons,
+            reasons=notes[:1] + reasons,
             baseline_shots=br.total_shots,
             candidate_shots=cr.total_shots,
         )
@@ -117,7 +182,6 @@ def compare_distributions(
     p, q = _probabilities(br.counts[register]), _probabilities(cr.counts[register])
     tvd = total_variation_distance(p, q)
     hellinger = hellinger_distance(p, q)
-    notes = []
     if br.total_shots != cr.total_shots:
         notes.append("shot counts differ; distributions were normalized")
     floor: SamplingFloor | None = None

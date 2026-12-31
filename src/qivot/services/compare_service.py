@@ -28,6 +28,7 @@ from qivot.domain.comparison import (
     ComparisonStatus,
     ObservableSpec,
 )
+from qivot.domain.counts import CountsConvention
 from qivot.domain.run import Run
 
 ENGINE_VERSION = "qci.compare.engine.4"
@@ -65,6 +66,22 @@ LIMITATIONS = [
     "seed, because the samples are then not independent.",
 ]
 
+CROSS_PROVIDER_LIMITATIONS = [
+    "This comparison used policy qci.compare.v4, which Qivot applies only to two runs of "
+    "different providers that both declare a counts convention; every other pair uses "
+    "qci.compare.v3. v4 replaces v3's same-provider rule with equal declared counts "
+    "conventions and changes no other rule.",
+    "The two runs are on different providers and devices. A difference in their results is not "
+    "attributed to either, nor to anything else, and no provider or device is ranked.",
+    "Hardware and physical footprints of different providers are not compared.",
+    "Two circuits are taken to be the same only when their logical OpenQASM 3 texts are equal. "
+    "Text written by two Qiskit versions can differ for one circuit (for example a unitary "
+    "matrix that each version decomposes in its own way); the result is then not comparable.",
+    "The sampling floor and the observable intervals assume independent shots from a stable "
+    "device. That holds for simulators. On real hardware the device can drift during a run, "
+    "so the assumption may not hold.",
+]
+
 _INCOMPLETE = {
     ComparisonStatus.UNAVAILABLE,
     ComparisonStatus.NOT_COMPARABLE,
@@ -78,9 +95,11 @@ def comparison_id(
     policy_hash: str,
     observables: Sequence[ObservableSpec] = (),
     resource_naming: str | None = None,
+    counts_conventions: Sequence[str] | None = None,
 ) -> str:
-    """``resource_naming`` enters the hash only when components are compared by name, so the
-    IDs of every other comparison are unchanged."""
+    """``resource_naming`` enters the hash only when components are compared by name, and
+    ``counts_conventions`` only under ``qci.compare.v4``, so the IDs of every other comparison
+    are unchanged."""
     fields = {
         "baseline_run_id": baseline_run_id,
         "candidate_run_id": candidate_run_id,
@@ -90,6 +109,8 @@ def comparison_id(
     }
     if resource_naming is not None:
         fields["resource_naming"] = resource_naming
+    if counts_conventions is not None:
+        return hash_json({**fields, "counts_conventions": list(counts_conventions)})
     return hash_json(fields)
 
 
@@ -105,13 +126,17 @@ class CompareService:
         policy: ComparisonPolicy | None = None,
         *,
         component_names: Mapping[str, ComponentNames] | None = None,
+        counts_conventions: Mapping[str, CountsConvention] | None = None,
     ) -> None:
         """``component_names``: provider ID -> how to name its components. Runs of such a
-        provider have footprints and hardware compared by name (IQM-1b, F1)."""
+        provider have footprints and hardware compared by name (IQM-1b, F1).
+        ``counts_conventions``: provider ID -> its declared counts convention. Two runs of
+        different providers that both declare one are compared under ``qci.compare.v4``."""
         self._repository = repository
         self._readers = dict(calibration_readers)
         self._policy = policy or ComparisonPolicy()
         self._names = dict(component_names or {})
+        self._conventions = dict(counts_conventions or {})
 
     def compare(
         self,
@@ -121,10 +146,15 @@ class CompareService:
     ) -> Comparison:
         baseline = self._repository.get(baseline_run_id)
         candidate = self._repository.get(candidate_run_id)
-        policy_hash = hash_json(self._policy)
+        conventions = self._declared_conventions(baseline, candidate)
+        policy = self._policy if conventions is None else self._policy.across_providers()
+        policy_hash = hash_json(policy)
         namer = self._namer(baseline, candidate)
         naming = namer.method if namer else None
-        cid = comparison_id(baseline.run_id, candidate.run_id, policy_hash, observables, naming)
+        convention_ids = [c.identifier for c in conventions] if conventions else None
+        cid = comparison_id(
+            baseline.run_id, candidate.run_id, policy_hash, observables, naming, convention_ids
+        )
 
         b_fp, c_fp = footprint_for_run(baseline), footprint_for_run(candidate)
         source = compare_source(baseline, candidate)
@@ -141,10 +171,16 @@ class CompareService:
             footprint, hardware = named.footprint, named.hardware
             b_fp, c_fp = named.baseline_footprint, named.candidate_footprint
         distribution = compare_distributions(
-            baseline, candidate, b_fp, c_fp, self._policy, seed=seed_from_comparison_id(cid)
+            baseline,
+            candidate,
+            b_fp,
+            c_fp,
+            policy,
+            seed=seed_from_comparison_id(cid),
+            counts_conventions=conventions,
         )
         observable_comparisons = compare_observables(
-            observables, baseline, candidate, distribution, self._policy
+            observables, baseline, candidate, distribution, policy
         )
 
         statuses = {
@@ -169,7 +205,7 @@ class CompareService:
         return Comparison(
             comparison_id=cid,
             engine_version=ENGINE_VERSION,
-            policy=self._policy,
+            policy=policy,
             policy_hash=policy_hash,
             baseline_run_id=baseline.run_id,
             candidate_run_id=candidate.run_id,
@@ -178,7 +214,9 @@ class CompareService:
             candidate_footprint=c_fp,
             baseline_counts=baseline.result.counts if baseline.result else None,
             candidate_counts=candidate.result.counts if candidate.result else None,
-            limitations=LIMITATIONS,
+            limitations=LIMITATIONS
+            if conventions is None
+            else LIMITATIONS + CROSS_PROVIDER_LIMITATIONS,
             source=source,
             environment=environment,
             logical_circuit=logical_circuit,
@@ -190,7 +228,19 @@ class CompareService:
             distribution=distribution,
             observables=observable_comparisons,
             resource_naming=naming,
+            counts_conventions=convention_ids,
         )
+
+    def _declared_conventions(
+        self, baseline: Run, candidate: Run
+    ) -> tuple[CountsConvention, CountsConvention] | None:
+        """Both runs' declared counts conventions when their providers differ and both
+        declare one (the pair then uses ``qci.compare.v4``); otherwise None (``v3``)."""
+        bp, cp = _provider(baseline), _provider(candidate)
+        if bp == cp:
+            return None
+        b, c = self._conventions.get(bp or ""), self._conventions.get(cp or "")
+        return None if b is None or c is None else (b, c)
 
     def _namer(self, baseline: Run, candidate: Run) -> ComponentNames | None:
         """How to name components when either run's provider names them, else None. A run of

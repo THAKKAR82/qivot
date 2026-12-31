@@ -74,9 +74,9 @@ stored run or a workload file; its snapshot picker reads list items only, never 
 8 or more characters, or `[BACKEND:]latest[~N]` (`BACKEND:` is required for snapshots, which
 are ordered by `calibrated_at`). The three comparison commands and `snapshot ages` print a
 summary; `--verbose` adds the full text. For a `changed` result, the `qivot compare` summary
-and the hub say whether the TVD is within or above the sampling floor's p95 (equal is within)
-and whether an observable's 95% interval includes 0, from one module
-(`cli/sampling_text.py`); text only, never in JSON. `snapshot ages` (ADR 0011) needs `--as-of` with an
+and the hub say whether the TVD is within or above the sampling floor's p95 (equal is within),
+with the Monte Carlo p-value as a percentage, and whether an observable's 95% interval
+includes 0, from one module (`cli/sampling_text.py`); text only, never in JSON. `snapshot ages` (ADR 0011) needs `--as-of` with an
 explicit UTC offset for reproducible output; without it, ages are as of now. Its stored
 intervals read every stored snapshot of the device up to the as-of time, or only the last
 `--history-days N` days of them (amendment e). With `--workload` instead of `--footprint-run`

@@ -1089,5 +1089,5 @@ disagrees, these take precedence.
 
 **Order of work** (user decision, 2026-12-31): the cross-provider results first, then IQM-2.
 The cross-provider step compares result distributions and observables between IBM and IQM
-runs, which are `not_comparable` today because the bit-order convention is unverified
+runs, which are `not_comparable` today, with the reason that the bit-order convention is unverified
 (`PLAN.md`, section "Cross-provider results").

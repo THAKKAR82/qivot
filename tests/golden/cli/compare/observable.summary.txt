@@ -11,7 +11,8 @@ Sections (deltas are candidate minus baseline):
   backend: unchanged
   physical footprint: unchanged
   hardware (footprint-scoped): changed (qubit T1)
-  result distribution: changed
+  result distribution: changed, sampling floor not computed
+    note: the sampling floor is not computed (both samples were drawn with the same simulator seed (7), so they are not independent; the sampling floor assumes independent samples); this output does not say whether sampling alone often or rarely gives a difference this large
   note: relevant hardware is the calibration of the physical resources the workload used; it is not a claim that a parameter affects the result
 Result distribution:
   tvd = 0.12 [calculated]
@@ -20,6 +21,7 @@ Result distribution:
   note: changed means the observed (sampled) distributions differ; it is not a statement about the underlying probability distribution
 Observables:
   bell = P({00, 11}): changed; baseline 1.0000, candidate 0.9500, delta -0.0500; Newcombe interval unavailable: both samples were drawn with the same simulator seed (7), so they are not independent; the Newcombe interval assumes independent samples
+    note: the 95% interval is not computed (both samples were drawn with the same simulator seed (7), so they are not independent; the Newcombe interval assumes independent samples); this output does not say whether sampling alone often or rarely gives a difference this large
 Calibration magnitudes of footprint parameters (candidate minus baseline; |delta| in the parameter's unit, relative = |delta| / |baseline|; calculated):
   qubit T1 [us]: 2 compared, 1 changed; |delta| median 10, largest 20 (qubit 1); relative median 0.1, largest 0.2 (qubit 1)
   qubit readout_error [no unit]: 2 compared, 0 changed; every |delta| is 0

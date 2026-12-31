@@ -330,20 +330,24 @@ play no part in the decision.
 
 The first list, from iqm-client 37.1.1 [pkg]: the names that IQM's own `ObservationFinder`
 (`iqm/station_control/client/qon.py`) reads to build the Qiskit target's qubit and gate
-properties. `<qubit>`, `<gate>`, `<impl>` and `<locus>` stand for the parts of the name as
-IQM's qualified observation name parser (`QON`) splits them.
+properties, and two that the user added on 2026-12-31, which the package defines in
+`iqm/cpc/core/observation/observation_parameters.py`. `<qubit>`, `<gate>`, `<impl>` and
+`<locus>` stand for the parts of the name as IQM's qualified observation name parser (`QON`)
+splits them.
 
-| Name | Read by (`ObservationFinder`) |
+| Name | Source in the package |
 |---|---|
-| `characterization.model.<qubit>.t1_time` | `get_coherence_times` |
-| `characterization.model.<qubit>.t2_time` | `get_coherence_times` |
-| `metrics.ssro.<gate>.<impl>.<locus>.fidelity` | `get_gate_fidelity` (measure) |
-| `metrics.ssro.<gate>.<impl>.<locus>.assignment_error` | `get_gate_fidelity` (measure, `:herald=` suffix) |
-| `metrics.ssro.<gate>.<impl>.<locus>.error_0_to_1` | `get_measure_errors` |
-| `metrics.ssro.<gate>.<impl>.<locus>.error_1_to_0` | `get_measure_errors` |
-| `metrics.rb.<gate>.<impl>.<locus>.fidelity` | `get_gate_fidelity` (`prx`, `:par=d2` suffix) |
-| `metrics.irb.<gate>.<impl>.<locus>.fidelity` | `get_gate_fidelity` (other gates, `:par=d2` suffix) |
-| `metrics.qndness.<gate>.<impl>.<locus>.repeatability` | `get_measure_repeatability` |
+| `characterization.model.<qubit>.t1_time` | `ObservationFinder.get_coherence_times`; `T1_TIME`, "T1 relaxation time", s |
+| `characterization.model.<qubit>.t2_time` | `ObservationFinder.get_coherence_times`; `T2_RAMSEY_TIME`, "T2 ramsey relaxation time", s |
+| `characterization.model.<qubit>.t2_echo_time` | `T2_ECHO_TIME`, "T2 echo relaxation time", s; in `SINGLE_QUBIT_MODEL_CHARACTERIZATION_PARAMETERS` (added 2026-12-31) |
+| `characterization.model.<qubit>.init_error` | `INIT_ERROR`, "SSRO initialization error probability", no unit; `QONCharacterization`'s docstring gives the name `characterization.model.QB1.init_error:herald=…:measure=…` (added 2026-12-31) |
+| `metrics.ssro.<gate>.<impl>.<locus>.fidelity` | `ObservationFinder.get_gate_fidelity` (measure) |
+| `metrics.ssro.<gate>.<impl>.<locus>.assignment_error` | `ObservationFinder.get_gate_fidelity` (measure, `:herald=` suffix) |
+| `metrics.ssro.<gate>.<impl>.<locus>.error_0_to_1` | `ObservationFinder.get_measure_errors` |
+| `metrics.ssro.<gate>.<impl>.<locus>.error_1_to_0` | `ObservationFinder.get_measure_errors` |
+| `metrics.rb.<gate>.<impl>.<locus>.fidelity` | `ObservationFinder.get_gate_fidelity` (`prx`, `:par=d2` suffix) |
+| `metrics.irb.<gate>.<impl>.<locus>.fidelity` | `ObservationFinder.get_gate_fidelity` (other gates, `:par=d2` suffix) |
+| `metrics.qndness.<gate>.<impl>.<locus>.repeatability` | `ObservationFinder.get_measure_repeatability` |
 
 Rules for the list:
 
@@ -430,6 +434,12 @@ one its uncertainty when given (fix F3). Then:
   when there is none (user decision 3). IQM does not say what
   kind of uncertainty it is (standard deviation, interval half-width) [none], so Qivot never
   uses it in a delta, interval or statistical statement.
+
+**Invalid sets** (user decision, 2026-12-31). A set carries its own `invalid` flag, and
+IQM's model says "Automated systems must not use invalid sets" [pkg]
+(`ObservationSetBase.invalid`). When IQM marks a quality-metric set invalid, every value in it
+is `unavailable`, with the reason "IQM marked this quality-metric set invalid", whatever each
+observation's own flag says.
 
 **Missing values** (user decision, 2026-12-31). The access check of 2026-12-31 found
 components with no value for some metrics. A metric on the list for which the quality-metric
@@ -807,7 +817,10 @@ Each is reviewable on its own and keeps IBM behavior and output, text and JSON, 
 - No fake-to-device mapping for IQM, so no `snapshot compare-run` for IQM fakes.
 - No pre-flight (`snapshot ages --workload`) on IQM snapshots before IQM-4.
 - No cross-provider hardware comparison: IBM and IQM runs compare distributions and
-  observables only.
+  observables only. (Corrected 2026-12-31: in the code that was built, the result
+  distribution of an IBM run against an IQM run is `not_comparable` too, with the reason
+  "bit-order convention unverified" (`compare/distribution.py`); the cross-provider step in
+  `PLAN.md` addresses it.)
 - No Cirq or Qrisp workloads; IQM workloads are Qiskit circuits.
 - No single environment for both providers (section a).
 - No IQM device data in the repository, fixtures, release files or docs.
@@ -1067,4 +1080,14 @@ disagrees, these take precedence.
    published, shown in a demo, used in a commercial product or exposed to an AI agent until
    IQM agrees in writing; live data goes in its own store; the user runs every live command.
 
+**The user's answers of the same day (second prompt).**
+
+6. `t2_echo_time` and `init_error` are added to the list of metric names (section e), verified
+   in `iqm/cpc/core/observation/observation_parameters.py` [pkg].
+7. When IQM marks a quality-metric set invalid, every value in it is `unavailable`, with that
+   reason (section f, "Invalid sets").
+
 **Order of work** (user decision, 2026-12-31): the cross-provider results first, then IQM-2.
+The cross-provider step compares result distributions and observables between IBM and IQM
+runs, which are `not_comparable` today because the bit-order convention is unverified
+(`PLAN.md`, section "Cross-provider results").

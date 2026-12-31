@@ -2,8 +2,9 @@
 
 **Current step: clear result summary (section "Clear result summary" below): done on branch
 `feat/clear-result-summary` (2026-12-31), every acceptance criterion met, with the user's
-decisions of 2026-12-31 (summary line limit 32; "why the results differ"); waiting for the
-user's review. Cross-provider results (section "Cross-provider results") are done and on
+decisions of 2026-12-31 (summary line limit 32; "why the results differ") and the user's
+amendment of 2026-12-31 (the Monte Carlo p-value as a percentage; the host-name test matches
+whole words); waiting for the user's review. Cross-provider results (section "Cross-provider results") are done and on
 `main` (`48c9839`), with the user's decisions of 2026-12-31 (option B: `qci.compare.v4` only
 for two providers that both declare a counts convention; the one-register limit stays).
 Next sub-step: IQM-2, IQM observations offline (ADR 0014 build plan step 3), which needs the
@@ -2261,11 +2262,10 @@ Goldens, docs and tests (rule 8):
       cross-provider pair.
 - [x] README shows examples of both cases, and a test renders them from the code.
 - [x] All gates in both environments, the cross-environment check and the neutral-wording
-      check; docs updated (`docs/architecture.md`, `CHANGELOG.md`, `CLAUDE.md`). One
-      exception, from the machine, not the branch: `tests/test_iqm_fixtures.py::
-      test_a_fixture_holds_no_username_hostname_or_local_path` fails on `main` as well while
-      the network gives this Mac the host name `Mac`, which the committed IQM fixtures
-      contain inside `macos-26.7.3-...`; it passed earlier in the same session's full IBM run.
+      check; docs updated (`docs/architecture.md`, `CHANGELOG.md`, `CLAUDE.md`). The first
+      round had one failure from the machine, not the branch (the host name `Mac` found
+      inside the fixtures' `macos-26.7.3-...`); the amendment fixes that test, and every
+      test passes in both environments.
 
 ### Clear result summary amendment (the user's correction, 2026-12-31)
 
@@ -2274,27 +2274,27 @@ wrong near the cutoff: a stored pair (tvd 0.047, p95 0.048) has Monte Carlo p = 
 about 5% of the time, while its observable said "rarely". These criteria replace the
 sentences of rule 3 above; every other criterion stands.
 
-- [ ] The result distribution's sentence gives the Monte Carlo p-value already computed,
+- [x] The result distribution's sentence gives the Monte Carlo p-value already computed,
       within and above the floor: "sampling alone gives a difference at least this large
       about 5.3% of the time; this does not show the runs are the same" and "... about 1.2%
       of the time; this does not say why the results differ".
-- [ ] The number: whole percents at p = 0.10 or more, one decimal below, "less than 0.1% of
+- [x] The number: whole percents at p = 0.10 or more, one decimal below, "less than 0.1% of
       the time" below 0.001. Rounding never makes a within result and an above result show
       the same percentage or contradict the headline. A missing p-value leaves the
       percentage out and says so.
-- [ ] An observable gets no p-value: an interval including 0 reads "sampling alone can give
+- [x] An observable gets no p-value: an interval including 0 reads "sampling alone can give
       a difference this large; this does not show the two probabilities are the same"; an
       interval excluding 0 keeps its sentence.
-- [ ] The not-computed sentences no longer say "often or rarely".
-- [ ] README and docs use the same wording and say in one sentence that the percentage
+- [x] The not-computed sentences no longer say "often or rarely".
+- [x] README and docs use the same wording and say in one sentence that the percentage
       assumes both runs share one underlying distribution and is not the probability that
       the runs are the same.
-- [ ] `tests/test_iqm_fixtures.py::test_a_fixture_holds_no_username_hostname_or_local_path`
+- [x] `tests/test_iqm_fixtures.py::test_a_fixture_holds_no_username_hostname_or_local_path`
       matches the username and the host name as whole words only; the home-path check is
       unchanged. Tested: "Mac" does not match "macos-26"; a real host name inside a path, a
       URL or a sentence is still found.
-- [ ] No cap on the number of observables; the limitation about multiple comparisons stays.
-- [ ] Tests: p = 0.0535 within the floor; a p just above and just below each rounding
+- [x] No cap on the number of observables; the limitation about multiple comparisons stays.
+- [x] Tests: p = 0.0535 within the floor; a p just above and just below each rounding
       boundary; the smallest possible p; a missing p. JSON, IDs, statuses and stored data
       unchanged; every changed golden line listed; every test passes in both environments.
 

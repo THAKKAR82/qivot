@@ -1,0 +1,1 @@
+QASM3ExporterError: "non-unitary subroutine calls are not yet supported, but received 'Instruction(name='qft', num_qubits=3, num_clbits=0, params=[])'"

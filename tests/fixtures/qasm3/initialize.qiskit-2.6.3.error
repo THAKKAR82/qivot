@@ -1,0 +1,1 @@
+QASM3ExporterError: "non-unitary subroutine calls are not yet supported, but received 'Instruction(name='initialize', num_qubits=2, num_clbits=0, params=[(0.7071067811865475+0j), 0j, 0j, (0.7071067811865475+0j)])'"

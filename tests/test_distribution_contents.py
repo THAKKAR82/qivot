@@ -194,6 +194,31 @@ def _git_status() -> str:
     ).stdout
 
 
+def _in_virtual_environment(path: Path) -> bool:
+    """True if a directory between ``ROOT`` and ``path`` holds ``pyvenv.cfg``."""
+    return any((ROOT / parent / "pyvenv.cfg").is_file() for parent in path.parents)
+
+
+def _is_environment_bytecode(entry: str) -> bool:
+    """A bytecode cache file that Python writes inside a virtual environment.
+
+    Running the build in an environment inside the repository for the first time makes Python
+    write ``__pycache__`` files for the build tools there. They come from importing, not from
+    the build, so the check leaves them out. Every other new file, a cache outside a virtual
+    environment included, is still reported.
+    """
+    path = Path(entry[3:].strip('"'))
+    return (
+        "__pycache__" in path.parts
+        and path.suffix in (".pyc", ".pyo")
+        and _in_virtual_environment(path)
+    )
+
+
+def _tree_entries(status: str) -> set[str]:
+    return {entry for entry in status.splitlines() if not _is_environment_bytecode(entry)}
+
+
 def _build(*args: str) -> None:
     subprocess.run(
         [sys.executable, "-m", "build", "--no-isolation", *args],
@@ -257,7 +282,24 @@ def test_wheel_is_typed_and_licensed(built: Built) -> None:
 
 
 def test_build_writes_nothing_in_the_working_tree(built: Built) -> None:
-    assert built.status_after == built.status_before
+    assert _tree_entries(built.status_after) == _tree_entries(built.status_before)
+
+
+def test_working_tree_check_ignores_only_bytecode_inside_a_virtual_environment(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", tmp_path)
+    (tmp_path / ".venv-new").mkdir()
+    (tmp_path / ".venv-new" / "pyvenv.cfg").write_text("home = /usr/bin\n")
+    cache = "!! .venv-new/lib/python3.13/site-packages/build/__pycache__/__init__.cpython-313.pyc"
+    kept = [
+        "!! src/qivot/__pycache__/__init__.cpython-313.pyc",
+        "!! .venv-new/lib/python3.13/site-packages/written_by_build.txt",
+        "!! build/lib/qivot/__init__.py",
+        "?? dist/qivot-0.4.0.dev0.tar.gz",
+        "!! not-an-env/lib/__pycache__/x.cpython-313.pyc",
+    ]
+    assert _tree_entries("\n".join([cache, *kept]) + "\n") == set(kept)
 
 
 # --- the scanner detects what it looks for -----------------------------------------------------

@@ -5,7 +5,8 @@
   amendments A to G; see "Acceptance of 2026-12-28" at the end, which takes precedence over
   any earlier wording it contradicts); 2026-12-31 (the user's IQM access check and the design
   changes it led to; see "Access check of 2026-12-31" at the end, which takes precedence over
-  any earlier wording it contradicts)
+  any earlier wording it contradicts); 2026-12-31 (the user's answers on the access-check
+  questions and the design note for cross-provider results; see the last two sections)
 - **Milestone:** IQM-design (`PLAN.md`), branch `docs/iqm-adapter-design`. Documentation only:
   no adapter, extra or dependency is added by this ADR. The user decided on 2026-12-28 that
   IQM is the second provider, before CUDA-Q.
@@ -1091,3 +1092,107 @@ disagrees, these take precedence.
 The cross-provider step compares result distributions and observables between IBM and IQM
 runs, which are `not_comparable` today, with the reason that the bit-order convention is unverified
 (`PLAN.md`, section "Cross-provider results").
+
+**The user's answers of 2026-12-31 (cross-provider prompt), on the access-check step's open
+questions.**
+
+8. None of the five proposed metric names is added. Qivot captures only the quality-metric
+   set; a name is revisited if IQM documents it there.
+9. `init_error`: each combination of suffixes (`:herald=…:measure=…`) stays its own parameter,
+   as the rule of section e for suffixes says.
+10. The README keeps naming the released version, 0.3.0.
+
+## Cross-provider results: design (2026-12-31)
+
+Design note for the step "cross-provider results" (`PLAN.md`), written before any code. It
+lets `qivot compare` compare the result distribution and observables of an IBM run with an
+IQM run, which are `not_comparable` today ("providers differ (...); bit-order convention
+unverified", `compare/distribution.py`). Hardware and footprint stay `not_comparable` across
+providers (section a, IQM-1b findings), unchanged.
+
+**1. A declared counts convention per provider.** Each adapter declares, in an SDK-free
+module, how the counts it stores are written: the bit order inside a key (Qiskit's: the
+rightmost character is the register's bit 0), the register order (stored counts are one map
+per classical register, keyed by register name; the provider's joined key is split by the
+adapter), and the separators (none in a stored key, which holds only `0` and `1`; the raw
+Qiskit key joins registers with one space, last register first). The declaration is a small
+frozen model with an identifier (for example `qiskit.counts.per_register.rightmost_bit_0.v1`).
+Two declarations are equal only if every field is equal. A provider with no declaration has
+no convention, never a default one.
+
+**2. A declaration counts only if the conformance tests prove it.** The shared conformance
+tests (`tests/test_provider_conformance.py`, both environments, every fake) gain a check that
+renders, from the declaration alone, the key each register should hold for circuits whose
+answer is known: an asymmetric circuit (one register, `x` on some qubits only, measured to
+bits in an order that differs from the qubit order) and circuits with several classical
+registers of different sizes. The stored counts must hold that key in most shots, register
+by register. A test feeds a deliberately flipped declaration to the same check and expects
+it to fail, so the check can tell the two orders apart.
+
+**3. The gate.** Where the providers differ, the distribution and observables are compared
+only if both providers declare a convention and the two are equal. Otherwise the section is
+`not_comparable`: an undeclared provider keeps today's reason word for word ("providers
+differ (A vs B); bit-order convention unverified"), and unequal declarations name both. Every
+other rule of the gate stays as it is, among them the limit of one classical register: two
+runs with several registers stay `not_comparable` with today's reason, in both directions.
+
+**4. When are two circuits the same?** The evidence is the existing rule of the gate,
+unchanged: both runs store a complete logical OpenQASM 3 export (`qasm3_error` null) and the
+two texts are equal, character for character. The text is the whole program in a language
+with a specification, not a hash of a Qiskit object: it declares every classical register
+with its size (`bit[2] c;`), every operation, and which qubit each measurement writes to
+which bit. Equal text therefore means the same circuit and the same register shape, whichever
+Qiskit version wrote it. A different exporter version alone is shown in the logical-circuit
+section (`changed (qasm3_exporter)`, as today) and does not block the distribution. Qivot
+never normalizes or reparses the text to make two exports equal: if two Qiskit versions write
+the same circuit differently, the result is `not_comparable` ("logical circuit changed
+(OpenQASM 3 text differs)"), and in a cross-provider pair the reason adds that the exporters
+differ. A missing or failed export stays `not_comparable`. The stored register names of the
+counts must also be equal (existing rule), and the key width must agree (existing rule).
+
+**5. Stored runs.** The declaration belongs to the provider ID that every stored run already
+records (`backend.provider`). Both adapters have stored this convention since they first
+stored counts (IBM since M0; IQM since IQM-1a, in 0.3.0), so runs stored by 0.3.0 compare
+without being read differently or rewritten. A future adapter that changes its convention
+must record a new identifier in the run; that is not needed now.
+
+**6. Wording.** A cross-provider comparison adds one note to the distribution: the providers
+and devices differ (both named), the counts were read under one declared convention (named),
+and the comparison does not attribute any difference to a provider, a device or anything
+else. No vendor is ranked or named as preferable.
+
+**7. Statistics across providers.** The TVD sampling floor tests H0 "both runs sampled one
+shared distribution", estimated by pooling the counts, resampled at each run's own shot
+count; the Wilson intervals are per run and the Newcombe interval takes two independent
+binomials with their own n. Their assumptions: shots within a run are independent and
+identically distributed, and the two runs are independent of each other. Different shot
+counts are within these assumptions (each run is resampled and estimated at its own n).
+Two runs on different providers' simulators are independent: separate simulator processes,
+and an IQM fake records no simulator seed (section k), so the shared-seed rule never applies
+to such a pair. On real hardware, drift within a job violates the first assumption; the
+existing caveat says so. No statistic is left out, so none needs a reason.
+
+**8. The policy version: the user's decision, before building.** `ComparisonPolicy` is
+`qci.compare.v3`, its field `distribution_requires_same_provider` is `true`, and the policy is
+hashed into every `comparison_id` and written into every comparison's JSON and every golden
+file. Comparing two providers' distributions changes that rule, and `CLAUDE.md` requires a
+new policy version for a changed rule. The options:
+
+- **A. One new policy, `qci.compare.v4`, for every comparison.** It replaces
+  `distribution_requires_same_provider` with `distribution_requires_equal_counts_conventions`.
+  Simple and uniform, but every `comparison_id`, every comparison's JSON, the
+  `Comparison sha256:` line of every text output and every IBM golden file change. This
+  breaks the rule that same-provider output stays byte-identical.
+- **B. `qci.compare.v4` only where the providers differ and both declare a convention
+  (recommended).** Every other pair, same-provider pairs and pairs with an undeclared provider
+  included, keeps `qci.compare.v3` exactly, so its output, ID and golden files stay
+  byte-identical. v4 differs from v3 only in the provider rule, and gives the same result as
+  v3 on every pair v3 can compare. The cost: the policy is chosen per pair, which must be
+  stated in `docs/architecture.md` and in the comparison's limitations for v4.
+- **C. Keep `qci.compare.v3` and add the convention to `comparison_id`**, as IQM-1b did for
+  naming. Rejected: the JSON would still say `distribution_requires_same_provider: true`
+  above a cross-provider distribution, which is untrue, and a rule would change without a new
+  version.
+
+Nothing past this note and the acceptance criteria in `PLAN.md` is built until the user
+chooses.

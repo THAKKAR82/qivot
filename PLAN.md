@@ -1,9 +1,10 @@
 # PLAN
 
 **Current step: cross-provider results (section "Cross-provider results" below), the
-comparison of result distributions and observables between IBM and IQM runs; not started,
-its prompt follows after branch `docs/iqm-access-result` is merged (user decision,
-2026-12-31). Release 0.3.0 is done (section "Release 0.3.0"; ADR 0009): built from `main` at
+comparison of result distributions and observables between IBM and IQM runs; branch
+`feat/cross-provider-results` from `main` at `72bd2f3` (0.4.0.dev0). Design note (ADR 0014,
+"Cross-provider results: design") and acceptance criteria written; building waits for the
+user's choice of policy version (ADR 0014, that note's item 8), as the step's rule 7 requires. Release 0.3.0 is done (section "Release 0.3.0"; ADR 0009): built from `main` at
 `7b4e9417adb134cf2b7c5dc1402a994567076bd9` (tag `v0.3.0`), uploaded to PyPI by the user on
 2026-12-31 at 01:59 UTC, TestPyPI skipped by the user's decision, and checked from PyPI by an
 outside check. Development after it is `0.4.0.dev0`. IQM-2, IQM observations offline (ADR
@@ -2110,15 +2111,75 @@ Tests and gates:
       updated (`CLAUDE.md`, `docs/architecture.md`, `CHANGELOG.md`, ADR 0014 findings). README
       unchanged until the 0.3.0 release step.
 
-## Cross-provider results (user decision, 2026-12-31; next step, not started)
+## Cross-provider results (user decision, 2026-12-31; current step)
 
 **Goal:** compare result distributions and observables between an IBM run and an IQM run.
-Today `qivot compare` reports them `not_comparable`, with the reason "providers differ (...);
-bit-order convention unverified" (`compare/distribution.py`, `distribution_requires_same_provider`
-in `ComparisonPolicy`). This step comes before IQM-2 (user decision, 2026-12-31). Hardware and
-footprint stay not comparable across providers (ADR 0014). Its scope and acceptance criteria
-come with the user's step prompt, after the access-result branch is merged; nothing is built
-before then.
+Before this step `qivot compare` reports them `not_comparable`, with the reason "providers
+differ (...); bit-order convention unverified" (`compare/distribution.py`,
+`distribution_requires_same_provider` in `ComparisonPolicy`). This step comes before IQM-2
+(user decision, 2026-12-31). Design: [ADR 0014](docs/adr/0014-iqm-second-provider.md),
+"Cross-provider results: design (2026-12-31)".
+
+### Cross-provider results acceptance criteria (from the user's step prompt, 2026-12-31)
+
+Scope: no IBM or IQM service call, upload, tag, push or merge; no version change; no edit to
+`site/`; IQM-2 not started. Branch: `feat/cross-provider-results`, from `main` at `72bd2f3`.
+
+Decision before building:
+
+- [ ] The policy version (ADR 0014, design item 8): the user chooses option A, B or another
+      before any code is written. Same-provider output, comparison IDs and every IBM golden
+      file stay byte-identical unless the user decides otherwise.
+
+Conventions (rules 1 and 2):
+
+- [ ] Each adapter declares its counts convention (bit order, register order, separators) in
+      an SDK-free module; equal means every field equal; no default for an undeclared
+      provider.
+- [ ] The shared conformance tests prove each declaration on that provider's fakes, in both
+      environments, with an asymmetric circuit and with several classical registers of
+      different sizes; a deliberately flipped declaration fails the same check.
+- [ ] Results of two providers are compared only when both declare a convention and the two
+      are equal. An undeclared provider is `not_comparable` with today's reason word for
+      word; unequal declarations are `not_comparable` and name both; never a number.
+
+Circuit and register identity (rule 3):
+
+- [ ] Same circuit means equal, complete logical OpenQASM 3 text, whatever the exporter
+      version (design item 4); the text is never normalized. Different text, or a missing
+      export, is `not_comparable`; in a cross-provider pair the reason adds that the
+      exporters differ. Equal register names and key widths are required, as today.
+- [ ] Several classical registers stay `not_comparable` under the policy's register limit,
+      with today's reason.
+
+Unchanged and wording (rules 4 to 7):
+
+- [ ] Hardware and footprint stay `not_comparable` across providers, with today's reasons.
+- [ ] A cross-provider result states that the providers and devices differ, names the
+      convention, and attributes no difference to anything; no vendor is ranked.
+- [ ] Runs stored by 0.3.0 compare without being rewritten (a stored-record test).
+- [ ] Same-provider output, text and JSON, stays byte-identical; every IBM golden file
+      unchanged (or as the user's policy decision says).
+
+Statistics (rule 8):
+
+- [ ] The sampling floor and the observable intervals are computed for a cross-provider pair
+      with different shot counts; their assumptions are stated in the ADR (design item 7).
+      A statistic whose assumption does not hold is left out with a reason.
+
+Tests:
+
+- [ ] The same Bell circuit on `fake_fez` and `iqm_fake_garnet`; an asymmetric circuit whose
+      answer would be wrong with the bit order flipped; several registers of different sizes;
+      a flipped convention (`not_comparable`, never a wrong number); different circuits, and
+      the same circuit with different registers; different shot counts, a run with no
+      measurements and a failed run; an undeclared provider; baseline and candidate swapped
+      give the matching opposite result; every comparison reads the same in both
+      environments (the cross-environment check).
+- [ ] All gates clean in both environments, the cross-environment check and the
+      neutral-wording check; docs updated (`CLAUDE.md`, `docs/architecture.md`,
+      `CHANGELOG.md`, ADR 0014 findings). README unchanged (it names 0.3.0; user answer,
+      2026-12-31).
 
 ## Release 0.3.0 (user decision, 2026-12-30; done 2026-12-31)
 

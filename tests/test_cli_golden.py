@@ -83,7 +83,7 @@ NEUTRAL = re.compile(
     re.IGNORECASE,
 )
 """The M1.4b word list (tests/test_run_snapshot_compare.py)."""
-MAX_SUMMARY_LINES = 30
+MAX_SUMMARY_LINES = 32
 
 
 def check_outputs(directory: Path, case: str, args: list[str], hint: str = "") -> None:

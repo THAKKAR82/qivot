@@ -5,7 +5,9 @@ below): done on branch `chore/release-0.3.0` (2026-12-30), every acceptance crit
 waiting for the user's review. Next sub-step: release 0.3.0 part 2. Part 2, the release files built from
 the merged commit, follows only with the user's approval; nothing is tagged or uploaded by
 an agent. IQM-2, IQM observations offline (ADR 0014 build plan step 3), is not started and
-needs the user's approval. IQM-1b is done (2026-12-30): an outside check reproduced it
+needs the user's approval; the cross-provider results come first (user decision,
+2026-12-31). The user's IQM access check of 2026-12-31 (section "IQM", ADR 0014 "Access
+check of 2026-12-31") confirmed read access and changed IQM-2's design. IQM-1b is done (2026-12-30): an outside check reproduced it
 from an identical copy of the branch (both test suites, the cross-environment check, and
 edited records for renumbering, changed values and damaged maps), and the user merged it
 after all four CI checks passed. The user's decision of 2026-12-30 on live IQM data (section
@@ -1847,6 +1849,25 @@ not answered yet.
 - The user runs every live command. No agent handles the user's token.
 - `main` also holds website changes (`site/`), which agents do not edit. The MCP branches
   are the teammate's work: they are not merged by an agent and are not part of 0.3.0.
+
+**IQM access check (the user's, 2026-12-31; ADR 0014, "Access check of 2026-12-31").** Run by
+the user on their own account, read-only, with iqm-client 37.1.1, before IQM-2 and with the
+user's approval; the rest of the decision of 2026-12-30 stands. No calibration value, count,
+exact date or name received is recorded in this public repository.
+
+- Result: access is confirmed (quality metrics and the calibration set can be read through
+  iqm-client); every observation's `source` was the placeholder that iqm-client fills in for
+  the server's short form (verified in the package); all observations of a set shared one
+  creation time, and the set was finalized almost at once; some components had no value for
+  some metrics.
+- Design changes for IQM-2 and IQM-3: (1) a closed list of metric names, from the package or
+  IQM's public documentation, replaces the `source.type` rule; unknown names are excluded and
+  reported; placeholder `source` or `tags` are never stored or shown as IQM's. (2) A set's
+  times are shown as "set created" and "set finalized", never as measurement times;
+  `measured_at` and `calibrated_at` stay null. (3) A capture keeps only the quality-metric
+  set, the calibration set ID and the architecture needed for names, never the full
+  calibration set. (4) A missing metric for a component is `unavailable`, with a reason.
+- Order of work: the cross-provider results first, then IQM-2.
 
 **User answers of 2026-12-30 (release 0.3.0 prompt), on the IQM-1b open questions.**
 1. Renumbered pairs: the compilation section stays as it is (it compares stored layouts and

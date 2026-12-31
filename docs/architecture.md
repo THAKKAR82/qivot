@@ -392,11 +392,17 @@ presentation only: comparison rules, record schemas and JSON output are unchange
   result distribution is within or above the sampling floor (above means `tvd - p95 >
   P_VALUE_TOLERANCE`, the p-value's tie tolerance, so a TVD equal to p95 is within), and an
   observable's Newcombe 95% interval includes or excludes 0 (an endpoint at 0 includes it).
-  Each comes with one sentence; a floor or interval not computed is said so with its reason;
-  a note shows both when the floor and an interval point different ways. It reads values
-  the comparison already holds and computes nothing; statuses, JSON, IDs, policies and the
-  `--verbose` full text are unchanged, and `unchanged`, `not_comparable` and `unavailable`
-  read as before.
+  The distribution's sentence gives the stored Monte Carlo p-value as a percentage (whole
+  percents from 10%, one decimal below, "less than 0.1%" below 0.1%); it assumes both runs
+  sampled one shared distribution and is not the probability that the runs are the same.
+  Within and above meet at one p-value set by the number of resamples (`side_bounds`: a
+  within result has p at least, and an above result at most, `(B - floor(0.95 (B - 1))) /
+  (B + 1)`); rounding near it goes away from the other side, so the two never print alike.
+  An observable's sentence has no percentage, since an interval has no p-value. A floor,
+  interval or p-value not computed is said so with its reason; a note shows both when the
+  floor and an interval point different ways. It reads values the comparison already holds
+  and computes no statistic; statuses, JSON, IDs, policies and the `--verbose` full text
+  are unchanged, and `unchanged`, `not_comparable` and `unavailable` read as before.
 
 ## Qiskit/IBM adapter notes (M0)
 

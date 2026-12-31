@@ -6,6 +6,7 @@ from difflib import SequenceMatcher
 from re import finditer
 
 from qivot.cli.component_labels import operation_label, parameter_resource
+from qivot.cli.sampling_text import disagreement_notes, distribution_reading, observable_reading
 from qivot.domain.comparison import (
     CircuitStructureComparison,
     Comparison,
@@ -332,6 +333,12 @@ def comparison_rows(comparison: Comparison) -> list[CompareRow]:
                 "",
             )
         )
+    reading = distribution_reading(distribution)
+    if reading is not None:
+        rows.append(
+            CompareRow(f"result distribution: changed, {reading.headline}", "", "", note=True)
+        )
+        rows.append(CompareRow(reading.sentence, "", "", note=True))
 
     for observable in comparison.observables:
         section(f"Observable · {observable.spec.name}", observable.status.value)
@@ -374,6 +381,14 @@ def comparison_rows(comparison: Comparison) -> list[CompareRow]:
             rows.append(CompareRow(observable.difference_unavailable_reason, "", "", note=True))
         for reason in observable.reasons:
             rows.append(CompareRow("note", reason, reason))
+        interval = observable_reading(observable)
+        if interval is not None:
+            rows.append(
+                CompareRow(f"{observable.spec.name}: {interval.headline}", "", "", note=True)
+            )
+            rows.append(CompareRow(interval.sentence, "", "", note=True))
+    for disagreement in disagreement_notes(comparison):
+        rows.append(CompareRow(disagreement, "", "", note=True))
 
     section("Limitations", len(comparison.limitations))
     for limitation in comparison.limitations:

@@ -206,6 +206,24 @@ When both runs were simulated with the same simulator seed, their samples
 are not independent, and Qivot does not compute the floor; the output says why. The
 Hellinger distance is reported without a floor.
 
+When the result distribution is `changed`, the summary says where its TVD lies relative to
+the floor's 95th percentile (p95), with one sentence below it:
+
+```text
+  result distribution: changed, within the sampling floor (tvd 0.021, p95 0.037)
+    note: sampling alone often gives a difference this large; this does not show the runs are the same
+```
+
+```text
+  result distribution: changed, above the sampling floor (tvd 0.080, p95 0.020)
+    note: sampling alone rarely gives a difference this large; this does not say why the results differ
+```
+
+A TVD equal to p95 is within the floor. When the floor is not computed, the line says
+`sampling floor not computed`, and the sentence gives the reason and says that the output
+does not tell either way. Identical counts read `result distribution: unchanged`, as before.
+The interactive hub shows the same words.
+
 ### Observables
 
 `--observable NAME=BITS[,BITS...]` adds a workload-specific figure: the probability that a
@@ -213,6 +231,15 @@ shot's outcome is in the given set of bitstrings. It is repeatable. For each run
 k of n shots with a Wilson 95% interval, and for the difference (candidate minus baseline) a
 Newcombe 95% interval. The intervals describe sampling uncertainty at the observed shot
 counts.
+
+When an observable is `changed`, the summary says whether its 95% interval includes 0 (an
+endpoint at exactly 0 counts as including it), with a sentence in the same form: "the 95%
+interval includes 0" is followed by "sampling alone often gives a difference this large;
+this does not show the two probabilities are the same", and "the 95% interval excludes 0" by
+"sampling alone rarely gives a difference this large; this does not say why the
+probabilities differ". The floor concerns the whole distribution and an interval one
+probability, so the two can point different ways; the summary then shows both and does not
+choose between them.
 
 Bitstrings must match the provider's counts keys exactly. For Qiskit, classical bit 0 is the
 **rightmost** character, so in a 3-bit register `001` means bit 0 is 1. A bitstring that was

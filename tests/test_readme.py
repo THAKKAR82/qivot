@@ -189,6 +189,15 @@ def test_the_offline_quickstart_runs_as_written(tmp_path: Path) -> None:
     assert "note     saved IBM account: no account file" in out
     assert out.count("Comparison sha256:") == 4  # --verbose: summary, then the full text
     assert "  bell = P({00, 11}): " in out
+    # The quickstart's pair, as the README's sampling-floor example describes it.
+    within = re.findall(
+        r"^  result distribution: changed, within the sampling floor "
+        r"\(tvd \d\.\d{3,}, p95 \d\.\d{3,}\)\n    note: sampling alone often gives a difference "
+        r"this large; this does not show the runs are the same$",
+        out,
+        flags=re.MULTILINE,
+    )
+    assert len(within) == 3, out
     assert "Limitations:" in out  # the --verbose comparison
     assert "baseline: latest~1 -> " in result.stderr
     assert (work / "bell.py").is_file()

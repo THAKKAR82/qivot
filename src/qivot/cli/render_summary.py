@@ -11,6 +11,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from qivot.cli.sampling_text import disagreement_notes, distribution_reading, observable_reading
 from qivot.compare.summary import ParameterMagnitude, magnitudes, resource_type
 from qivot.domain.comparison import (
     CircuitStructureComparison,
@@ -157,10 +158,10 @@ def _label(m: Metric) -> str:
 # --- qivot compare ----------------------------------------------------------------------------
 
 
-def _observable_line(o: ObservableComparison) -> str:
+def _observable_lines(o: ObservableComparison) -> list[str]:
     head = f"  {o.spec.name} = P({{{', '.join(o.spec.bitstrings)}}}): {o.status.value}"
     if o.baseline is None or o.candidate is None or o.difference is None:
-        return head + (f" ({'; '.join(o.reasons)})" if o.reasons else "")
+        return [head + (f" ({'; '.join(o.reasons)})" if o.reasons else "")]
     b, c, d = o.baseline, o.candidate, o.difference
     line = (
         f"{head}; baseline {b.estimate.value:.4f}, candidate {c.estimate.value:.4f}, "
@@ -173,7 +174,12 @@ def _observable_line(o: ObservableComparison) -> str:
         )
     elif o.difference_unavailable_reason is not None:
         line += f"; Newcombe interval unavailable: {o.difference_unavailable_reason}"
-    return line
+    reading = observable_reading(o)
+    if reading is None:
+        return [line]
+    if d.newcombe_lower is not None:
+        line += f"; {reading.headline}"
+    return [line, f"    note: {reading.sentence}"]
 
 
 def _distribution_lines(c: Comparison) -> list[str]:
@@ -195,6 +201,14 @@ def _distribution_lines(c: Comparison) -> list[str]:
     if d.status is ComparisonStatus.CHANGED:
         lines.append(DISTRIBUTION_NOTE)
     return lines
+
+
+def _distribution_status_lines(c: Comparison) -> list[str]:
+    line = _section("result distribution", c.distribution.status, [], None)
+    reading = distribution_reading(c.distribution)
+    if reading is None:
+        return [line]
+    return [f"{line}, {reading.headline}", f"    note: {reading.sentence}"]
 
 
 def render_comparison_summary(c: Comparison) -> str:
@@ -233,7 +247,7 @@ def render_comparison_summary(c: Comparison) -> str:
             c.hardware.reason,
         ),
         *([f"    values: {c.hardware.value_origin}"] if c.hardware.value_origin else []),
-        _section("result distribution", c.distribution.status, [], None),
+        *_distribution_status_lines(c),
     ]
     if (
         c.hardware.status is not ComparisonStatus.UNCHANGED
@@ -244,7 +258,8 @@ def render_comparison_summary(c: Comparison) -> str:
     if distribution:
         out += ["Result distribution:", *distribution]
     if c.observables:
-        out += ["Observables:", *(_observable_line(o) for o in c.observables)]
+        out += ["Observables:", *(line for o in c.observables for line in _observable_lines(o))]
+        out += [f"  note: {note}" for note in disagreement_notes(c)]
     out += _magnitude_lines(
         c.hardware.shared_resource_parameters,
         "candidate minus baseline",

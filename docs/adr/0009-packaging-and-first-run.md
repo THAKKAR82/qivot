@@ -1565,6 +1565,52 @@ the per-user default inside that `HOME`.
   conflicting dependencies" (`ResolutionImpossible`, exit 1); the README says so first. The README's PyPI install lines install 0.2.0 until
   0.3.0 is uploaded.
 
+### Release 0.3.0 part 2: release build (2026-12-31)
+
+Run by Claude Code on 2026-12-31 from about 01:03 UTC (2026-12-30 in Toronto), after the user
+merged part 1 into `main`, with the process of section 8
+and its pinned build environment. Nothing was uploaded, tagged or pushed in this part.
+
+- **Commit.** A fresh clone from GitHub, in a temporary folder, with `origin/main` checked
+  out by full ID: `7b4e9417adb134cf2b7c5dc1402a994567076bd9`, tree
+  `f85297e24ee9532a13e6548c4db99dfe390b312b`, identical to the release branch's tip (no
+  difference at all, `site/` included). No MCP code was present. The merge was a rebase
+  merge, so the branch's commits have new IDs on `main`; the rehearsal above names the branch
+  commit `d8343b6`, which is not on `main`. The later commits of the branch (a test and these
+  records) change no file in either archive.
+- **Build.** Once, with the pinned environment (Homebrew Python 3.13.18, the bundled pip
+  wheel checked by hash, the build requirements installed with `--require-hashes`, exactly
+  the nine pinned packages, `pip check` clean), into a new, empty release folder.
+- **Files.** `qivot-0.3.0-py3-none-any.whl`, 228382 bytes, SHA-256
+  `6cafe139b5a5d40cc5755bf6e869c80366241cd51622c01ff92b093a366cbdf6`;
+  `qivot-0.3.0.tar.gz`, 197979 bytes, SHA-256
+  `04c33fdcae1b8f1cdab17f5d5bcab2143057ab20b86882f73d4933aa6a7c4b98`. Both equal the
+  rehearsal's, so the rehearsal's clean-machine, upgrade and mixed-store results hold for
+  these files without a repeat.
+- **Checks on these exact files.** The archive test (`QIVOT_DIST_DIR`, temporary `HOME`): 10
+  passed. `twine check --strict`: passed for both files.
+
+### PyPI upload of 0.3.0 and the outside check (2026-12-31)
+
+As reported by the user on 2026-12-31. This record was written without opening
+`~/qivot-release/` and without any call to PyPI.
+
+- **TestPyPI skipped (user decision).** 0.3.0 was not uploaded to TestPyPI: it was needed to
+  prove the upload process, which 0.2.0 did.
+- **Upload.** The user uploaded the two files of part 2 to PyPI on 2026-12-31 at 01:59 UTC
+  (2026-12-30 in Toronto). The changelog date stays 2026-12-30 (user decision).
+- **Tag.** `v0.3.0` is on the release commit `7b4e9417adb134cf2b7c5dc1402a994567076bd9`.
+- **Outside check** (2026-12-31 from 02:01 UTC, Linux, Python 3.13). PyPI's hashes equal the
+  release files'. Fresh installs of core, `ibm` and `iqm` worked; runs and comparisons for
+  both providers exited 0; all three environments read one store.
+- **Not changed:** the changelog says nothing about 0.2.0 reading a store with mixed pairs
+  (user decision, 2026-12-30).
+- **Backlog.** `test_build_writes_nothing_in_the_working_tree` failed the first time a new
+  environment inside the repository ran it, because Python wrote `__pycache__` files into that
+  environment (seen by an outside check). Fixed after the release on branch
+  `docs/iqm-access-result` (2026-12-31): the test ignores bytecode caches inside a virtual
+  environment and still reports any other new file.
+
 ## Consequences
 
 - **Good:** a user installs with one command, can read and compare records without the

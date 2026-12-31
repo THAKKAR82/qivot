@@ -75,7 +75,8 @@ V1 is delivered in small slices, which `PLAN.md` tracks:
 | PR #10 (done) | The interactive terminal hub (`qivot`, `qivot browse`) |
 | M1.6 (done) | `snapshot ages`: measurement ages for a footprint, stored re-measurement intervals, and pre-flight for a workload file. The modeled no-error probability is designed (ADR 0012) and deferred |
 | M2 (M2a done, in 0.3.0) | Alerts: checks the user writes, evaluated against stored records (`qivot check`) |
-| IQM (IQM-1a and IQM-1b done, in 0.3.0) | IQM as the second provider, on simulated devices only: runs on IQM's five fake devices, compared by component name (ADR 0014); IQM observations (IQM-2) next, then CUDA-Q |
+| IQM (IQM-1a and IQM-1b done, in 0.3.0) | IQM as the second provider, on simulated devices only: runs on IQM's five fake devices, compared by component name (ADR 0014); IQM observations (IQM-2) after the cross-provider step, then CUDA-Q |
+| Cross-provider results (next) | Comparing result distributions and observables between IBM and IQM runs, which today are not comparable because the bit-order convention is unverified |
 | Deferred | M0.5 archival and richer measurement; the modeled no-error probability |
 
 ## Who it is for, initially

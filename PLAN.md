@@ -1,13 +1,15 @@
 # PLAN
 
-**Current step: release 0.3.0, part 1, preparation and rehearsal (section "Release 0.3.0"
-below): done on branch `chore/release-0.3.0` (2026-12-30), every acceptance criterion met,
-waiting for the user's review. Next sub-step: release 0.3.0 part 2. Part 2, the release files built from
-the merged commit, follows only with the user's approval; nothing is tagged or uploaded by
-an agent. IQM-2, IQM observations offline (ADR 0014 build plan step 3), is not started and
-needs the user's approval; the cross-provider results come first (user decision,
-2026-12-31). The user's IQM access check of 2026-12-31 (section "IQM", ADR 0014 "Access
-check of 2026-12-31") confirmed read access and changed IQM-2's design. IQM-1b is done (2026-12-30): an outside check reproduced it
+**Current step: cross-provider results (section "Cross-provider results" below), the
+comparison of result distributions and observables between IBM and IQM runs; not started,
+its prompt follows after branch `docs/iqm-access-result` is merged (user decision,
+2026-12-31). Release 0.3.0 is done (section "Release 0.3.0"; ADR 0009): built from `main` at
+`7b4e9417adb134cf2b7c5dc1402a994567076bd9` (tag `v0.3.0`), uploaded to PyPI by the user on
+2026-12-31 at 01:59 UTC, TestPyPI skipped by the user's decision, and checked from PyPI by an
+outside check. Development after it is `0.4.0.dev0`. IQM-2, IQM observations offline (ADR
+0014 build plan step 3), follows the cross-provider step and needs the user's approval. The
+user's IQM access check of 2026-12-31 (section "IQM", ADR 0014 "Access check of 2026-12-31")
+confirmed read access and changed IQM-2's design. IQM-1b is done (2026-12-30): an outside check reproduced it
 from an identical copy of the branch (both test suites, the cross-environment check, and
 edited records for renumbering, changed values and damaged maps), and the user merged it
 after all four CI checks passed. The user's decision of 2026-12-30 on live IQM data (section
@@ -2118,7 +2120,7 @@ footprint stay not comparable across providers (ADR 0014). Its scope and accepta
 come with the user's step prompt, after the access-result branch is merged; nothing is built
 before then.
 
-## Release 0.3.0 (user decision, 2026-12-30)
+## Release 0.3.0 (user decision, 2026-12-30; done 2026-12-31)
 
 **Goal:** publish the work since 0.2.0 (`qivot check`, IQM on simulated devices, comparison by
 component name, the no-measurement rule, doctor and hub per provider) as 0.3.0, with the
@@ -2175,13 +2177,31 @@ Rehearsal (files in a temporary folder; not the release):
       `origin/main`.
 
 Results (2026-12-30; ADR 0009, "Release 0.3.0 part 1 rehearsal"): wheel
-`6cafe139…a366cbdf6` and sdist `04c33fdc…366c4b98` (hashes in full in
+`6cafe139…a366cbdf6` and sdist `04c33fdc…6a7c4b98` (hashes in full in
 ADR 0009); archive test 10 passed; `twine check --strict` exit 0; no IBM or IQM device data;
 README commands from the wheel on Python 3.13.18 and 3.12.16 with the expected exit codes
 (`snapshot capture` not run: an IBM call); a 0.2.0 store reads the same in 0.3.0 (29 of 30
 outputs byte-identical, `doctor` differing in the version and the iqm line), and 0.2.0
-reads a 0.3.0 store with exit 0 everywhere, comparing IQM runs by index. Part 2 waits for
-the user's approval after the merge.
+reads a 0.3.0 store with exit 0 everywhere, comparing IQM runs by index.
+
+### Release 0.3.0 part 2 and the PyPI upload (done 2026-12-31)
+
+ADR 0009, "Release 0.3.0 part 2: release build" and "PyPI upload of 0.3.0 and the outside
+check".
+
+- [x] Part 2: built once, with the pinned build environment, from a fresh GitHub clone of
+      `main` at `7b4e9417adb134cf2b7c5dc1402a994567076bd9`, tree identical to the release
+      branch's; both hashes equal the rehearsal's (wheel
+      `6cafe139b5a5d40cc5755bf6e869c80366241cd51622c01ff92b093a366cbdf6`, sdist
+      `04c33fdcae1b8f1cdab17f5d5bcab2143057ab20b86882f73d4933aa6a7c4b98`); archive test 10
+      passed; `twine check --strict` passed.
+- [x] TestPyPI skipped by the user's decision: 0.2.0 had already proved the upload process.
+- [x] Uploaded to PyPI by the user on 2026-12-31 at 01:59 UTC (2026-12-30 in Toronto); tag
+      `v0.3.0` on `7b4e9417adb134cf2b7c5dc1402a994567076bd9`. The changelog date stays
+      2026-12-30.
+- [x] Outside check (2026-12-31 from 02:01 UTC, Linux, Python 3.13): PyPI's hashes equal the
+      release files'; fresh installs of core, `ibm` and `iqm` worked; runs and comparisons
+      for both providers exited 0; all three environments read one store.
 
 ## Deferred backlog (unplanned order)
 

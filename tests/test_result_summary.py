@@ -4,24 +4,26 @@ Text only (clear-result-summary step, PLAN.md): the wording comes from
 ``qivot.cli.sampling_text`` and appears in the summary and the hub, for one provider or two.
 """
 
+import math
 import re
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from conftest import physical_bell_qasm, physical_run
 from qivot.cli.compare_view import comparison_rows
 from qivot.cli.render_summary import render_comparison_summary
 from qivot.cli.sampling_text import (
-    ABOVE_SENTENCE,
     EXCLUDES_ZERO_SENTENCE,
     INCLUDES_ZERO_SENTENCE,
-    WITHIN_SENTENCE,
     Side,
     disagreement_notes,
     distribution_reading,
     number_pair,
     observable_reading,
+    sampling_percent,
+    side_bounds,
 )
 from qivot.compare.sampling import P_VALUE_TOLERANCE
 from qivot.domain.comparison import (
@@ -45,6 +47,19 @@ README = Path(__file__).resolve().parents[1] / "README.md"
 FORBIDDEN = re.compile(
     r"\bpass|fail|better|worse|significan|regress|improv|degrad|verdict|caus", re.IGNORECASE
 )
+WITHIN_DEFAULT_P, ABOVE_DEFAULT_P = 0.276, 0.012
+WITHIN_SENTENCE = (
+    "sampling alone gives a difference at least this large about 28% of the time; this does "
+    "not show the runs are the same"
+)
+ABOVE_SENTENCE = (
+    "sampling alone gives a difference at least this large about 1.2% of the time; this does "
+    "not say why the results differ"
+)
+SMALLEST_ABOVE = (
+    "sampling alone gives a difference at least this large less than 0.1% of the time; this "
+    "does not say why the results differ"
+)
 SHARED_SEED_REASON = (
     "both samples were drawn with the same simulator seed (7), so they are not independent; "
     "the sampling floor assumes independent samples"
@@ -55,7 +70,7 @@ def metric(name: str, value: float, kind: EvidenceKind = EvidenceKind.STATISTICA
     return Metric(name=name, value=value, kind=kind, method="test", method_version="1")
 
 
-def floor(p95: float) -> SamplingFloor:
+def floor(p95: float, p_value: float) -> SamplingFloor:
     return SamplingFloor(
         method="test",
         method_version="1",
@@ -65,7 +80,7 @@ def floor(p95: float) -> SamplingFloor:
         null_p50=metric("tvd_null_p50", p95 / 2),
         null_p95=metric("tvd_null_p95", p95),
         null_p99=metric("tvd_null_p99", p95 * 1.5),
-        p_value=metric("tvd_monte_carlo_p_value", 0.5),
+        p_value=metric("tvd_monte_carlo_p_value", p_value),
         caveats=[],
     )
 
@@ -74,6 +89,7 @@ def distribution(
     tvd: float,
     p95: float | None,
     *,
+    p: float | None = None,
     reason: str | None = None,
     status: ComparisonStatus = ComparisonStatus.CHANGED,
 ) -> DistributionComparison:
@@ -84,7 +100,11 @@ def distribution(
         candidate_shots=1000,
         tvd=metric("tvd", tvd, EvidenceKind.CALCULATED),
         hellinger_distance=metric("hellinger_distance", tvd, EvidenceKind.CALCULATED),
-        sampling_floor=None if p95 is None else floor(p95),
+        sampling_floor=None
+        if p95 is None
+        else floor(
+            p95, p if p is not None else WITHIN_DEFAULT_P if tvd <= p95 else ABOVE_DEFAULT_P
+        ),
         sampling_floor_unavailable_reason=reason,
     )
 
@@ -202,7 +222,7 @@ def test_no_floor_says_so_with_the_reason_and_implies_neither_case(base: Compari
     assert line == "  result distribution: changed, sampling floor not computed"
     assert note == (
         f"    note: the sampling floor is not computed ({SHARED_SEED_REASON}); this output does "
-        "not say whether sampling alone often or rarely gives a difference this large"
+        "not say how often sampling alone gives a difference at least this large"
     )
     text = render_comparison_summary(c)
     for implied in (WITHIN_SENTENCE, ABOVE_SENTENCE, "within the sampling", "above the sampling"):
@@ -234,6 +254,119 @@ def test_identical_counts_read_as_before(repo: SqliteRunRepository) -> None:
 )
 def test_only_a_changed_distribution_gets_a_reading(status: ComparisonStatus) -> None:
     assert distribution_reading(distribution(0.08, 0.02, status=status)) is None
+
+
+# --- the Monte Carlo p-value as a percentage ---------------------------------------------------
+
+
+def test_the_reported_pair_near_the_cutoff_says_about_5_3_percent() -> None:
+    """The stored pair (tvd 0.047, p95 0.048): p = 107/2001, printed as 0.0535."""
+    for p_value in (107 / 2001, 0.0535):
+        reading = distribution_reading(distribution(0.047, 0.048, p=p_value))
+        assert reading is not None and reading.side is Side.SAMPLING
+        assert reading.headline == "within the sampling floor (tvd 0.047, p95 0.048)"
+        assert reading.sentence == (
+            "sampling alone gives a difference at least this large about 5.3% of the time; "
+            "this does not show the runs are the same"
+        )
+
+
+@pytest.mark.parametrize(
+    ("p_value", "above", "shown"),
+    [
+        (0.10, False, "about 10%"),  # whole percents from 0.10
+        (0.0999, False, "about 10.0%"),  # one decimal below 0.10
+        (0.2851, False, "about 29%"),
+        (0.2849, False, "about 28%"),
+        (0.03451, True, "about 3.5%"),
+        (0.03449, True, "about 3.4%"),
+        (0.001, True, "about 0.1%"),
+        (0.000999, True, "less than 0.1%"),  # below 0.1%
+        (0.012, True, "about 1.2%"),
+    ],
+)
+def test_rounding_on_each_side_of_each_boundary(p_value: float, above: bool, shown: str) -> None:
+    assert sampling_percent(p_value, above=above, resamples=2000) == shown
+
+
+@pytest.mark.parametrize(
+    ("p_value", "above", "shown"),
+    [
+        (0.0504, False, "about 5.1%"),  # half up would print 5.0%, an above value
+        (0.0506, False, "about 5.1%"),
+        (0.0504, True, "about 5.0%"),
+        (0.0496, True, "about 5.0%"),
+        (0.0494, True, "about 4.9%"),
+        (101 / 2001, False, "about 5.1%"),  # the one p-value both sides can have at B=2000
+        (101 / 2001, True, "about 5.0%"),
+    ],
+)
+def test_near_the_cutoff_the_two_sides_never_print_alike(
+    p_value: float, above: bool, shown: str
+) -> None:
+    assert sampling_percent(p_value, above=above, resamples=2000) == shown
+
+
+def test_the_smallest_possible_p_value() -> None:
+    """With the default 2000 resamples and none at least as large: p = 1/2001."""
+    reading = distribution_reading(distribution(0.2, 0.03, p=1 / 2001))
+    assert reading is not None and reading.sentence == SMALLEST_ABOVE
+
+
+@pytest.mark.parametrize("above", [False, True])
+@pytest.mark.parametrize("missing", [None, math.nan])
+def test_a_missing_p_value_leaves_the_percentage_out_and_says_so(
+    above: bool, missing: float | None
+) -> None:
+    d = distribution(0.08 if above else 0.01, 0.02)
+    assert d.sampling_floor is not None
+    p_metric = (
+        None if missing is None else d.sampling_floor.p_value.model_copy(update={"value": missing})
+    )
+    d = d.model_copy(
+        update={"sampling_floor": d.sampling_floor.model_copy(update={"p_value": p_metric})}
+    )
+    reading = distribution_reading(d)
+    assert reading is not None
+    assert reading.headline.startswith("above" if above else "within")
+    tail = (
+        "this does not say why the results differ"
+        if above
+        else ("this does not show the runs are the same")
+    )
+    assert reading.sentence == (
+        "the Monte Carlo p-value is not available, so this output does not say how often "
+        f"sampling alone gives a difference at least this large; {tail}"
+    )
+    assert "%" not in reading.sentence
+
+
+def test_the_bounds_where_within_and_above_meet() -> None:
+    above_max, within_min = side_bounds(2000)
+    assert above_max == within_min  # 101/2001: the one p-value both sides can have
+    assert abs(float(above_max) - 100 * 101 / 2001) < 1e-12
+    above_max, within_min = side_bounds(2001)  # h = 1900 exactly
+    assert above_max < within_min
+
+
+@pytest.mark.parametrize("resamples", [100, 101, 999, 1981, 2000, 2001, 5000])
+def test_within_and_above_never_print_the_same_percentage(resamples: int) -> None:
+    """The floor's own definitions over many null distributions, ties included: every
+    within result has p > 0.05, and no within percentage equals an above percentage."""
+    rng = np.random.default_rng(resamples)
+    for _ in range(40):
+        null = rng.integers(0, int(rng.integers(5, 400)), size=resamples) / 1000
+        p95 = float(np.quantile(null, 0.95, method="linear"))
+        candidates = {*null.tolist(), p95, p95 + 1e-13, p95 + 1e-9, p95 - 1e-9}
+        shown: dict[bool, set[str]] = {False: set(), True: set()}
+        for tvd in candidates:
+            exceed = int(np.count_nonzero(null >= tvd - P_VALUE_TOLERANCE))
+            p_value = (1 + exceed) / (resamples + 1)
+            above = tvd - p95 > P_VALUE_TOLERANCE
+            if not above:
+                assert p_value > 0.05
+            shown[above].add(sampling_percent(p_value, above=above, resamples=resamples))
+        assert not shown[False] & shown[True], shown
 
 
 # --- observables ------------------------------------------------------------------------------
@@ -278,7 +411,7 @@ def test_no_interval_says_so_with_the_reason(base: Comparison) -> None:
     assert "includes 0" not in line and "excludes 0" not in line
     assert note == (
         f"    note: the 95% interval is not computed ({reason}); this output does not say whether "
-        "sampling alone often or rarely gives a difference this large"
+        "sampling alone can give a difference this large"
     )
 
 
@@ -367,7 +500,13 @@ def test_a_cross_provider_pair_within_the_floor(repo: SqliteRunRepository) -> No
     line, note = status_lines(c)
     assert line == f"  result distribution: changed, {reading.headline}"
     assert reading.headline.startswith("within the sampling floor (tvd 0.025, p95 0.")
-    assert note == f"    note: {WITHIN_SENTENCE}"
+    assert c.distribution.sampling_floor is not None
+    p_value = c.distribution.sampling_floor.p_value.value
+    assert note == (
+        f"    note: sampling alone gives a difference at least this large "
+        f"{sampling_percent(p_value, above=False, resamples=2000)} of the time; this does not "
+        "show the runs are the same"
+    )
     assert note.removeprefix("    note: ") in hub_notes(c)
 
 
@@ -380,8 +519,8 @@ def test_a_cross_provider_pair_above_the_floor(repo: SqliteRunRepository) -> Non
     assert c.policy.version == "qci.compare.v4"
     line, note = status_lines(c)
     assert line.startswith("  result distribution: changed, above the sampling floor (tvd 0.")
-    assert note == f"    note: {ABOVE_SENTENCE}"
-    assert ABOVE_SENTENCE in hub_notes(c)
+    assert note == f"    note: {SMALLEST_ABOVE}"
+    assert SMALLEST_ABOVE in hub_notes(c)
 
 
 def test_a_same_provider_pair_reads_the_same_way(repo: SqliteRunRepository) -> None:
@@ -395,8 +534,8 @@ def test_a_same_provider_pair_reads_the_same_way(repo: SqliteRunRepository) -> N
     assert c.policy.version == "qci.compare.v3"
     line, note = status_lines(c)
     assert line.startswith("  result distribution: changed, above the sampling floor (tvd 0.200, ")
-    assert note == f"    note: {ABOVE_SENTENCE}"
-    assert ABOVE_SENTENCE in hub_notes(c)
+    assert note == f"    note: {SMALLEST_ABOVE}"
+    assert SMALLEST_ABOVE in hub_notes(c)
 
 
 # --- wording ----------------------------------------------------------------------------------
@@ -437,7 +576,7 @@ def test_the_readme_examples_are_what_the_summary_prints(base: Comparison) -> No
     prose = " ".join(readme.split())
     for d, o in (
         (distribution(0.021, 0.037), observable((-0.006, 0.014))),
-        (distribution(0.080, 0.020), observable((0.002, 0.007))),
+        (distribution(0.044, 0.037), observable((0.002, 0.007))),
     ):
         c = with_parts(base, d, [o])
         example = "\n".join(status_lines(c))

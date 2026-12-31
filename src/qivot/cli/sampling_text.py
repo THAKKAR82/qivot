@@ -11,9 +11,15 @@ before, and statuses, JSON, comparison IDs and policies are untouched.
   p-value already uses. A TVD equal to p95 is within the floor, since at least 5% of the
   resampled TVDs are that large.
 - A 95% interval with an endpoint at exactly 0 includes 0.
+- The result distribution's sentence gives the Monte Carlo p-value as a percentage
+  (``sampling_percent``). It assumes both runs sampled one shared distribution; it is not the
+  probability that the runs are the same. An observable has no p-value, so its sentence gives
+  none.
 """
 
+import math
 from dataclasses import dataclass
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 from enum import StrEnum
 
 from qivot.compare.sampling import P_VALUE_TOLERANCE
@@ -45,23 +51,22 @@ class Reading:
     side: Side
 
 
-WITHIN_SENTENCE = (
-    "sampling alone often gives a difference this large; this does not show the runs are the same"
-)
-ABOVE_SENTENCE = (
-    "sampling alone rarely gives a difference this large; this does not say why the results differ"
-)
+SAME_RUNS = "this does not show the runs are the same"
+WHY_RESULTS = "this does not say why the results differ"
 INCLUDES_ZERO_SENTENCE = (
-    "sampling alone often gives a difference this large; this does not show the two "
+    "sampling alone can give a difference this large; this does not show the two "
     "probabilities are the same"
 )
 EXCLUDES_ZERO_SENTENCE = (
     "sampling alone rarely gives a difference this large; this does not say why the "
     "probabilities differ"
 )
-NEITHER = (
-    "this output does not say whether sampling alone often or rarely gives a difference this large"
+HOW_OFTEN = (
+    "this output does not say how often sampling alone gives a difference at least this large"
 )
+WHETHER_CAN = "this output does not say whether sampling alone can give a difference this large"
+NO_P_VALUE = f"the Monte Carlo p-value is not available, so {HOW_OFTEN}"
+_TENTH = Decimal("0.1")
 MAX_DECIMALS = 12
 
 
@@ -81,6 +86,60 @@ def number_pair(a: float, b: float) -> tuple[str, str]:
     return repr(a), repr(b)
 
 
+def _tenths(value: Decimal, rounding: str) -> Decimal:
+    return value.quantize(_TENTH, rounding)
+
+
+def side_bounds(resamples: int) -> tuple[Decimal, Decimal]:
+    """In percent: the largest p-value an above result can have, and the smallest a within
+    result can have, at this many resamples.
+
+    With ``numpy.quantile(method="linear")`` p95 lies between the sorted null values at
+    ``floor(h)`` and ``ceil(h)``, ``h = 0.95 * (resamples - 1)``. An above TVD exceeds p95, so
+    at most ``resamples - 1 - floor(h)`` resampled TVDs reach it; a within TVD is reached by
+    at least ``resamples - ceil(h)``. The two bounds are equal unless ``h`` is a whole number.
+    """
+    h = (resamples - 1) * 0.95
+    above_max = Decimal(resamples - math.floor(h)) / Decimal(resamples + 1) * 100
+    within_min = Decimal(resamples - math.ceil(h) + 1) / Decimal(resamples + 1) * 100
+    return above_max, within_min
+
+
+def sampling_percent(p_value: float, *, above: bool, resamples: int) -> str:
+    """The Monte Carlo p-value as "about X%" or "less than 0.1%" (without "of the time").
+
+    Whole percents at 0.10 or more, one decimal below, and "less than 0.1%" below 0.001;
+    rounded half up from the stored binary value. Near the p-value where within and above
+    meet (``side_bounds``, about 5%), rounding never lets the two sides print alike: a within
+    value that would print no higher than the highest above value is rounded up, and an above
+    value that would print no lower than the lowest within value is rounded down.
+    """
+    if p_value < 0.001:
+        return "less than 0.1%"
+    exact = Decimal(p_value) * 100
+    if p_value >= 0.10:
+        return f"about {exact.quantize(Decimal(1), ROUND_HALF_UP)}%"
+    above_max, within_min = side_bounds(resamples)
+    highest_above = _tenths(above_max, ROUND_FLOOR)
+    lowest_within = _tenths(within_min, ROUND_CEILING)
+    shown = _tenths(exact, ROUND_HALF_UP)
+    if not above and shown <= highest_above:
+        shown = _tenths(exact, ROUND_CEILING)
+    elif above and shown >= lowest_within:
+        shown = _tenths(exact, ROUND_FLOOR)
+        if shown >= lowest_within:  # both bounds fall on a printed value
+            shown -= _TENTH
+    return f"about {shown}%"
+
+
+def distribution_sentence(p_value: float | None, *, above: bool, resamples: int) -> str:
+    tail = WHY_RESULTS if above else SAME_RUNS
+    if p_value is None or not math.isfinite(p_value):
+        return f"{NO_P_VALUE}; {tail}"
+    percent = sampling_percent(p_value, above=above, resamples=resamples)
+    return f"sampling alone gives a difference at least this large {percent} of the time; {tail}"
+
+
 def distribution_reading(d: DistributionComparison) -> Reading | None:
     """``None`` unless the result distribution is ``changed``."""
     if d.status is not ComparisonStatus.CHANGED or d.tvd is None:
@@ -89,16 +148,18 @@ def distribution_reading(d: DistributionComparison) -> Reading | None:
         reason = d.sampling_floor_unavailable_reason or "no reason was recorded"
         return Reading(
             "sampling floor not computed",
-            f"the sampling floor is not computed ({reason}); {NEITHER}",
+            f"the sampling floor is not computed ({reason}); {HOW_OFTEN}",
             Side.UNKNOWN,
         )
     tvd, p95 = float(d.tvd.value), float(d.sampling_floor.null_p95.value)
     above = tvd - p95 > P_VALUE_TOLERANCE
     shown_tvd, shown_p95 = number_pair(tvd, p95)
     where = "above" if above else "within"
+    p_metric = getattr(d.sampling_floor, "p_value", None)
+    p_value = None if p_metric is None else float(p_metric.value)
     return Reading(
         f"{where} the sampling floor (tvd {shown_tvd}, p95 {shown_p95})",
-        ABOVE_SENTENCE if above else WITHIN_SENTENCE,
+        distribution_sentence(p_value, above=above, resamples=d.sampling_floor.resamples),
         Side.BEYOND if above else Side.SAMPLING,
     )
 
@@ -112,7 +173,7 @@ def observable_reading(o: ObservableComparison) -> Reading | None:
         reason = o.difference_unavailable_reason or "no reason was recorded"
         return Reading(
             "95% interval not computed",
-            f"the 95% interval is not computed ({reason}); {NEITHER}",
+            f"the 95% interval is not computed ({reason}); {WHETHER_CAN}",
             Side.UNKNOWN,
         )
     includes = lower.value <= 0 <= upper.value

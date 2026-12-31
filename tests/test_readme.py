@@ -192,8 +192,9 @@ def test_the_offline_quickstart_runs_as_written(tmp_path: Path) -> None:
     # The quickstart's pair, as the README's sampling-floor example describes it.
     within = re.findall(
         r"^  result distribution: changed, within the sampling floor "
-        r"\(tvd \d\.\d{3,}, p95 \d\.\d{3,}\)\n    note: sampling alone often gives a difference "
-        r"this large; this does not show the runs are the same$",
+        r"\(tvd \d\.\d{3,}, p95 \d\.\d{3,}\)\n    note: sampling alone gives a difference at "
+        r"least this large about \d+(\.\d)?% of the time; this does not show the runs are "
+        r"the same$",
         out,
         flags=re.MULTILINE,
     )

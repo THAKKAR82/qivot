@@ -20,6 +20,7 @@ from conftest import selected_provider
 from qivot.cli.app import app
 from qivot.cli.providers import provider_for_backend
 from qivot.core.measurements import NO_MEASUREMENTS_KEY, NO_MEASUREMENTS_NOTE
+from qivot.domain.counts import BitOrder, CountsConvention
 
 FAKES = {
     "ibm": ["fake_fez", "fake_sherbrooke"],
@@ -113,6 +114,78 @@ def test_several_registers_keep_register_and_bit_order(
     assert list(counts) == ["a", "b"]
     assert mostly(counts["a"], "10"), counts
     assert mostly(counts["b"], "1"), counts
+
+
+ONE_REGISTER = """
+    q = QuantumRegister(3, "q")
+    c = ClassicalRegister(3, "c")
+    qc = QuantumCircuit(q, c)
+    qc.x(q[0])
+    qc.measure(q[0], c[0])
+    qc.measure(q[1], c[1])
+    qc.measure(q[2], c[2])
+    return qc
+"""
+ONE_REGISTER_BITS = {"c": [1, 0, 0]}
+
+REGISTERS_OF_DIFFERENT_SIZES = """
+    q = QuantumRegister(5, "q")
+    a = ClassicalRegister(3, "a")
+    b = ClassicalRegister(2, "b")
+    qc = QuantumCircuit(q, a, b)
+    qc.x(q[0])
+    qc.x(q[4])
+    qc.measure(q[0], a[0])
+    qc.measure(q[1], a[1])
+    qc.measure(q[2], a[2])
+    qc.measure(q[3], b[0])
+    qc.measure(q[4], b[1])
+    return qc
+"""
+REGISTERS_OF_DIFFERENT_SIZES_BITS = {"a": [1, 0, 0], "b": [0, 1]}
+"""Bit i of each register as the circuit sets it. Neither register's bits read the same in
+both orders, so a flipped declaration renders other keys."""
+
+
+def convention_holds(
+    convention: CountsConvention, counts: dict[str, dict[str, int]], bits: dict[str, list[int]]
+) -> bool:
+    """Whether the stored counts hold, register by register and in most shots, the key that
+    the declaration alone renders for the known bits."""
+    return list(counts) == list(bits) and all(
+        mostly(counts[name], convention.key(register)) for name, register in bits.items()
+    )
+
+
+@pytest.mark.parametrize(
+    ("body", "bits"),
+    [
+        (ONE_REGISTER, ONE_REGISTER_BITS),
+        (REGISTERS_OF_DIFFERENT_SIZES, REGISTERS_OF_DIFFERENT_SIZES_BITS),
+    ],
+    ids=["one_register", "registers_of_different_sizes"],
+)
+@pytest.mark.parametrize("backend", FAKES)
+def test_the_declared_counts_convention_holds_and_a_flipped_one_does_not(
+    home: Path, tmp_path: Path, backend: str, body: str, bits: dict[str, list[int]]
+) -> None:
+    """Cross-provider results (ADR 0014): a provider's declaration counts only if its fakes
+    prove it here. The flipped declaration is the control: the check tells the orders apart."""
+    declared = provider_for_backend(backend).counts_convention
+    assert declared is not None, f"{backend}: its provider declares no counts convention"
+    convention = declared()
+    counts = succeeded(run(workload(tmp_path, "convention", body), backend, "--seed", "7"))[
+        "result"
+    ]["counts"]
+    assert convention_holds(convention, counts, bits), counts
+    flipped = convention.model_copy(
+        update={
+            "bit_order": BitOrder.LEFTMOST_IS_BIT_0
+            if convention.bit_order is BitOrder.RIGHTMOST_IS_BIT_0
+            else BitOrder.RIGHTMOST_IS_BIT_0
+        }
+    )
+    assert not convention_holds(flipped, counts, bits), counts
 
 
 @pytest.mark.parametrize("backend", FAKES)

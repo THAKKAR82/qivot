@@ -1,9 +1,11 @@
 # PLAN
 
-**Current step: cross-provider results (section "Cross-provider results" below): done on
-branch `feat/cross-provider-results` (2026-12-31), every acceptance criterion met, with the
-user's decisions of 2026-12-31 (option B: `qci.compare.v4` only for two providers that both
-declare a counts convention; the one-register limit stays); waiting for the user's review.
+**Current step: clear result summary (section "Clear result summary" below): done on branch
+`feat/clear-result-summary` (2026-12-31), every acceptance criterion met, with the user's
+decisions of 2026-12-31 (summary line limit 32; "why the results differ"); waiting for the
+user's review. Cross-provider results (section "Cross-provider results") are done and on
+`main` (`48c9839`), with the user's decisions of 2026-12-31 (option B: `qci.compare.v4` only
+for two providers that both declare a counts convention; the one-register limit stays).
 Next sub-step: IQM-2, IQM observations offline (ADR 0014 build plan step 3), which needs the
 user's approval. Release 0.3.0 is done (section "Release 0.3.0"; ADR 0009): built from `main` at
 `7b4e9417adb134cf2b7c5dc1402a994567076bd9` (tag `v0.3.0`), uploaded to PyPI by the user on
@@ -2213,53 +2215,57 @@ say why the results differ", because the word lists of the README and summary te
 
 Unchanged (rule 1):
 
-- [ ] Statuses, `--json` output, comparison IDs, policy versions and stored data are unchanged:
+- [x] Statuses, `--json` output, comparison IDs, policy versions and stored data are unchanged:
       every JSON golden is byte-identical, and the `--verbose` full text after the summary is
       byte-identical (ADR 0009, section 6).
 
 Result distribution (rules 2 to 4):
 
-- [ ] A `changed` result distribution with a floor reads `result distribution: changed,
+- [x] A `changed` result distribution with a floor reads `result distribution: changed,
       within the sampling floor (tvd X, p95 Y)` or `..., above the sampling floor (tvd X, p95
       Y)`, from the stored TVD and the floor's p95, with no new threshold.
-- [ ] Above means tvd - p95 > 1e-12, the tie tolerance the Monte Carlo p-value already uses
+- [x] Above means tvd - p95 > 1e-12, the tie tolerance the Monte Carlo p-value already uses
       (`P_VALUE_TOLERANCE`); tvd equal to p95 is within, because at least 5% of the
       resampled differences are that large. Numbers have 3 decimals, more when two different
       values would print alike or a nonzero value would print as 0.
-- [ ] One sentence below it. Within: "sampling alone often gives a difference this large;
+- [x] One sentence below it. Within: "sampling alone often gives a difference this large;
       this does not show the runs are the same". Above: "sampling alone rarely gives a
       difference this large; this does not say why the results differ".
-- [ ] Without a floor, the line says `sampling floor not computed`, and the sentence gives the
+- [x] Without a floor, the line says `sampling floor not computed`, and the sentence gives the
       reason and says the output does not say whether sampling alone often or rarely gives a
       difference this large. It never implies either case.
-- [ ] `unchanged` (identical counts), `not_comparable` and `unavailable` lines are unchanged.
+- [x] `unchanged` (identical counts), `not_comparable` and `unavailable` lines are unchanged.
 
 Observables (rules 5 and 6):
 
-- [ ] A `changed` observable with a Newcombe interval says whether the 95% interval includes
+- [x] A `changed` observable with a Newcombe interval says whether the 95% interval includes
       0 (an endpoint at exactly 0 includes it), with one sentence below in the same form.
       Without an interval, the sentence gives the reason and says the output does not say
       either way.
-- [ ] When the floor and an observable's interval point different ways, a note shows both and
+- [x] When the floor and an observable's interval point different ways, a note shows both and
       does not choose between them.
 
 Wording and surfaces (rules 7 and 9):
 
-- [ ] Never "pass", "fail", "better", "worse", "significant" or "regression"; the summary
+- [x] Never "pass", "fail", "better", "worse", "significant" or "regression"; the summary
       and README word-list tests cover the new text.
-- [ ] The same strings in the summary and the interactive hub, for same-provider and
+- [x] The same strings in the summary and the interactive hub, for same-provider and
       cross-provider pairs, from one function.
 
 Goldens, docs and tests (rule 8):
 
-- [ ] IBM golden text files change only in the result-distribution and observable lines;
+- [x] IBM golden text files change only in the result-distribution and observable lines;
       every changed golden line is listed in the report; no JSON golden changes.
-- [ ] Tests: within, above and equal to the floor; no floor; identical counts; an observable
+- [x] Tests: within, above and equal to the floor; no floor; identical counts; an observable
       including and excluding 0 and with no interval; a disagreement (rule 6); the hub; a
       cross-provider pair.
-- [ ] README shows examples of both cases, and a test renders them from the code.
-- [ ] All gates in both environments, the cross-environment check and the neutral-wording
-      check; docs updated (`docs/architecture.md`, `CHANGELOG.md`).
+- [x] README shows examples of both cases, and a test renders them from the code.
+- [x] All gates in both environments, the cross-environment check and the neutral-wording
+      check; docs updated (`docs/architecture.md`, `CHANGELOG.md`, `CLAUDE.md`). One
+      exception, from the machine, not the branch: `tests/test_iqm_fixtures.py::
+      test_a_fixture_holds_no_username_hostname_or_local_path` fails on `main` as well while
+      the network gives this Mac the host name `Mac`, which the committed IQM fixtures
+      contain inside `macos-26.7.3-...`; it passed earlier in the same session's full IBM run.
 
 ## Release 0.3.0 (user decision, 2026-12-30; done 2026-12-31)
 

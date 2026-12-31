@@ -263,6 +263,8 @@ def test_several_registers_of_different_sizes_stay_not_comparable(
     assert c.policy.version == "qci.compare.v4"
     assert d.status is ComparisonStatus.NOT_COMPARABLE and d.tvd is None
     assert "multiple classical registers are not supported by this comparison policy" in d.reasons
+    # v3's width check pools all registers; kept, so same-provider output stays the same.
+    assert "bitstring widths differ ([2, 3])" in d.reasons
 
 
 def test_the_same_circuit_with_different_registers_is_not_comparable(

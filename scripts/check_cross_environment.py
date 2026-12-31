@@ -9,13 +9,19 @@ The ``ibm`` and ``iqm`` extras cannot share an environment, so this drives both 
    indexes (the fake refuses an edited profile, so the record is edited, as in
    ``tests/test_compare_by_name.py``);
 3. the IBM environment records two runs on ``fake_fez``;
-4. each environment then runs ``qivot runs``, ``qivot show`` (text and ``--json``) on every
+4. for cross-provider results (ADR 0014, "Cross-provider results"), both environments record
+   an asymmetric circuit and a circuit with registers of different sizes, on ``fake_fez`` and
+   on ``iqm_fake_garnet``; the IQM environment also records Bell with 4000 shots and a circuit
+   with no measurements on ``iqm_fake_garnet``;
+5. each environment then runs ``qivot runs``, ``qivot show`` (text and ``--json``) on every
    run, and ``qivot compare`` (summary, ``--json`` and ``--verbose``) on the Garnet pair, the
-   renumbered pair, the Deneb pair, Garnet against Adonis, the IBM pair and one IQM-IBM pair.
+   renumbered pair, the Deneb pair, Garnet against Adonis, the IBM pair, and IQM-IBM pairs in
+   both directions: Bell, the asymmetric circuit, the registers of different sizes, Bell with
+   different shot counts, and Bell against the run with no measurements.
 
-Every output of step 4 must be byte-identical between the two environments, except the numpy
+Every output of step 5 must be byte-identical between the two environments, except the numpy
 version a comparison's sampling floor records in ``rng`` (each environment records its own),
-and the store's bytes must not change during step 4. Offline: no network, no account. Run
+and the store's bytes must not change during step 5. Offline: no network, no account. Run
 from the checkout:
 
     .venv/bin/python scripts/check_cross_environment.py \\
@@ -48,8 +54,46 @@ def qivot(command: Path, store: Path, *args: str) -> str:
     return out.stdout
 
 
-def record(command: Path, store: Path, backend: str) -> str:
-    return qivot(command, store, "run", str(BELL), "--backend", backend, "--seed", "7").strip()
+def record(command: Path, store: Path, backend: str, workload: Path = BELL, *options: str) -> str:
+    out = qivot(command, store, "run", str(workload), "--backend", backend, "--seed", "7", *options)
+    return out.strip()
+
+
+WORKLOADS = {
+    "asymmetric": """
+    qc = QuantumCircuit(3, 3)
+    qc.x(0)
+    qc.measure([0, 1, 2], [0, 1, 2])
+    return qc
+""",
+    "registers": """
+    q = QuantumRegister(5, "q")
+    a = ClassicalRegister(3, "a")
+    b = ClassicalRegister(2, "b")
+    qc = QuantumCircuit(q, a, b)
+    qc.x(q[0])
+    qc.x(q[4])
+    qc.measure([q[0], q[1], q[2]], a)
+    qc.measure([q[3], q[4]], b)
+    return qc
+""",
+    "no_measurements": """
+    qc = QuantumCircuit(2)
+    qc.h(0)
+    qc.cx(0, 1)
+    return qc
+""",
+}
+
+
+def write_workloads(directory: Path) -> dict[str, Path]:
+    header = "from qiskit import ClassicalRegister, QuantumCircuit, QuantumRegister\n\n\n"
+    paths = {}
+    for name, body in WORKLOADS.items():
+        path = directory / f"{name}.py"
+        path.write_text(f"{header}def build() -> QuantumCircuit:{body}", encoding="utf-8")
+        paths[name] = path
+    return paths
 
 
 RNG_VERSION = re.compile(r'("rng": "[^"]*; numpy )[^"]+"')
@@ -114,20 +158,43 @@ def main() -> int:
         renumbered = store_renumbered(store, garnet[1])
         iqm_runs = [*garnet, renumbered, *deneb, adonis]
         ibm_runs = [record(args.ibm, store, "fake_fez") for _ in range(2)]
+        workloads = write_workloads(Path(tmp))
+        asymmetric = [
+            record(env, store, backend, workloads["asymmetric"])
+            for env, backend in ((args.ibm, "fake_fez"), (args.iqm, "iqm_fake_garnet"))
+        ]
+        registers = [
+            record(env, store, backend, workloads["registers"])
+            for env, backend in ((args.ibm, "fake_fez"), (args.iqm, "iqm_fake_garnet"))
+        ]
+        more_shots = record(args.iqm, store, "iqm_fake_garnet", BELL, "--shots", "4000")
+        no_measurements = record(args.iqm, store, "iqm_fake_garnet", workloads["no_measurements"])
+        iqm_runs += [asymmetric[1], registers[1], more_shots, no_measurements]
+        ibm_runs += [asymmetric[0], registers[0]]
         reads: list[list[str]] = [["runs"]]
         for run_id in (*iqm_runs, *ibm_runs):
             reads += [["show", run_id], ["show", run_id, "--json"]]
-        pairs = (
-            garnet,
-            [garnet[0], renumbered],
-            deneb,
-            [garnet[0], adonis],
-            ibm_runs,
-            [garnet[0], ibm_runs[0]],
+        bell = ["--observable", "bell=00,11"]
+        pairs: tuple[tuple[list[str], list[str]], ...] = (
+            (garnet, bell),
+            ([garnet[0], renumbered], bell),
+            (deneb, bell),
+            ([garnet[0], adonis], bell),
+            (ibm_runs[:2], bell),
+            ([garnet[0], ibm_runs[0]], bell),
+            ([ibm_runs[0], garnet[0]], bell),
+            (asymmetric, ["--observable", "bit0=001"]),
+            (asymmetric[::-1], ["--observable", "bit0=001"]),
+            (registers, []),
+            (registers[::-1], []),
+            ([ibm_runs[0], more_shots], bell),
+            ([more_shots, ibm_runs[0]], bell),
+            ([ibm_runs[0], no_measurements], []),
+            ([no_measurements, ibm_runs[0]], []),
         )
-        for baseline, candidate in pairs:
+        for (baseline, candidate), observables in pairs:
             for extra in ([], ["--json"], ["--verbose"]):
-                reads.append(["compare", baseline, candidate, "--observable", "bell=00,11", *extra])
+                reads.append(["compare", baseline, candidate, *observables, *extra])
         before = digest(store)
         differ: list[list[str]] = []
         numpy_only: list[list[str]] = []

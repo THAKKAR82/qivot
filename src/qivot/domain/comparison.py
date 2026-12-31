@@ -8,7 +8,14 @@ mean candidate minus baseline.
 from enum import StrEnum
 from typing import Any, Literal
 
-from pydantic import AwareDatetime, Field, JsonValue, NonNegativeInt, field_validator
+from pydantic import (
+    AwareDatetime,
+    Field,
+    JsonValue,
+    NonNegativeInt,
+    field_validator,
+    model_validator,
+)
 
 from qivot.domain.backend import SnapshotSource
 from qivot.domain.base import DomainModel
@@ -478,11 +485,19 @@ class ObservableComparison(DomainModel):
 
 
 class ComparisonPolicy(DomainModel):
-    """Rules the comparison engine applied. Changing any rule must change ``version``."""
+    """Rules the comparison engine applied. Changing any rule must change ``version``.
 
-    version: Literal["qci.compare.v3"] = "qci.compare.v3"
+    The policy is chosen per pair (ADR 0014, "Cross-provider results"): ``qci.compare.v4``
+    applies only when the two runs' providers differ and both declare a counts convention
+    (``qivot.domain.counts``); every other pair keeps ``qci.compare.v3``, byte for byte. v4
+    differs from v3 in the provider rule only: instead of the same provider, it requires equal
+    declared counts conventions."""
+
+    version: Literal["qci.compare.v3", "qci.compare.v4"] = "qci.compare.v3"
     distribution_requires_identical_logical_qasm3: bool = True
     distribution_requires_same_provider: bool = True
+    distribution_requires_equal_counts_conventions: bool | None = omitted_when_none()
+    """v4 only (``True``); absent from v3, whose output therefore stays byte-identical."""
     distribution_max_classical_registers: int = 1
     dynamic_circuits_supported: bool = False
     distribution_null_resamples: int = Field(default=2000, ge=MIN_DISTRIBUTION_NULL_RESAMPLES)
@@ -494,6 +509,29 @@ class ComparisonPolicy(DomainModel):
     hardware_delta_scope: Literal["identical_physical_resources_only"] = (
         "identical_physical_resources_only"
     )
+
+    @model_validator(mode="after")
+    def _version_matches_rules(self) -> "ComparisonPolicy":
+        v4 = self.version == "qci.compare.v4"
+        if v4 != (self.distribution_requires_equal_counts_conventions is True):
+            raise ValueError(
+                "distribution_requires_equal_counts_conventions is true in qci.compare.v4 "
+                "and absent in qci.compare.v3"
+            )
+        if v4 and self.distribution_requires_same_provider:
+            raise ValueError("qci.compare.v4 does not require the same provider")
+        return self
+
+    def across_providers(self) -> "ComparisonPolicy":
+        """This policy's v4: the same rules, with equal declared counts conventions in place
+        of the same provider."""
+        data = self.model_dump()
+        data.update(
+            version="qci.compare.v4",
+            distribution_requires_same_provider=False,
+            distribution_requires_equal_counts_conventions=True,
+        )
+        return ComparisonPolicy.model_validate(data)
 
 
 class Comparison(DomainModel):
@@ -526,4 +564,7 @@ class Comparison(DomainModel):
     then part of ``comparison_id``."""
     """One entry per requested observable, sorted by name. The request is part of
     ``comparison_id``."""
+    counts_conventions: list[str] | None = omitted_when_none()
+    """The baseline's and the candidate's declared counts conventions, under
+    ``qci.compare.v4`` only; they are then part of ``comparison_id``."""
     limitations: list[str]

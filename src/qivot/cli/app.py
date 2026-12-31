@@ -571,7 +571,7 @@ def compare(
 
 def _comparison_result(baseline: str, candidate: str, specs: list[ObservableSpec]) -> Comparison:
     # Qiskit-free: the calibration reader parses stored JSON only.
-    from qivot.cli.providers import calibration_readers, component_names
+    from qivot.cli.providers import calibration_readers, component_names, counts_conventions
     from qivot.services.compare_service import CompareService
 
     repository = _repository(read_only=True)
@@ -582,6 +582,7 @@ def _comparison_result(baseline: str, candidate: str, specs: list[ObservableSpec
             repository,
             calibration_readers(),
             component_names=component_names(),
+            counts_conventions=counts_conventions(),
         ).compare(baseline, candidate, specs)
     except RunNotFoundError as exc:
         typer.echo(f"error: {exc}", err=True)

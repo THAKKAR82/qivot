@@ -435,9 +435,12 @@ baseline. All models live in `qivot/domain/comparison.py`.
 Comparison
 ├── schema_version: 1
 ├── comparison_id      hash_json({baseline_run_id, candidate_run_id, engine_version,
-│                      observables_hash, policy_hash[, resource_naming]})
+│                      observables_hash, policy_hash[, resource_naming]
+│                      [, counts_conventions]})
 ├── engine_version     "qci.compare.engine.4"
-├── policy: ComparisonPolicy (version "qci.compare.v3", gate rules,
+├── policy: ComparisonPolicy (version "qci.compare.v3", or "qci.compare.v4" for two
+│                      providers that both declare a counts convention, with
+│                      distribution_requires_equal_counts_conventions true; gate rules,
 │                      distribution_null_resamples,
 │                      sampling_floor_requires_distinct_simulator_seeds), policy_hash
 ├── baseline_run_id, candidate_run_id
@@ -463,8 +466,10 @@ Comparison
 │                        calculated, Newcombe 95% bounds statistical | null)
 │                      difference_unavailable_reason: str | null
 ├── limitations        fixed text: no regression, improvement or causal claims
-└── resource_naming    the naming method, only when components were compared by name
-                       (IQM-1b); left out of the JSON otherwise
+├── resource_naming    the naming method, only when components were compared by name
+│                      (IQM-1b); left out of the JSON otherwise
+└── counts_conventions the baseline's and candidate's declared counts conventions, only
+                       under qci.compare.v4; left out of the JSON otherwise
 ```
 
 `observables_hash` is the canonical hash of the requested observables, sorted by name, so the

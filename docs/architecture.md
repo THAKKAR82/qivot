@@ -165,8 +165,48 @@ stored record:
 6. A provider error produces a clear Qivot message (`run failed at stage ...`), and the
    provider's original exception type and message are kept in the failed run's record.
 
+7. The provider's declared counts convention (`adapters/<provider>/counts.py`,
+   `qivot.domain.counts.CountsConvention`: bit order, one map per register, no separator)
+   holds: for one asymmetric register and for registers of different sizes, the stored
+   counts hold, in most shots, the key the declaration alone renders for the known bits, and
+   a flipped declaration fails the same check. A provider whose declaration is not proven
+   here does not declare one.
+
 Passing these tests on a simulator does not show that the provider behaves the same on real
 hardware.
+
+## Results across providers (cross-provider step; ADR 0014)
+
+`qivot compare` compares the result distribution and observables of two runs of different
+providers only when both providers declare a counts convention (rule 7 above) and the two
+declarations are equal, field for field. Such a pair is compared under the policy
+`qci.compare.v4`; **the policy is chosen per pair**. Every other pair, same-provider pairs and
+pairs with a provider that declares nothing included, keeps `qci.compare.v3`, and its output
+and `comparison_id` are byte-identical to before. v4 differs from v3 in one rule: equal
+declared counts conventions replace the same provider. Under v4 the two conventions enter
+`comparison_id` and the field `counts_conventions`, and the limitations add the per-pair
+policy and the assumptions below.
+
+- **Unequal conventions** are `not_comparable`, naming both; no number is reported.
+- **Same circuit** means equal, complete logical OpenQASM 3 text, character for character,
+  whatever Qiskit version exported it. The text declares every register with its size and
+  which qubit each measurement writes to which bit. Qivot never normalizes the text. Under
+  v4 the gate names the case: a run without an export (with the exporter's own error), or
+  texts that differ, which can mean different circuits or one circuit written differently
+  by two Qiskit versions; Qivot cannot tell which.
+- **Known limit.** Qiskit 2.6.3 (the `ibm` extra) and 2.1.2 (the `iqm` extra) write a raw
+  `unitary` matrix differently, decomposed or not, so such a circuit is not comparable across
+  the two environments; writing its gates explicitly in the workload avoids this. A block
+  appended as a circuit instruction (for example a QFT built as a circuit) and `initialize`
+  cannot be exported by either version; calling `decompose()` on the circuit before returning
+  it from the workload gives both versions identical text (checked on 2026-12-31,
+  `tests/fixtures/qasm3/`).
+- **Unchanged.** Hardware and physical footprints are never compared across providers; the
+  one-register limit of the distribution comparison applies.
+- **Statistics.** The sampling floor and the observable intervals assume independent shots
+  from a stable device, and independent runs. That holds for simulators, also with different
+  shot counts. On real hardware the device can drift during a run, so the assumption may not
+  hold. The output names both providers and devices and attributes no difference to either.
 
 ## Ports (M0)
 
@@ -386,7 +426,9 @@ qivot compare BASELINE CANDIDATE [--json] [--verbose] [--observable NAME=BITS,..
                              (adapters/qiskit_ibm/calibration.py: pure dict parsing, no Qiskit)
     compare/by_name.py    the same two sections by component name, for a provider with a
                           ComponentNames port (IQM-1b; adapters/qiskit_iqm/calibration.py)
-    compare/distribution.py  comparability gate, TVD and Hellinger distance metrics
+    compare/distribution.py  comparability gate, TVD and Hellinger distance metrics; the
+                             provider rule is v3's same provider, or v4's equal declared
+                             counts conventions (domain/counts.py), chosen per pair
     compare/divergence.py    pure TVD and Hellinger distance functions
     compare/sampling.py      TVD sampling floor, only after the gate passes: pooled-H0
                              multinomial resampling, seeded from the comparison_id; skipped
@@ -396,7 +438,8 @@ qivot compare BASELINE CANDIDATE [--json] [--verbose] [--observable NAME=BITS,..
                              integer k and n only; ADR 0006); the Newcombe interval
                              is withheld under the same shared-seed rule as the floor
   → Comparison (deterministic comparison_id including the observable request, policy
-    qci.compare.v3, engine qci.compare.engine.4, never persisted)
+    qci.compare.v3, or qci.compare.v4 for two providers with declared counts conventions,
+    engine qci.compare.engine.4, never persisted)
 ```
 
 - **Provider neutrality.** The `compare` package, `domain/comparison.py` and
@@ -695,7 +738,7 @@ only for things the CLI needs to filter or sort on.
 | Hosted storage | Another `RunRepository` implementation |
 | Probes, prediction | New services consuming stored runs and snapshots. These are deliberately not designed yet. (Routing was listed here until 2026-12-26; it is superseded and not a Qivot goal: Qivot does not choose devices, `docs/product.md`.) |
 | New run metrics | Append to `compute_metrics` in `services/run_service.py`. Each metric carries an `EvidenceKind`, a `method` and a `method_version`. |
-| New comparison rules | Change `ComparisonPolicy` and bump `ComparisonPolicy.version`. The field is typed as a `Literal` (currently `"qci.compare.v3"`), so a bump is a type change: `mypy --strict` then flags every equality check against the old version string as a non-overlapping comparison, and every `ComparisonPolicy(version=<old string>)` as an argument-type error, because `[tool.pydantic-mypy] init_typed = true` types model constructors. `tests/test_typed_init.py` proves the constructor case; pydantic also rejects the value at runtime. mypy cannot detect a rule change made without a bump; making the bump is the author's responsibility under `CLAUDE.md`. |
+| New comparison rules | Change `ComparisonPolicy` and bump `ComparisonPolicy.version`. The field is typed as a `Literal` (currently `"qci.compare.v3"` and, for a pair of providers that both declare a counts convention, `"qci.compare.v4"`), so a bump is a type change: `mypy --strict` then flags every equality check against the old version string as a non-overlapping comparison, and every `ComparisonPolicy(version=<old string>)` as an argument-type error, because `[tool.pydantic-mypy] init_typed = true` types model constructors. `tests/test_typed_init.py` proves the constructor case; pydantic also rejects the value at runtime. mypy cannot detect a rule change made without a bump; making the bump is the author's responsibility under `CLAUDE.md`. |
 
 ## Technology
 

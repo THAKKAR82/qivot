@@ -821,7 +821,8 @@ Each is reviewable on its own and keeps IBM behavior and output, text and JSON, 
   observables only. (Corrected 2026-12-31: in the code that was built, the result
   distribution of an IBM run against an IQM run is `not_comparable` too, with the reason
   "bit-order convention unverified" (`compare/distribution.py`); the cross-provider step in
-  `PLAN.md` addresses it.)
+  `PLAN.md` addresses it. Since that step, they are compared when both providers declare
+  equal counts conventions; see "Cross-provider results: findings".)
 - No Cirq or Qrisp workloads; IQM workloads are Qiskit circuits.
 - No single environment for both providers (section a).
 - No IQM device data in the repository, fixtures, release files or docs.
@@ -1196,3 +1197,66 @@ new policy version for a changed rule. The options:
 
 Nothing past this note and the acceptance criteria in `PLAN.md` is built until the user
 chooses.
+
+## Cross-provider results: findings (2026-12-31)
+
+**The user's decisions (2026-12-31, second prompt of the step).** Option B: `qci.compare.v4`
+only when the providers differ and both declare a counts convention; every other pair keeps
+`qci.compare.v3` byte for byte; unequal declared conventions are `not_comparable`; the policy
+is chosen per pair, and the docs say so. The one-register limit stays (lifting it is in the
+`PLAN.md` backlog); the conformance tests still prove the convention on several registers.
+Exact text equality stays: never normalize or guess. The sampling floor and the intervals
+assume independent shots from a stable device; the design and `--verbose` output say so.
+
+**An outside check** exported 12 circuits with Qiskit 2.6.3 and 2.1.2. Nine gave identical
+text: Bell, GHZ, rotations, mixed standard gates, a decomposed QFT, a custom gate, an
+`if_test`, several registers, and reset with delay. A QFT block and `initialize` could not be
+exported by either version ("non-unitary subroutine calls are not yet supported"). A circuit
+with a raw `unitary` matrix gave different text, because the two versions decompose it
+differently.
+
+**Built** (branch `feat/cross-provider-results`):
+
+- `qivot.domain.counts.CountsConvention` (identifier, bit order, one map per register, no
+  separator); `adapters/qiskit_ibm/counts.py` and `adapters/qiskit_iqm/counts.py` declare
+  `qiskit.counts.per_register.rightmost_bit_0.v1`, SDK-free; the provider registry offers
+  them (`counts_conventions()`), and `qivot compare` passes them to `CompareService`.
+- `ComparisonPolicy` accepts `qci.compare.v4`, whose only difference is
+  `distribution_requires_same_provider: false` with the new field
+  `distribution_requires_equal_counts_conventions: true`. The field is left out of v3's JSON,
+  and a validator keeps the two versions apart. `ENGINE_VERSION` is unchanged. Under v4 the
+  two convention identifiers enter `comparison_id` and the field `counts_conventions`, as
+  `resource_naming` did in IQM-1b.
+- Under v4 the gate's first note names both providers and devices; a comparable pair adds
+  that the counts were read under one declared convention and that no difference is
+  attributed to a provider, a device or anything else. The logical-circuit reasons name the
+  case: "<side> run has no logical OpenQASM 3 export (<exporter>: <its error>)", followed by
+  "without both exports, Qivot cannot tell whether the circuits are the same"; or "logical
+  circuit OpenQASM 3 text differs (<exporter> vs <exporter>); this can mean different
+  circuits, or one circuit written differently by two Qiskit versions, and Qivot cannot tell
+  which"; with one exporter on both sides, "logical circuit changed (OpenQASM 3 text differs;
+  <exporter> on both sides)". v3's reasons are unchanged.
+- The limitations of a v4 comparison, shown by `--verbose` and in the JSON, add five lines:
+  the per-pair policy, no attribution or ranking, no hardware or footprint across providers,
+  the text-equality rule with its known limit, and the stable-device assumption.
+
+**Verified before documenting the advice** (2026-12-31; `scripts/export_qasm3_cases.py`,
+output committed in `tests/fixtures/qasm3/`, run in both environments). `initialize` and a
+QFT appended as a circuit instruction cannot be exported by either version; after
+`decompose()` in the workload, both versions write identical text (one to three levels of
+`decompose` for `initialize`, one and two for the QFT block, checked outside the repository
+as well). A raw two-qubit `unitary` gives different text at every level of `decompose()` (zero
+to three), because each version synthesizes the matrix itself; decomposing does not help, and
+the documented advice for it is to write its gates explicitly. A one-qubit `unitary` gave
+identical text in this check; that is not claimed in general. `QFTGate` appended directly
+exports with identical text.
+
+**Multi-register reasons.** Two runs with several registers are `not_comparable` with the
+register-limit reason. The gate's width check pools the key widths of all registers, so
+registers of different sizes also add "bitstring widths differ ([2, 3])"; that is v3's
+existing behavior and is kept, since same-provider output must stay byte-identical.
+
+**Swapping baseline and candidate** gives the same status, TVD and Hellinger distance, the
+opposite observable delta and the mirrored Newcombe interval. The sampling floor's Monte
+Carlo values differ slightly, because the resampling seed is derived from `comparison_id`,
+which depends on the order; this holds for same-provider pairs too.

@@ -52,7 +52,11 @@ IQM fake, `--seed` sets the transpiler seed only (the fake ignores a simulator s
 recorded; the note names the installed iqm-client) and `--seed-simulator` exits 2. `qivot
 compare` compares IQM footprints and hardware by component name (IQM-1b; ADR 0014, F1;
 `compare/by_name.py`): a renumbering is a note, a damaged map or another device is
-not_comparable, and a resonator is never called a qubit. Hardware values of an IQM fake are
+not_comparable, and a resonator is never called a qubit. An IBM run and an IQM run compare
+their result distributions and observables when both providers' declared counts conventions
+(`adapters/<provider>/counts.py`, proven by the conformance tests) are equal and the logical
+OpenQASM 3 texts are equal, under `qci.compare.v4`; hardware and footprint stay
+not_comparable across providers. Hardware values of an IQM fake are
 simulator model inputs, and the output says so. A backend name selects its provider from the
 explicit lists in the provider registry (`src/qivot/cli/providers.py`); in an environment
 where another provider is installed, an unlisted name exits 2 with the names it supports. A
@@ -190,7 +194,10 @@ Never start the next step without explicit approval.
   layer only as opaque `object` handles owned by the adapter.
 - `openqasm3` is the vendor-neutral OpenQASM parser, not a provider SDK. It may be used outside
   adapters, but its AST handling must stay inside `qivot/compare/footprint.py` (ADR 0004).
-- Changing comparison rules means bumping `ComparisonPolicy.version` (`qci.compare.v3`).
+- Changing comparison rules means bumping `ComparisonPolicy.version` (`qci.compare.v3`; a pair
+  of runs of two providers that both declare a counts convention uses `qci.compare.v4`, which
+  differs only in the provider rule: the policy is chosen per pair, and every other pair keeps
+  v3 byte for byte; `docs/architecture.md`, "Results across providers").
 - Circuit/workload identity is **provisional** (see `docs/data-model.md`). Do not introduce a
   "canonical circuit ID" without an ADR.
 - Record non-obvious architectural decisions as ADRs in `docs/adr/`.

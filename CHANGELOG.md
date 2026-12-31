@@ -9,6 +9,25 @@ the package version; an entry names any of them that change.
 
 ## [Unreleased]
 
+### Added
+
+- Results across providers: `qivot compare` compares the result distribution and observables
+  of an IBM run and an IQM run when both providers declare a counts convention and the two
+  are equal (`adapters/<provider>/counts.py`; ADR 0014, "Cross-provider results"). Each
+  declaration is proven by the shared conformance tests on the provider's fakes, with an
+  asymmetric register and registers of different sizes, against a flipped declaration. The
+  circuits must have equal logical OpenQASM 3 text; the output names a missing export with
+  the exporter's error, or text that differs, which can mean different circuits or one
+  circuit written differently by two Qiskit versions. Hardware and footprint stay not
+  comparable across providers. Runs stored by 0.3.0 compare without being rewritten.
+- `ComparisonPolicy.version` `qci.compare.v4`, used only for a pair of runs of two providers
+  that both declare a counts convention; the policy is chosen per pair. It replaces v3's
+  same-provider rule with equal declared counts conventions, adds the conventions to
+  `comparison_id` and to the new JSON field `counts_conventions`, and adds limitations, among
+  them that the sampling floor and intervals assume independent shots from a stable device.
+  Every other comparison keeps `qci.compare.v3`, `ENGINE_VERSION` is unchanged, and their
+  output and IDs are byte-identical.
+
 ## [0.3.0] - 2026-12-30
 
 `qivot check`, IQM on simulated devices, comparison by component name, one rule for circuits

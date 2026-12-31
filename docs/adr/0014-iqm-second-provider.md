@@ -3,6 +3,8 @@
 - **Status:** Accepted
 - **Date:** 2026-12-28 (proposed); 2026-12-28 (accepted with the user's decisions 1 to 5 and
   amendments A to G; see "Acceptance of 2026-12-28" at the end, which takes precedence over
+  any earlier wording it contradicts); 2026-12-31 (the user's IQM access check and the design
+  changes it led to; see "Access check of 2026-12-31" at the end, which takes precedence over
   any earlier wording it contradicts)
 - **Milestone:** IQM-design (`PLAN.md`), branch `docs/iqm-adapter-design`. Documentation only:
   no adapter, extra or dependency is added by this ADR. The user decided on 2026-12-28 that
@@ -302,6 +304,16 @@ validation ("Error profile attribute readout_errors is missing loci").
 - Each stored observation has `source`, a dict whose `type` is one of `analysis_source`,
   `configuration_source`, `measurement_source`, `sequence_analysis_source` or
   `specification_source`. What the other keys of `source` hold is not documented [none].
+  When the server sends an observation in its short form (`ObservationLite`, without
+  `source`, `tags` or `dut_label`), iqm-client 37.1.1 converts it with
+  `ObservationData.from_observation_lite`, which fills in the placeholders
+  `source={"type": "source_not_loaded"}` and `tags=["tags_not_loaded"]`, and
+  `dut_label="unknown"` when the caller gives none [pkg]
+  (`iqm/station_control/interface/models/observation.py`). `get_calibration_set` and
+  `get_calibration_set_quality_metric_set` always do this on the station-control path; the
+  IQM Server path does it for each observation that has no `dut_label` [pkg]
+  (`iqm/iqm_server_client/iqm_server_storage.py`, `_parse_observations`). The user's access
+  check of 2026-12-31 saw only the placeholder `source`.
 - Times: an observation has `created_timestamp` ("Time when the object was created in the
   database") and `modified_timestamp` ("Time when the object was last modified in the
   database"). A set has `created_timestamp` (database) and `end_timestamp` ("Time when the
@@ -309,15 +321,56 @@ validation ("Error profile attribute readout_errors is missing loci").
   flag after creation, which is one documented way `modified_timestamp` can move without any
   new measurement. The guide documents job timestamps only, not these [doc].
 
-**Which are measurements.** Recommendation: an IQM value counts as a physical measurement
-only if its name is in the `characterization.model` or `metrics` domain **and** its
-`source.type` is `measurement_source`, `analysis_source` or `sequence_analysis_source`.
-Everything in `controllers`, `gates` and `gate_definitions`, and anything with
-`configuration_source` or `specification_source`, is listed as excluded through the IQM
-adapter's `NonMeasurementIndex`, with the reason, exactly as D24 does for IBM's configured
-durations. A name this list does not know is excluded too (closed on unknowns). The list is
-written from IQM's convention, then checked against real data in IQM-3; until then it is
-provisional and says so.
+**Which are measurements** (replaced 2026-12-31; the earlier rule also required `source.type`
+to be `measurement_source`, `analysis_source` or `sequence_analysis_source`, which would
+exclude every value the user's access check received: each carried the placeholder
+`source_not_loaded`). An IQM value counts as a physical measurement only if its name matches
+an entry of a **closed list of metric names**, taken from the package. `source` and `tags`
+play no part in the decision.
+
+The first list, from iqm-client 37.1.1 [pkg]: the names that IQM's own `ObservationFinder`
+(`iqm/station_control/client/qon.py`) reads to build the Qiskit target's qubit and gate
+properties. `<qubit>`, `<gate>`, `<impl>` and `<locus>` stand for the parts of the name as
+IQM's qualified observation name parser (`QON`) splits them.
+
+| Name | Read by (`ObservationFinder`) |
+|---|---|
+| `characterization.model.<qubit>.t1_time` | `get_coherence_times` |
+| `characterization.model.<qubit>.t2_time` | `get_coherence_times` |
+| `metrics.ssro.<gate>.<impl>.<locus>.fidelity` | `get_gate_fidelity` (measure) |
+| `metrics.ssro.<gate>.<impl>.<locus>.assignment_error` | `get_gate_fidelity` (measure, `:herald=` suffix) |
+| `metrics.ssro.<gate>.<impl>.<locus>.error_0_to_1` | `get_measure_errors` |
+| `metrics.ssro.<gate>.<impl>.<locus>.error_1_to_0` | `get_measure_errors` |
+| `metrics.rb.<gate>.<impl>.<locus>.fidelity` | `get_gate_fidelity` (`prx`, `:par=d2` suffix) |
+| `metrics.irb.<gate>.<impl>.<locus>.fidelity` | `get_gate_fidelity` (other gates, `:par=d2` suffix) |
+| `metrics.qndness.<gate>.<impl>.<locus>.repeatability` | `get_measure_repeatability` |
+
+Rules for the list:
+
+- A name matches only if the package's `QON` parser accepts it with that shape. The suffixes
+  after `:` (for example `:par=d2`) stay part of the parameter's name, so two names that
+  differ only in a suffix are two parameters.
+- `QONMetricRegistry` knows 20 metric methods in 37.1.1 (`rb`, `irb`, `ssro`,
+  `restless_ssro`, `rrc`, `qndness`, `msmt_qndness`, `npopex_echo`, `npopex_long`,
+  `coherence_cz`, `ncz_swap`, `entanglement_coherence`, `conditional_reset`,
+  `lru_benchmark`, `ghz_state`, `coherence_gef`, `relaxation_ef`,
+  `simultaneous_coherence_gef`, `surface_code_memory`, `t1_coupled`) [pkg]. A method being
+  known does not put its names on the list: the package does not say what their quantities
+  are, so they stay off it until IQM's code or public documentation does and a step adds
+  them, with the source.
+- **Unknown names are excluded and reported.** A name that is not on the list, in any domain,
+  is excluded through the IQM adapter's `NonMeasurementIndex` with the reason "not in Qivot's
+  list of IQM metric names", exactly as D24 does for IBM's configured durations, and the
+  snapshot reports which names were excluded. Settings (`controllers`, `gates`,
+  `gate_definitions`) are never on the list; `ObservationFinder.get_qubit_frequency` reads
+  `controllers.<qubit>.drive.frequency`, which is a controller setting and stays excluded.
+- **Placeholders are not IQM's data.** When an observation carries the placeholder `source`
+  that `from_observation_lite` fills in, Qivot records that IQM sent no `source` and no
+  `tags` for it. The same applies to a `dut_label` of `"unknown"` filled in by that function.
+  Qivot never stores or shows a placeholder as if IQM had provided it. A `source` or `tags`
+  that IQM does send is kept raw (rule 3) and shown as IQM's.
+- Changing the list changes which values count, so it is versioned with IQM's policy version
+  (IQM-2).
 
 **Timestamps.** Options: (1) no measurement date: `measured_at` is null for every IQM value,
 and both database times are kept raw (recommended); (2) use `created_timestamp` as the
@@ -335,6 +388,14 @@ as a measurement time, which IQM's own model does not claim and which the user r
   select snapshots without `calibrated_at`, so **IQM snapshots are selected by full ID or a
   unique prefix only** (user decision 2, 2026-12-28). F7 is dropped for now. The error for
   `<IQM device>:latest` already says that no snapshot has a `calibrated_at`.
+- **The set's own times** (user decision, 2026-12-31). The quality-metric set's
+  `created_timestamp` and `end_timestamp` are the set's times, not the times of any
+  measurement. They are kept raw and shown only as "set created" and "set finalized" (an
+  `end_timestamp` of null as "set not finalized"), never as a measurement time, an age or a
+  `calibrated_at`. The observations' own `created_timestamp` and `modified_timestamp` are kept
+  raw and are not shown as measurement times either. `measured_at` and `calibrated_at` stay
+  null. The access check of 2026-12-31 supports this: every observation of a set shared one
+  `created_timestamp`, and the set was finalized almost at once after it was created.
 
 **Measurement time** (amendment D). Neither the package [pkg] nor IQM's public
 documentation [doc] documents a measurement time for an observation or a calibration set.
@@ -369,6 +430,13 @@ one its uncertainty when given (fix F3). Then:
   when there is none (user decision 3). IQM does not say what
   kind of uncertainty it is (standard deviation, interval half-width) [none], so Qivot never
   uses it in a delta, interval or statistical statement.
+
+**Missing values** (user decision, 2026-12-31). The access check of 2026-12-31 found
+components with no value for some metrics. A metric on the list for which the quality-metric
+set has no value for a component is `unavailable` for that component, with the reason "IQM's
+quality-metric set has no value of this metric for this component", in every command: never
+zero, never `changed` or `unchanged` in a comparison, and "without a usable value" in
+`qivot check`.
 
 Note: IQM's own `ObservationFinder`, which `IQMBackend(use_metrics=True)` uses, does not look
 at `invalid` [pkg]. The IQM adapter therefore reads observations itself and never builds its
@@ -445,9 +513,10 @@ saved-account file of IQM's own [doc].
   `adapters/qiskit_ibm/redact.py`: the replaced paths are listed in `redactions`, the values
   are never kept, and a test plants a fake token in every string field and checks that no
   stored byte contains it.
-- Automated reads. A capture (IQM-3) makes at most four sequential reads (static
-  architecture, dynamic architecture, calibration set, quality-metric set), never retries and
-  never polls. Whether IQM limits automated reads, and whether iqm-client's own HTTP session
+- Automated reads. A capture (IQM-3) makes at most three sequential reads (static
+  architecture, dynamic architecture, quality-metric set), never retries and never polls. It
+  does not read the calibration set (user decision, 2026-12-31; "Access check of
+  2026-12-31"). Whether IQM limits automated reads, and whether iqm-client's own HTTP session
   retries, are unknown [none] (section i, question 6) and are checked before IQM-3.
 - Tests use the fakes and made-up JSON only, and run with `IQM_TOKEN` and `IQM_TOKENS_FILE`
   removed from the environment.
@@ -758,13 +827,19 @@ Each is reviewable on its own and keeps IBM behavior and output, text and JSON, 
 3. **IQM-2, IQM observations offline (no network).** The observation projection, the
    non-measurement list, invalid values and uncertainty (F3), on made-up observation-set JSON
    from a committed generator; `snapshot ages` and `check` on such synthetic snapshots stored
-   by tests; the proposal on IQM's policy version. No IQM device data.
+   by tests; the proposal on IQM's policy version. No IQM device data. Since 2026-12-31 it
+   also covers the closed list of metric names, placeholder `source` and `tags`, the set's
+   own times and missing values (section e, section f, "Access check of 2026-12-31"), and
+   its made-up JSON includes short-form observations. It starts after the cross-provider
+   results (user decision, 2026-12-31).
 4. **IQM-3, live read-only capture (by the user; gated on section i and the user's
    approval; since 2026-12-30, on IQM-2 being built, under "Decision of 2026-12-30").** `qivot snapshot capture --backend <IQM device>` reads the static and dynamic
-   architectures, the current calibration set and its quality-metric set once, redacted,
-   through the user's `IQM_TOKEN`. The user's live check records what real data looks like
-   (names, units, `source`, `invalid`, dropped qubits) in this ADR's Findings, without values,
-   and revises the provisional rules of sections e and f.
+   architectures and the current calibration set's quality-metric set once, redacted,
+   through the user's `IQM_TOKEN`, and stores the quality-metric set, the calibration set ID
+   and the architecture needed for names; never the calibration set itself (2026-12-31). The
+   user's live check records what real data looks like in this ADR's Findings, without
+   values, counts, exact dates or the names received (the repository is public), and revises
+   the rules of sections e and f.
 5. **IQM-4, pre-flight and release.** `snapshot ages --workload` against a target built from
    a stored IQM snapshot's DQA, the docs (README, `docs/architecture.md`,
    `docs/data-model.md`, `CHANGELOG.md`) and a release under ADR 0009.
@@ -951,3 +1026,45 @@ renumbered pair stays as it is (compared by index) and is revisited before live 
 Garnet fixtures stay as recorded, with their README naming `9a65b5e` as `0ae9677`'s commit
 on `main`; the component name order stays; `qivot doctor` shows the IQM token line only
 where the `iqm` extra is installed.
+
+## Access check of 2026-12-31
+
+Recorded from the user's prompt of 2026-12-31. Documentation only. The user ran the check on
+their own IQM account, read-only, with iqm-client 37.1.1, before IQM-2, with their own
+approval: an exception to "once IQM-2 is built" in the decision of 2026-12-30. No agent ran
+it or handled the token. This repository is public, so no calibration value, count, exact
+date or name the user received is recorded here or anywhere in it.
+
+**Result.**
+
+- **Access confirmed.** The quality metrics and the calibration set can both be read through
+  iqm-client.
+- **No `source` from IQM.** `source.type` was `source_not_loaded` on every observation.
+  Verified in the package [pkg]: `ObservationData.from_observation_lite` fills in that
+  placeholder, and the placeholder `tags`, when the server sends the short form (section e).
+- **One time per set.** All observations of a set shared one `created_timestamp`, and the set
+  was finalized almost at once after it was created.
+- **Gaps.** Some components had no value for some metrics.
+
+**Design changes (the user's decisions, 2026-12-31).** Applied above; where earlier text
+disagrees, these take precedence.
+
+1. Section e: the `source.type` rule is replaced by a closed list of metric names, taken from
+   the package or IQM's public documentation. Unknown names are excluded and reported.
+   Placeholder `source` or `tags` are never stored or shown as if IQM had provided them.
+2. A set's `created_timestamp` and `end_timestamp` are its own times, shown as "set created"
+   and "set finalized", never as measurement times. `measured_at` and `calibrated_at` stay
+   null (section e, "The set's own times").
+3. A capture keeps only the quality-metric set, the calibration set ID and the architecture
+   needed for names. It does not capture the full calibration set: that set is mostly
+   control settings, Qivot does not need it, and it may be confidential (section h, build
+   plan step 4). iqm-client's quality-metric response already names its calibration set
+   (`QualityMetrics.calibration_set`, the set's metadata without its observations) [pkg].
+4. A missing metric for a component is `unavailable`, with a reason (section f, "Missing
+   values").
+5. The check ran before IQM-2 with the user's approval. The rest of the decision of
+   2026-12-30 stands: nothing from live IQM data, and no statistics from it, is committed,
+   published, shown in a demo, used in a commercial product or exposed to an AI agent until
+   IQM agrees in writing; live data goes in its own store; the user runs every live command.
+
+**Order of work** (user decision, 2026-12-31): the cross-provider results first, then IQM-2.

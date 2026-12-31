@@ -27,6 +27,7 @@ from qivot.core.ports import (
     RunSnapshotComparisonSupport,
     SnapshotComparisonSupport,
 )
+from qivot.domain.counts import CountsConvention
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,10 @@ class Provider:
     component_names: Callable[[], ComponentNames] | None = None
     """How to name this provider's components; with it, ``qivot compare`` compares its runs'
     footprints and hardware by name (IQM-1b, F1)."""
+    counts_convention: Callable[[], CountsConvention] | None = None
+    """How this provider's stored counts are written, proven by the conformance tests; with
+    it, ``qivot compare`` compares its runs' results with another declared provider's when the
+    two conventions are equal (cross-provider results, ADR 0014)."""
 
     @property
     def extra_message(self) -> str:
@@ -113,6 +118,12 @@ def _ibm_age_support() -> FootprintAgeSupport:
     return footprint_age_support()
 
 
+def _ibm_counts_convention() -> CountsConvention:
+    from qivot.adapters.qiskit_ibm.counts import COUNTS_CONVENTION
+
+    return COUNTS_CONVENTION
+
+
 def _ibm_preflight() -> PreflightCompiler:
     from qivot.adapters.qiskit_ibm.preflight import IbmPreflightCompiler
 
@@ -132,6 +143,7 @@ IBM = Provider(
     run_snapshot_comparison_support=_ibm_run_snapshot_support,
     footprint_age_support=_ibm_age_support,
     preflight_compiler=_ibm_preflight,
+    counts_convention=_ibm_counts_convention,
 )
 
 # --- IQM (ADR 0014) --------------------------------------------------------------------------
@@ -147,6 +159,12 @@ def _iqm_reader() -> CalibrationReader:
     from qivot.adapters.qiskit_iqm.calibration import IqmFakeProfileReader
 
     return IqmFakeProfileReader()
+
+
+def _iqm_counts_convention() -> CountsConvention:
+    from qivot.adapters.qiskit_iqm.counts import COUNTS_CONVENTION
+
+    return COUNTS_CONVENTION
 
 
 def _iqm_component_names() -> ComponentNames:
@@ -167,6 +185,7 @@ IQM = Provider(
     hub_backend="iqm_fake_garnet",
     calibration_reader=_iqm_reader,
     component_names=_iqm_component_names,
+    counts_convention=_iqm_counts_convention,
 )
 
 PROVIDERS: tuple[Provider, ...] = (IBM, IQM)
@@ -277,3 +296,11 @@ def preflight_compilers(
 
 def component_names(providers: Sequence[Provider] | None = None) -> dict[str, ComponentNames]:
     return {p.provider_id: p.component_names() for p in _registered(providers) if p.component_names}
+
+
+def counts_conventions(
+    providers: Sequence[Provider] | None = None,
+) -> dict[str, CountsConvention]:
+    return {
+        p.provider_id: p.counts_convention() for p in _registered(providers) if p.counts_convention
+    }

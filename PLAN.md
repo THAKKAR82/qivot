@@ -1867,6 +1867,9 @@ exact date or name received is recorded in this public repository.
   `measured_at` and `calibrated_at` stay null. (3) A capture keeps only the quality-metric
   set, the calibration set ID and the architecture needed for names, never the full
   calibration set. (4) A missing metric for a component is `unavailable`, with a reason.
+- Second prompt of 2026-12-31: `t2_echo_time` and `init_error` join the list (defined in
+  iqm-client's `observation_parameters.py`); when IQM marks a quality-metric set invalid,
+  every value in it is `unavailable`, with that reason.
 - Order of work: the cross-provider results first, then IQM-2.
 
 **User answers of 2026-12-30 (release 0.3.0 prompt), on the IQM-1b open questions.**
@@ -2104,6 +2107,16 @@ Tests and gates:
 - [x] All gates clean in both environments; every neutral-wording hit justified; docs
       updated (`CLAUDE.md`, `docs/architecture.md`, `CHANGELOG.md`, ADR 0014 findings). README
       unchanged until the 0.3.0 release step.
+
+## Cross-provider results (user decision, 2026-12-31; next step, not started)
+
+**Goal:** compare result distributions and observables between an IBM run and an IQM run.
+Today `qivot compare` reports them `not_comparable`, with the reason "providers differ (...);
+bit-order convention unverified" (`compare/distribution.py`, `distribution_requires_same_provider`
+in `ComparisonPolicy`). This step comes before IQM-2 (user decision, 2026-12-31). Hardware and
+footprint stay not comparable across providers (ADR 0014). Its scope and acceptance criteria
+come with the user's step prompt, after the access-result branch is merged; nothing is built
+before then.
 
 ## Release 0.3.0 (user decision, 2026-12-30)
 

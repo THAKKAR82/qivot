@@ -5,8 +5,8 @@ Live IQM data goes in its own store. The command refuses unless ``QIVOT_HOME`` i
 neither the per-user default store nor the R1b one, and is not inside a git repository; a
 store that already holds another provider's snapshots is refused; a new store folder is
 created readable only by the user, and an existing folder that others can read or enter is
-refused. No token value is ever read: a variable counts as set when its name is in the
-environment.
+refused. Of a token variable's value Qivot checks only whether it is blank (empty or only
+whitespace, which counts as not set); the value is never kept, logged or printed.
 """
 
 import os
@@ -65,12 +65,31 @@ def check_server(environ: Mapping[str, str]) -> None:
         )
 
 
+def _blank(environ: Mapping[str, str], name: str) -> bool:
+    """Whether a set variable's value is empty or only whitespace. Only that is checked; the
+    value itself is never kept, logged or printed."""
+    return not environ[name].strip()
+
+
 def check_token(environ: Mapping[str, str]) -> None:
-    found = [name for name in TOKEN_VARIABLES if _is_set(environ, name)]
+    """Exactly one token variable must be set to a value that is not blank. A blank one counts
+    as not set, and while it is set at all it is refused: iqm-client would see it too."""
+    present = [name for name in TOKEN_VARIABLES if _is_set(environ, name)]
+    blank = [name for name in present if _blank(environ, name)]
+    found = [name for name in present if name not in blank]
     if not found:
+        empty = (
+            f" ({' and '.join(blank)} {'is' if len(blank) == 1 else 'are'} empty)" if blank else ""
+        )
         raise LiveStoreRefusedError(
-            "neither IQM_TOKEN nor IQM_TOKENS_FILE is set; iqm-client reads the token from one "
-            "of them, and Qivot never takes a token itself. Nothing was read."
+            f"neither IQM_TOKEN nor IQM_TOKENS_FILE is set{empty}; an empty value counts as not "
+            "set. iqm-client reads the token from one of them, and Qivot never takes a token "
+            "itself. Nothing was read."
+        )
+    if blank:
+        raise LiveStoreRefusedError(
+            f"{' and '.join(blank)} is set but empty, which counts as not set; iqm-client would "
+            f"still see it beside {found[0]}. Unset it (unset {blank[0]}). Nothing was read."
         )
     if len(found) > 1:
         raise LiveStoreRefusedError(

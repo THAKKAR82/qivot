@@ -86,6 +86,51 @@ class CaptureReadError(Exception):
         self.error_type = error_type
 
 
+class RedirectRefusedError(Exception):
+    """IQM's server answered a request with a redirect (HTTP 3xx). Qivot follows none: a reply
+    from elsewhere is never read or stored as IQM's. Only the status code is kept; the
+    redirect's target is never kept or printed."""
+
+    def __init__(self, status: int) -> None:
+        super().__init__(f"HTTP {status}")
+        self.status = status
+
+
+class HttpStatusError(Exception):
+    """IQM's server answered with an error status (HTTP 4xx or 5xx). Only the status code is
+    kept, so the message never depends on, quotes or fails to parse the response body."""
+
+    def __init__(self, status: int) -> None:
+        super().__init__(f"HTTP {status}")
+        self.status = status
+
+
+def refuse_redirects_and_errors(status: int) -> None:
+    """What the response hook does with each reply's status (``sdk/live_client.py``)."""
+    if 300 <= status < 400:
+        raise RedirectRefusedError(status)
+    if status >= 400:
+        raise HttpStatusError(status)
+
+
+def status_message(status: int) -> str:
+    """Qivot's message for an error status, by the status alone."""
+    if status in (401, 403):
+        return REJECTED_TOKEN
+    if status == 404:
+        return NOT_FOUND
+    if status == 429:
+        return RATE_LIMITED
+    return SERVER_ERROR
+
+
+def redirect_message(status: int) -> str:
+    return (
+        f"IQM's server answered with a redirect (HTTP {status}); Qivot follows no redirect, so "
+        "nothing from another address was read"
+    )
+
+
 NO_TOKEN = (
     "iqm-client found no usable token: set IQM_TOKEN or IQM_TOKENS_FILE in this shell (the "
     "token in a tokens file may have expired), then run the capture again"

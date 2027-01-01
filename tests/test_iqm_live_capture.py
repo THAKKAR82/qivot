@@ -540,3 +540,74 @@ def test_a_live_iqm_snapshot_is_never_exported_as_a_fixture(
             )
     finally:
         repository.close()
+
+
+# --- the outside check's findings: blank token variables and statuses ---------------------------
+
+
+@pytest.mark.parametrize("value", ["", " ", "\t \n"])
+@pytest.mark.parametrize("name", ["IQM_TOKEN", "IQM_TOKENS_FILE"])
+def test_a_blank_token_variable_counts_as_not_set(
+    live: Path, monkeypatch: pytest.MonkeyPatch, name: str, value: str
+) -> None:
+    monkeypatch.delenv("IQM_TOKEN")
+    monkeypatch.setenv(name, value)
+    _refused(monkeypatch, f"neither IQM_TOKEN nor IQM_TOKENS_FILE is set ({name} is empty)", live)
+
+
+def test_a_blank_second_token_variable_is_refused(
+    live: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("IQM_TOKENS_FILE", "  ")
+    _refused(monkeypatch, "IQM_TOKENS_FILE is set but empty, which counts as not set", live)
+
+
+def test_both_token_variables_blank_are_refused(
+    live: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("IQM_TOKEN", "")
+    monkeypatch.setenv("IQM_TOKENS_FILE", " ")
+    _refused(monkeypatch, "(IQM_TOKEN and IQM_TOKENS_FILE are empty)", live)
+
+
+@pytest.mark.parametrize("status", [300, 301, 302, 303, 304, 307, 308, 399])
+def test_every_3xx_status_is_a_refused_redirect(status: int) -> None:
+    from qivot.adapters.qiskit_iqm.live import RedirectRefusedError, refuse_redirects_and_errors
+
+    with pytest.raises(RedirectRefusedError) as caught:
+        refuse_redirects_and_errors(status)
+    assert caught.value.status == status
+
+
+@pytest.mark.parametrize(
+    ("status", "expected"),
+    [
+        (400, "SERVER"),
+        (401, "REJECTED"),
+        (403, "REJECTED"),
+        (404, "NOT_FOUND"),
+        (429, "RATE"),
+        (500, "SERVER"),
+        (503, "SERVER"),
+    ],
+)
+def test_an_error_status_keeps_only_its_code(status: int, expected: str) -> None:
+    from qivot.adapters.qiskit_iqm import live as live_module
+
+    with pytest.raises(live_module.HttpStatusError) as caught:
+        live_module.refuse_redirects_and_errors(status)
+    assert caught.value.status == status
+    messages = {
+        "SERVER": live_module.SERVER_ERROR,
+        "REJECTED": live_module.REJECTED_TOKEN,
+        "NOT_FOUND": live_module.NOT_FOUND,
+        "RATE": live_module.RATE_LIMITED,
+    }
+    assert live_module.status_message(status) == messages[expected]
+
+
+@pytest.mark.parametrize("status", [200, 201, 204, 299])
+def test_a_success_status_passes_through(status: int) -> None:
+    from qivot.adapters.qiskit_iqm.live import refuse_redirects_and_errors
+
+    refuse_redirects_and_errors(status)

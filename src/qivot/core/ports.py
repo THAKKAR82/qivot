@@ -4,7 +4,7 @@ Native SDK objects (circuits, backends) cross these interfaces only as opaque ``
 handles. A handle must only be passed back to ports of the adapter that produced it.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -211,13 +211,55 @@ class CapturedCalibration:
 
 @dataclass(frozen=True)
 class SnapshotComparisonSupport:
-    """What snapshot comparison needs from one provider's adapter."""
+    """What snapshot comparison needs from one provider's adapter.
+
+    The fields after ``error_parameters`` are for a provider whose snapshots name components
+    (IQM-2); each is None for IBM, whose comparison is unchanged."""
 
     reader: CalibrationReader
     resources: SnapshotResourceIndex
     error_parameters: tuple[str, ...]
     """The provider's error-type parameter names, as an explicit list. A parameter not listed
     is never reported as an error value."""
+    bind: "Callable[[Run], SnapshotComparisonSupport] | None" = None
+    """The support for one footprint run: its ``reader`` and ``resources`` take that run's
+    indexes and read the snapshot by the run's component names. Raises
+    ``ComponentMapError`` when the run's components cannot be named."""
+    components: Mapping[int, NamedComponent] | None = None
+    """Set on a bound support: the footprint run's index -> component."""
+    naming: str | None = None
+    """Names the method that names the footprint run's indexes; part of the comparison's
+    identity when set."""
+    rules: str | None = None
+    """Names the provider's versioned rules of which values count (IQM's metric-name list).
+    Part of the comparison's identity when set."""
+    devices: "FakeDeviceIndex | None" = None
+    """When set, a footprint from another backend is used only for the device this explicit
+    fake-to-device list names for it."""
+    mapping_source: str | None = None
+    fake_note: Callable[[str, str], str] | None = None
+    """(fake, device) -> what the fake is and is not, printed with a footprint from it."""
+    limitations: tuple[str, ...] | None = None
+    """Replaces the IBM-specific limitations of snapshot comparison, when set."""
+
+
+@dataclass(frozen=True)
+class SetTimes:
+    """The times of the provider set that holds a snapshot's values, read from the stored
+    payload (IQM-2: a quality-metric set). A time that cannot be used is None, with why."""
+
+    created_at: datetime | None
+    created_problem: str | None
+    """Why ``created_at`` is None: "is missing", "has no time zone" or "is not a time"."""
+    finalized_at: datetime | None
+    finalized_problem: str | None
+    """Why ``finalized_at`` is None; "is missing" means the set is not finalized."""
+    basis: str
+    """What a minimum age is counted from, in the provider's terms."""
+    no_value_dates: str
+    """Why no value has its own date."""
+    assumption: str
+    """What a minimum age assumes that the provider does not document."""
 
 
 class FakeDeviceIndex(Protocol):
@@ -300,6 +342,15 @@ class FootprintAgeSupport:
     exclusions."""
     measurement_resources: MeasurementResourceIndex
     """Maps footprint resources to stored measurement resources, for the stored history."""
+    bind: "Callable[[Run], FootprintAgeSupport] | None" = None
+    """As ``SnapshotComparisonSupport.bind``; None for IBM."""
+    components: Mapping[int, NamedComponent] | None = None
+    """Set on a bound support: the footprint run's index -> component."""
+    set_times: Callable[[CalibrationSnapshot], SetTimes | None] | None = None
+    """The set times of a snapshot whose values have no dates of their own (IQM-2)."""
+    fake_note: Callable[[str, str], str] | None = None
+    """(fake, device) -> what the fake is and is not; replaces the notes about a fake built
+    from the device's calibration."""
 
 
 @dataclass(frozen=True)

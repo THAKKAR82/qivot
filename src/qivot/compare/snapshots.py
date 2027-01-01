@@ -17,6 +17,7 @@ from typing import Literal
 
 from qivot.compare.footprint import footprint_for_run
 from qivot.compare.hardware import SnapshotFields, compare_calibration
+from qivot.core.errors import ComponentMapError
 from qivot.core.hashing import hash_json
 from qivot.core.ports import SnapshotComparisonSupport
 from qivot.domain.comparison import (
@@ -62,17 +63,26 @@ LIMITATIONS = [
 
 
 def snapshot_comparison_id(
-    baseline_id: str, candidate_id: str, footprint_run_id: str, allow_mismatch: bool
+    baseline_id: str,
+    candidate_id: str,
+    footprint_run_id: str,
+    allow_mismatch: bool,
+    resource_naming: str | None = None,
+    value_rules: str | None = None,
 ) -> str:
-    return hash_json(
-        {
-            "allow_footprint_backend_mismatch": allow_mismatch,
-            "baseline_snapshot_id": baseline_id,
-            "candidate_snapshot_id": candidate_id,
-            "footprint_run_id": footprint_run_id,
-            "method_version": SNAPSHOT_COMPARISON_METHOD_VERSION,
-        }
-    )
+    """Both provider keys enter the hash only when set, so IBM IDs are unchanged (IQM-2)."""
+    identity: dict[str, str | bool] = {
+        "allow_footprint_backend_mismatch": allow_mismatch,
+        "baseline_snapshot_id": baseline_id,
+        "candidate_snapshot_id": candidate_id,
+        "footprint_run_id": footprint_run_id,
+        "method_version": SNAPSHOT_COMPARISON_METHOD_VERSION,
+    }
+    if resource_naming is not None:
+        identity["resource_naming"] = resource_naming
+    if value_rules is not None:
+        identity["value_rules"] = value_rules
+    return hash_json(identity)
 
 
 def _side(snapshot: CalibrationSnapshot) -> SnapshotSide:
@@ -109,6 +119,7 @@ def unchanged_values(hardware: HardwareComparison) -> list[UnchangedValue]:
                 measurement=_measurement(p),
                 baseline_measured_at=p.baseline_calibrated_at,
                 candidate_measured_at=p.candidate_calibrated_at,
+                names=p.names,
             )
         )
     return out
@@ -150,8 +161,14 @@ def compare_snapshots(
     allow_footprint_backend_mismatch: bool = False,
 ) -> SnapshotComparison:
     footprint = footprint_for_run(footprint_run)
+    provider = support_for(baseline.provider) if baseline.provider == candidate.provider else None
+    naming = provider.naming if provider is not None else None
+    rules = provider.rules if provider is not None else None
+    limitations = list(provider.limitations) if provider and provider.limitations else LIMITATIONS
     footprint_backend = footprint_run.backend.name if footprint_run.backend else None
     elapsed = (candidate.captured_at - baseline.captured_at).total_seconds()
+
+    footprint_note: str | None = None
 
     def result(
         hardware: HardwareComparison,
@@ -165,6 +182,8 @@ def compare_snapshots(
                 candidate.snapshot_id,
                 footprint_run.run_id,
                 allow_footprint_backend_mismatch,
+                naming,
+                rules,
             ),
             status=hardware.status,
             baseline=_side(baseline),
@@ -185,7 +204,10 @@ def compare_snapshots(
             unchanged_values=unchanged or [],
             error_parameters=list(error_parameters),
             error_values_at_one=at_one or [],
-            limitations=LIMITATIONS,
+            limitations=limitations,
+            resource_naming=naming,
+            value_rules=rules,
+            footprint_note=footprint_note,
         )
 
     b_device = f"{baseline.provider}/{baseline.backend_name}"
@@ -258,8 +280,57 @@ def compare_snapshots(
 
     qubits = list(footprint.qubits)
     operations = [(op.name, op.qubits) for op in footprint.operations]
+    if mismatch and support.devices is not None:
+        device = support.devices.device_for(footprint_backend or "")
+        if device != baseline.backend_name:
+            listed = (
+                f"{support.mapping_source} lists {footprint_backend} against {device}"
+                if device is not None
+                else f"{footprint_backend} has no entry in {support.mapping_source}"
+            )
+            return result(
+                HardwareComparison(
+                    status=ComparisonStatus.NOT_COMPARABLE,
+                    reason="; ".join(
+                        [
+                            *notes,
+                            f"{backends}; a footprint from another backend is used only for the "
+                            f"device the explicit list names for it ({listed})",
+                        ]
+                    ),
+                    **common,
+                ),
+                error_parameters=support.error_parameters,
+            )
+    if support.bind is not None:
+        try:
+            support = support.bind(footprint_run)
+        except ComponentMapError as exc:
+            return result(
+                HardwareComparison(
+                    status=ComparisonStatus.NOT_COMPARABLE,
+                    reason="; ".join(
+                        [
+                            *notes,
+                            f"the components of footprint run {footprint_run.run_id} cannot be "
+                            f"named: {exc}",
+                        ]
+                    ),
+                    **common,
+                ),
+                error_parameters=support.error_parameters,
+            )
+    if support.components is not None:
+        footprint = footprint.model_copy(
+            update={
+                "components": [support.components[q] for q in qubits if q in support.components]
+            }
+        )
     if mismatch:
         notes.append(backends)
+        if support.fake_note is not None and footprint_backend is not None:
+            footprint_note = support.fake_note(footprint_backend, baseline.backend_name)
+            notes.append(footprint_note)
         missing = [
             f"footprint resources missing from the {side} snapshot: {', '.join(labels)}"
             for side, snapshot in (("baseline", baseline), ("candidate", candidate))
@@ -286,6 +357,7 @@ def compare_snapshots(
         notes,
         common,
         require_matching_units=True,
+        names=support.components,
     )
     at_one = [
         *error_values_at_one(

@@ -17,6 +17,7 @@ from qivot.domain.comparison import (
     HardwareComparison,
     PhysicalFootprint,
     ResourceKind,
+    omitted_when_none,
 )
 from qivot.domain.metric import Metric
 
@@ -157,6 +158,9 @@ class UnchangedValue(DomainModel):
     measurement: MeasurementDates
     baseline_measured_at: AwareDatetime | None
     candidate_measured_at: AwareDatetime | None
+    names: tuple[str, ...] | None = omitted_when_none()
+    """By name only (IQM-2): the components; ``qubits`` then holds the footprint run's
+    indexes."""
 
 
 class ErrorValueAtOne(DomainModel):
@@ -206,6 +210,15 @@ class SnapshotComparison(DomainModel):
     """The provider's explicit list of error-type parameter names that were checked."""
     error_values_at_one: list[ErrorValueAtOne] = Field(default_factory=list)
     limitations: list[str]
+    resource_naming: str | None = omitted_when_none()
+    """For a provider whose snapshots name components (IQM-2): the method that named the
+    footprint run's indexes. Part of the ID when set."""
+    value_rules: str | None = omitted_when_none()
+    """The provider's versioned rules of which values count (IQM's metric-name list). Part of
+    the ID when set."""
+    footprint_note: str | None = omitted_when_none()
+    """What a fake footprint run is and is not, when it is from another backend and the
+    provider states it (IQM-2)."""
 
 
 # --- fake-backend run against a live snapshot (M1.4b, ADR 0007) ------------------------------

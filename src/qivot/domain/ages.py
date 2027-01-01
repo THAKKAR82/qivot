@@ -13,7 +13,7 @@ from pydantic import AwareDatetime, Field, NonNegativeInt, PositiveInt
 from qivot.domain.backend import SnapshotSource
 from qivot.domain.base import DomainModel
 from qivot.domain.circuit import CompileConfig, CompilerInfo
-from qivot.domain.comparison import PhysicalFootprint, ResourceKind
+from qivot.domain.comparison import PhysicalFootprint, ResourceKind, omitted_when_none
 from qivot.domain.metric import Metric
 from qivot.domain.provenance import WorkloadSource
 from qivot.domain.snapshot import DeviceMapping
@@ -134,6 +134,36 @@ class AgeEntry(DomainModel):
     age_at_as_of: Metric | None
     age_at_capture_unavailable_reason: CaptureAgeUnavailable | None
     age_at_as_of_unavailable_reason: AsOfAgeUnavailable | None
+    unusable_reason: str | None = omitted_when_none()
+    """Why the provider's value is not usable (IQM-2, F3); ``value`` is then None."""
+    uncertainty: float | None = omitted_when_none()
+    """Provider-reported uncertainty, shown and never used in any calculation (F3)."""
+
+
+class SetAge(DomainModel):
+    """The times of the provider set that holds every value of the snapshot, for a provider
+    that gives no date per value (IQM-2: an IQM quality-metric set).
+
+    No value has a measurement date, so no value has an age. A value is saved in the set
+    before the set is finalized, so, assuming it was measured before it was saved, every value
+    is at least as old as the time since the set was finalized: a lower bound, never a
+    measurement age or an exact age. Nothing is calculated from ``created_at``."""
+
+    created_at: AwareDatetime | None
+    """The set's created time, shown as the provider's time; never used for an age."""
+    finalized_at: AwareDatetime | None
+    minimum_age_at_capture: Metric | None
+    """First live capture minus ``finalized_at``: every value is at least this old then."""
+    minimum_age_at_as_of: Metric | None
+    """``as_of`` minus ``finalized_at``: every value is at least this old then."""
+    minimum_age_unavailable_reason: str | None
+    """Why there is no minimum age; None when both minimum ages are given."""
+    basis: str
+    """What the minimum age is counted from, in the provider's terms."""
+    no_value_dates: str
+    """Why no value has its own date or age."""
+    assumption: str
+    """The assumption the minimum age rests on, which the provider does not document."""
 
 
 class OldestAge(DomainModel):
@@ -303,3 +333,6 @@ class FootprintAgeReport(DomainModel):
     """None when the report has no parameter group, so no history is read."""
     notes: list[str] = Field(default_factory=list)
     limitations: list[str]
+    set_age: SetAge | None = omitted_when_none()
+    """The provider set's times and the minimum age of its values (IQM-2); omitted when the
+    provider dates each value."""

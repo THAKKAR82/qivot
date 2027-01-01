@@ -282,6 +282,11 @@ class CalibrationValue(DomainModel):
     value: float | str | None
     unit: str | None = None
     calibrated_at: AwareDatetime | None = None
+    unusable_reason: str | None = omitted_when_none()
+    """Why the provider's value is not usable (IQM-2, F3). A value with a reason is never
+    usable: ``value`` is then None."""
+    uncertainty: float | None = omitted_when_none()
+    """Provider-reported uncertainty, shown and never used in any calculation (F3)."""
 
 
 class QubitCalibration(DomainModel):
@@ -333,6 +338,12 @@ class ParameterComparison(DomainModel):
     """By name only: the components; ``qubits`` then holds the baseline's indexes."""
     candidate_qubits: tuple[int, ...] | None = omitted_when_none()
     """By name only, when the candidate's indexes differ from the baseline's."""
+    baseline_unusable_reason: str | None = omitted_when_none()
+    """Why the baseline's value is not usable, when the provider says (F3)."""
+    candidate_unusable_reason: str | None = omitted_when_none()
+    baseline_uncertainty: float | None = omitted_when_none()
+    """Provider-reported uncertainty, shown and never used in any calculation (F3)."""
+    candidate_uncertainty: float | None = omitted_when_none()
 
 
 class HardwareComparison(DomainModel):

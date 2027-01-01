@@ -689,10 +689,14 @@ def test_an_age_check_is_met_only_above_the_limit(
     text = run_check(home, _check_file(older_than=24), as_of, "--verbose", code=code)
     assert "this is a lower bound: each value's own age is unknown and can be larger" in text
     assert "Note: The minimum age assumes that a value is measured before it is saved" in text
+    assert "dated" not in text
+    assert found["condition"].startswith(
+        "any qubit t1_time of the footprint more than 24 h old, by the set's finalized time;"
+    )
     if outcome == "met":
-        assert "more than 24 h old by the minimum age: 2" in text
+        assert "more than 24 h old, by the set's finalized time: 2" in text
     else:
-        assert "more than 24 h old by the minimum age: 0" in text
+        assert "more than 24 h old, by the set's finalized time: 0" in text
         assert "no usable age: the minimum age is not over the limit" in text
 
 
@@ -908,3 +912,28 @@ def test_every_command_reads_the_same_without_any_provider_sdk(home: Path) -> No
         )
         assert core.returncode == 0, core.stderr
         assert core.stdout == here, read
+
+
+def test_an_iqm_summary_counts_unavailable_parameters_apart_from_compared_ones(
+    home: Path,
+) -> None:
+    """IQM-3, rule 12: "compared" counts only parameters that were compared."""
+    ids = q.standard_store(home)
+    text = cli(
+        "snapshot",
+        "compare",
+        ids["set_a"],
+        ids["set_b"],
+        "--footprint-run",
+        ids["run"],
+        "--allow-footprint-backend-mismatch",
+    )
+    assert "  qubit t2_echo_time [s]: 1 compared, 0 changed, 1 unavailable;" in text
+    assert "  r rb.drag_crf.fidelity:par=d2 [no unit]: 1 compared, 0 changed, 1 unavailable;" in (
+        text
+    )
+    assert (
+        "  qubit t2_time units differ: 0 compared, 0 changed, 0 unavailable, 1 not compared "
+        "(units differ)" in text
+    )
+    assert "  qubit t1_time [s]: 2 compared, 1 changed, 0 unavailable;" in text

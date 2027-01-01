@@ -152,6 +152,7 @@ def _iqm_guards(mp: pytest.MonkeyPatch) -> None:
     from iqm.station_control.client.authentication import TokenManager
 
     for cls in (IQMClient, IQMServerClient, IQMProvider, TokenManager):
+        REAL_IQM_INITS[cls] = cls.__init__
         mp.setattr(cls, "__init__", _forbidden)
     mp.setattr(IQMClient, "from_url", staticmethod(_forbidden))
     mp.setattr(iqm.qiskit_iqm, "IQMProvider", _forbidden)
@@ -173,6 +174,10 @@ def _no_live_client_account_or_network() -> Iterator[None]:
 
 
 REAL_ACCOUNT_LIST: list[Any] = []
+REAL_IQM_INITS: dict[type, Any] = {}
+"""iqm-client's real constructors, recorded before the guard replaces them. Only
+``tests/iqm/test_iqm_live_client.py`` restores them, for one test at a time, with
+``requests.Session.request`` answered offline; the socket guard stays in place."""
 
 
 @pytest.fixture(autouse=True)

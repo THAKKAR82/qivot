@@ -1328,13 +1328,13 @@ test). `BACKEND:latest` still needs `calibrated_at`, so IQM snapshots are select
 prefix, as section e says.
 
 **Item 9, a fake's footprint against a device's snapshot.** A run on an IQM fake selects
-components of a device's snapshot only when all of these hold: (1) the user passes
+components of a device's snapshot only when all of these hold: (1) the user gives
 `--allow-footprint-backend-mismatch`, as for any footprint from another backend; (2) the fake
 is paired with that device in an explicit list
 (`qivot.adapters.qiskit_iqm.quality_metrics.FAKE_DEVICES`: `iqm_fake_garnet` to `garnet`
 only); (3) every component of the footprint, by the name the run's own map gives, is in the
 snapshot's stored component names with the same kind. Otherwise the calibration section is
-`not_comparable` with the rule that failed. The output says that the fake is a simulator
+`not_comparable`, naming the rule that is not met. The output says that the fake is a simulator
 whose architecture and error profile are not a copy of the device, that only its component
 names are matched, and that the footprint was chosen when compiling for the fake. The fake's
 model inputs are never compared with the device's metrics: `snapshot compare-run` has no
@@ -1345,7 +1345,7 @@ IQM support, so a run's fake profile and a snapshot are never compared.
 add two keys, set only for IQM: `resource_naming` (`qiskit_iqm.component_names.v1`) and
 `value_rules` (`qivot.iqm.metric_names.1`, the closed list). Changing the list bumps
 `value_rules`, which changes the identifier. IBM identifiers, text, JSON and golden files are
-byte-identical (the full IBM suite passes unchanged).
+byte-identical (every existing IBM test and golden file is unchanged and succeeds).
 
 **Minimum ages.** Built as section e, "Minimum ages", says. Reports with a minimum age read no
 stored intervals: no value has a date of its own.

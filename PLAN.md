@@ -1,18 +1,14 @@
 # PLAN
 
-**Current step: clear result summary (section "Clear result summary" below): done on branch
-`feat/clear-result-summary` (2026-12-31), every acceptance criterion met, with the user's
-decisions of 2026-12-31 (summary line limit 32; "why the results differ") and the user's
-amendment of 2026-12-31 (the Monte Carlo p-value as a percentage; the host-name test matches
-whole words); waiting for the user's review. Cross-provider results (section "Cross-provider results") are done and on
+**Current step: IQM-2, IQM observations offline (section "IQM-2" below): in progress on branch
+`feat/iqm-2-observations` (2026-12-31), approved by the user. The clear result summary (section
+"Clear result summary") is done and on `main` (`c6ef57e`). Cross-provider results (section "Cross-provider results") are done and on
 `main` (`48c9839`), with the user's decisions of 2026-12-31 (option B: `qci.compare.v4` only
 for two providers that both declare a counts convention; the one-register limit stays).
-Next sub-step: IQM-2, IQM observations offline (ADR 0014 build plan step 3), which needs the
-user's approval. Release 0.3.0 is done (section "Release 0.3.0"; ADR 0009): built from `main` at
+Release 0.3.0 is done (section "Release 0.3.0"; ADR 0009): built from `main` at
 `7b4e9417adb134cf2b7c5dc1402a994567076bd9` (tag `v0.3.0`), uploaded to PyPI by the user on
 2026-12-31 at 01:59 UTC, TestPyPI skipped by the user's decision, and checked from PyPI by an
-outside check. Development after it is `0.4.0.dev0`. IQM-2, IQM observations offline (ADR
-0014 build plan step 3), follows the cross-provider step and needs the user's approval. The
+outside check. Development after it is `0.4.0.dev0`. The
 user's IQM access check of 2026-12-31 (section "IQM", ADR 0014 "Access check of 2026-12-31")
 confirmed read access and changed IQM-2's design. IQM-1b is done (2026-12-30): an outside check reproduced it
 from an identical copy of the branch (both test suites, the cross-environment check, and
@@ -2297,6 +2293,108 @@ sentences of rule 3 above; every other criterion stands.
 - [x] Tests: p = 0.0535 within the floor; a p just above and just below each rounding
       boundary; the smallest possible p; a missing p. JSON, IDs, statuses and stored data
       unchanged; every changed golden line listed; every test passes in both environments.
+
+## IQM-2: IQM observations offline (user decision, 2026-12-31)
+
+**Goal:** read, store and show IQM quality metrics offline, from made-up data (ADR 0014 build
+plan step 3). Nothing here reads, captures or stores live IQM data; the live capture command
+is IQM-3.
+
+### IQM-2 acceptance criteria (from the user's step prompt, 2026-12-31)
+
+Scope: no IBM or IQM service call, upload, tag, push or merge; no live capture command; no
+version change; no edit to `site/`; `~/.qci-live`, `~/qci-archive` and `~/qivot-release` not
+opened; no token handled. This repository is public: no real IQM value, count, date or
+received name list. Branch: `feat/iqm-2-observations`, from `main` at `c6ef57e`. User
+decisions of 2026-12-31: the minimum age of a value is taken from the set's finalized time
+(option 1); item 8 needs no change.
+
+Made-up input (item 1):
+
+- [ ] A committed generator (`scripts/generate_iqm_quality_metrics.py`) writes made-up
+      quality-metric sets, each marked as made up in the file and in a `qivot_made_up` key,
+      in both forms: the short form IQM's server sends (`QualityMetrics`, with
+      `calibration_set`) and the form iqm-client converts it to (`QualityMetricSet`, with the
+      placeholder `source`, `tags` and `dut_label` of `from_observation_lite`). One created
+      time per set. The sets include a missing component value, an invalid value, an invalid
+      set, uncertainties, names with suffixes, unknown names and a set that is not finalized.
+      Component names are those of iqm-client's fake Garnet (public package data), never a
+      received list; every value and time is made up.
+- [ ] The committed files equal the generator's output (a test), and iqm-client's own models
+      validate every file and its own `QON` parser agrees with Qivot's list on every name (a
+      test in the IQM environment).
+
+Snapshot (items 2 and 11):
+
+- [ ] An SDK-free projection turns a set into a `CapturedCalibration`: the raw set with
+      iqm-client's placeholders removed (each removed path listed), the calibration set ID,
+      and only the component names and kinds of the architecture (qubits and computational
+      resonators). Never the calibration set's observations. `measured_at` and
+      `calibrated_at` are null; extraction method `qivot.iqm.observations` version 1; source
+      `live_calibration`. Both input forms give the same stored document and content hash.
+- [ ] A redactor with the contract of `adapters/qiskit_ibm/redact.py`. A test plants a
+      token-like value in every string field and every key of an input document: it never
+      reaches the store, any command's text or JSON output, or an error message.
+
+Metric names (item 3):
+
+- [ ] Qivot's closed list of ADR 0014 section e, versioned `qivot.iqm.metric_names.1`, decides
+      what counts. A name not on the list is excluded with the reason "not in Qivot's list of
+      IQM metric names" and reported by `snapshot show` and in each command's exclusions;
+      never silently dropped. Suffixes stay part of the parameter name.
+
+Unavailable values (item 4):
+
+- [ ] An invalid observation, a value of an invalid set, and a listed metric a component has
+      no value for are unavailable, each with its ADR 0014 section f reason. A value that is
+      not a finite real number is unavailable with its reason. None is ever read as zero, as
+      `unchanged`, or as a met or not-met condition.
+
+Units (item 5):
+
+- [ ] The unit IQM gives is kept as given, never converted; values with different units are
+      never compared. Fidelity and error are separate parameters; neither is derived.
+      Uncertainty is shown with `--verbose` and in JSON as "provider-reported uncertainty",
+      never used in a calculation; its keys are omitted when empty.
+
+Times and minimum ages (items 6 and 7, as changed by the user on 2026-12-31):
+
+- [ ] "set created", "set finalized" (or "set not finalized") and Qivot's capture time are
+      shown separately. `measured_at` and `calibrated_at` stay null; each observation's own
+      times stay raw and no age is calculated from them or from the created time.
+- [ ] A minimum age is calculated from the set's finalized time only and shown as "at least X
+      old (from the time IQM finalized the set)", never as a measurement age or an exact age.
+      There is none, with the reason, when the finalized time is missing ("set not
+      finalized"), has no time zone, is earlier than the created time, or is later than
+      Qivot's capture time or the as-of time; also when the created time is missing or has no
+      time zone, because the order cannot then be checked.
+- [ ] The assumption is stated in ADR 0014 and the verbose output: a value is measured before
+      it is saved, which IQM does not document; it is an open question for IQM. ADR 0014
+      records why the finalized time replaced the created time, citing the package files.
+- [ ] `snapshot ages` on an IQM snapshot shows the minimum age and explains why there is no
+      per-value age. A `calibration_age` check is met when the minimum age is over the limit,
+      and says the age is a minimum; otherwise it could not be evaluated, never "not met".
+
+Commands (items 7, 8 and 9):
+
+- [ ] `snapshots`, `snapshot show`, `snapshot compare`, `snapshot ages` and `check` work on
+      these snapshots, matched by component name through the footprint run's own map; a
+      renumbered footprint still matches by name.
+- [ ] `check` selects an IQM snapshot whose `calibrated_at` is null (a test); the snapshot
+      rule is unchanged.
+- [ ] A run on `iqm_fake_garnet` selects components of a `garnet` snapshot only under the
+      stated rule (report, item 9), and the output says the fake is not a copy of the device;
+      the fake's model inputs are never compared with the snapshot's metrics.
+
+Identity and compatibility (item 10 and the tests):
+
+- [ ] The proposal on IQM's policy version is in the report. IBM output, IDs and golden files
+      stay byte-identical.
+- [ ] Every command reads these snapshots the same in the IBM, IQM and core-only
+      environments (cross-environment check).
+- [ ] What 0.3.0 does with a store containing them is tested and stated.
+- [ ] All gates in both environments, the cross-environment check and the neutral-wording
+      check; docs updated.
 
 ## Release 0.3.0 (user decision, 2026-12-30; done 2026-12-31)
 

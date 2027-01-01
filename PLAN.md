@@ -2592,6 +2592,86 @@ check".
       release files'; fresh installs of core, `ibm` and `iqm` worked; runs and comparisons
       for both providers exited 0; all three environments read one store.
 
+## Release 0.4.0 (user decision, 2027-01-01)
+
+**Goal:** publish the work since 0.3.0 (results across providers, the clearer comparison
+summary, IQM quality-metric snapshots and checks, and live IQM capture) as 0.4.0, with the
+release process of ADR 0009 section 8 and the pinned build environment. Branch
+`chore/release-0.4.0`, from `main` at `ec9f3ab`. Part 1 prepares and rehearses; part 2
+builds the release files from the merged commit and is the user's to approve. No agent tags,
+pushes, merges or uploads. No IBM or IQM service call; no key or token handled;
+`~/.qci-live`, `~/qci-archive`, `~/qivot-release` and `~/qivot-live-iqm` not opened; `site/`
+not edited; nothing from the MCP branches. No live IQM data, statistics from it, set times or
+received names anywhere: only made-up sets and the fakes. No new features: a bug found is
+reported before it is fixed.
+
+Out of 0.4.0: IQM pre-flight (`snapshot ages --workload` for IQM), which needs its own design
+because stored IQM snapshots keep only component names. It becomes its own later step
+(IQM-5 below). IQM-4's release part is replaced by this release.
+
+### Release 0.4.0 part 1 acceptance criteria (from the user's step prompt, 2027-01-01)
+
+Release content:
+
+- [ ] `__version__` is `0.4.0`. `CHANGELOG.md` has a `[0.4.0] - <date>` entry, with an empty
+      `Unreleased` section above it, made from the Unreleased entries as 0.3.0 was, and
+      checked against the real changes since `v0.3.0` (`git log v0.3.0..main`); anything
+      missing is added.
+- [ ] The description in `pyproject.toml` and the docstring of `src/qivot/__init__.py` no
+      longer say "execution intelligence"; they say, in the vision's meaning, that Qivot
+      keeps a record of how each quantum result was made and the evidence to judge whether it
+      can be trusted. `[project.urls]` exists (it does, since 0.3.0).
+- [ ] The README is true for 0.4.0: every sentence that 0.4.0 makes false ("IQM, on
+      simulated devices only", "Qivot reads no live IQM data", "no Qivot command uses an IQM
+      service" and the like) is found and corrected, keeping the true part that Qivot runs
+      nothing on IQM hardware.
+- [ ] The README has a short section on comparing an IBM run with an IQM run: what is
+      compared, what is not, and why the two providers' calibrations are not comparable.
+- [ ] The README has a short section on live IQM capture: the separate private
+      `QIVOT_HOME` outside any git repository; the token read by iqm-client, never by Qivot;
+      one read-only capture with no retries; IQM dates no individual value, so Qivot gives
+      only a minimum age.
+- [ ] The README states that a user's IQM data is covered by the terms of their own IQM
+      account, that they should read those terms before sharing, publishing or using it
+      commercially, and that Qivot gives no permission, linking
+      `https://resonance.iqm.tech/terms-of-use`, without interpreting the terms.
+- [ ] `docs/product.md`, `docs/architecture.md`, `docs/data-model.md` and the CLI help are
+      checked for statements 0.4.0 makes wrong, and corrected.
+
+Plan:
+
+- [ ] The user's decision of 2027-01-01 on the order after 0.4.0 is recorded here (section
+      "Order after 0.4.0"), with the rules for live runs and that each step needs its own
+      design and approval, and that no hardware job is approved.
+- [ ] IQM pre-flight is recorded as its own later step (IQM-5), and IQM-4's release part is
+      marked replaced by this release.
+
+Rehearsal (files in a temporary folder; not the release):
+
+- [ ] The wheel and the sdist are built twice, each time with the pinned build environment
+      from a fresh clone of the committed branch tip; the two builds' hashes are compared and
+      recorded.
+- [ ] The files' contents are inspected for private data, local paths, tokens and stray
+      files; the archive test and `twine check --strict` pass.
+- [ ] In new virtual environments outside the repository, with `PYTHONPATH` unset and
+      temporary stores: core only, `qivot[ibm]` and `qivot[iqm]`, on Python 3.12 and 3.13.
+- [ ] Every README command that needs no account is run exactly as written, with its exit
+      code recorded.
+- [ ] An IBM fake run and an IQM fake run in one store are compared from both environments.
+- [ ] A made-up IQM set is read by `snapshots`, `snapshot show`, `snapshot compare`,
+      `snapshot ages` and `check`.
+- [ ] `snapshot capture --provider iqm` with no token set refuses, makes no network request
+      and stores nothing; it is never tried with a token.
+- [ ] Upgrade: stores made with the published 0.2.0 and 0.3.0 are opened with 0.4.0, and
+      their records, IDs and comparisons are unchanged.
+- [ ] The reverse: a 0.4.0 store opened with 0.3.0; exactly what happens is recorded, and any
+      limit is documented in the changelog.
+- [ ] The full test suite, ruff, mypy `--strict` and the cross-environment script pass in
+      both environments.
+- [ ] ADR 0009 holds the rehearsal record; the report lists the website changes for 0.4.0
+      (page, current sentence, new sentence), including "workload routing" in
+      `site/index.html` if it is still there, without editing `site/`.
+
 ## Deferred backlog (unplanned order)
 
 None of these is scheduled. M0.5 stays unscheduled. The rest have no planned order:

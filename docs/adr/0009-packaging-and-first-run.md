@@ -1611,6 +1611,151 @@ As reported by the user on 2026-12-31. This record was written without opening
   `docs/iqm-access-result` (2026-12-31): the test ignores bytecode caches inside a virtual
   environment and still reports any other new file.
 
+### Release 0.4.0 part 1 rehearsal (2027-01-01)
+
+Run by Claude Code on branch `chore/release-0.4.0`, with the process of section 8 and its
+pinned build environment, on macOS 26.7.3 (arm64). Rehearsal files only, built in a temporary
+folder outside the repository: not the release. Nothing was uploaded, tagged, pushed or
+merged; no IBM or IQM service was called; no token was handled; `~/.qci-live`,
+`~/qci-archive`, `~/qivot-release` and `~/qivot-live-iqm` were not opened. Every session ran
+with a new, empty `HOME`, `PYTHONPATH` unset, and a temporary store. Downloads: dependencies
+and the published 0.2.0 and 0.3.0 wheels, from PyPI only.
+
+- **Build, twice.** A script that halts at the first failed check: a fresh clone of the
+  repository with the commit checked out by full ID, clean before and after the build;
+  Homebrew Python 3.13.18 and its bundled pip wheel (`47980dce…`) checked; the requirements
+  taken from the block in section 8 of that clone and installed with `--require-hashes`;
+  `pip list` exactly the nine pinned packages; `pip check` clean. Run twice, each time from
+  its own new clone and build environment, from commit
+  `5fadcabf4a496f26ca8cce9ff2f1d68400889c13` (tree
+  `2e755b7dfadd0f56405c0588b1ed7aee1a65915a`). The two builds are byte-identical:
+  - `qivot-0.4.0-py3-none-any.whl`, 273988 bytes, SHA-256
+    `89829c1fd73817979db9c98db2f365b12f2135e0819e80944218835a798fa7dc`
+  - `qivot-0.4.0.tar.gz`, 240780 bytes, SHA-256
+    `5bb3f3be66d1349a738bd9249e1a43018e55b80dc139492ab92951e2dcf4ae8f`
+
+  An earlier pair of builds, from `7f9489b`, was also identical to each other; it was
+  superseded when the README's live IQM example changed (below). The later commits of the
+  branch change no packaged file (a test, `PLAN.md` and this ADR).
+- **Contents.** The wheel holds 113 members and the sdist 115: Python modules, `py.typed`,
+  the README, the changelog, the license files, `AUTHORS`, `pyproject.toml`, the build
+  metadata and, in the sdist, the `.gitignore` hatchling always adds (section 1). No JSON,
+  database, CSV, bytecode or `.DS_Store`. A search for local paths (`/Users/`, `/private/`,
+  `/tmp/`, `/var/folders`, `/home/`), the user's account and host names, e-mail addresses,
+  the private folders named above, and token and key patterns (JWT, `sk-`, `ghp_`, AWS keys,
+  private-key headers) found only `.qci-live/`, a folder name in `.gitignore`. The words
+  "token" and "secret" occur only as code identifiers and messages. The manifest's
+  `Summary` is the new description; the four project URLs are unchanged.
+- **No device data.** None of 4374 distinctive values from every IBM fake's properties file in
+  `qiskit-ibm-runtime` 0.50.1 (each `last_update_date`, T1 value and T1 date), and none of 88
+  T1 and T2 values of the five IQM fakes in `iqm-client` 37.1.1 (176 spellings, matched at
+  digit boundaries), occurs in either file. Of 521 distinctive values of the made-up IQM
+  quality-metric sets, only `quality-metric-set`, the set type the reader checks in code,
+  occurs. Nothing from a live IQM set exists on the branch to be found.
+- **Archive test** over those files (`QIVOT_DIST_DIR`): 11 passed. `twine check --strict`
+  (twine 7.0.0): passed for both files.
+- **Clean-machine test from the wheel,** on Python 3.13.18 and 3.12.16, each session in a
+  cleared environment (`env -i`) with a new empty `HOME`, `python3` resolving to Homebrew's
+  interpreter of that version, in a working directory outside the repository, under `zsh
+  -f`. The commands were taken from the README of the built commit by a script and run as
+  written, in README order, except that each install line installed the built wheel
+  (`'qivot[EXTRA] @ file:///…'`, dependencies from PyPI only). Not run: `qivot snapshot
+  capture --backend ibm_fez` (an IBM service call) and the Python block that saves an IBM
+  account. Context steps the README states in words were run: `deactivate` before the IQM
+  quickstart, and the IBM environment for the check example. Both sessions gave the same
+  exit codes:
+  - IBM quickstart: `python3 --version`, the venv, the install, `doctor`, `where` (a path
+    under the temporary `HOME`), the workload, both runs, `runs`, the three comparisons: 0.
+    `doctor` again: 0. `snapshot compare-run latest ibm_fez:latest`: 1 (no snapshot of
+    `ibm_fez` stored).
+  - IQM quickstart: the venv, the install, `doctor` (iqm-client 37.1.1; the IQM token line
+    "not set; only qivot snapshot capture --provider iqm needs one"), both Garnet runs (with
+    the seed note), `runs`, `compare`: 0. The IBM-IQM comparison `qivot compare
+    fake_fez:latest iqm_fake_garnet:latest`: 0, `qci.compare.v4`, result distribution
+    compared, physical footprint and hardware `not_comparable`.
+  - Live IQM example, with no token variable set: `QIVOT_HOME="$HOME/qivot-iqm-live" qivot
+    snapshot capture --provider iqm --backend garnet`: 2, "neither IQM_TOKEN nor
+    IQM_TOKENS_FILE is set … Nothing was read."; `QIVOT_HOME=… qivot snapshots --backend
+    garnet`: 0, "No snapshots recorded yet.".
+  - The check example: `RUN=$(qivot run …)` 0, the file 0, `qivot check checks.toml` 4 ("no
+    snapshot of ibm_fez is stored").
+  - Core only (wheel): `doctor`, `where`, `runs`, `show latest`, an IBM, an IQM and an
+    IBM-IQM `compare`: 0; `check checks.toml`: 4; `run` on `fake_fez` and on
+    `iqm_fake_garnet`, `snapshot ages --workload` and `snapshot capture --provider iqm`: 2,
+    each naming the extra it needs. Core only from the sdist: install, `doctor`, `runs` and
+    the IBM-IQM `compare`: 0.
+- **One store, three environments.** In each session, the `ibm`, `iqm` and core-only
+  environments compared an IBM pair, an IQM pair and the IBM-IQM pair with `--json`: each
+  JSON equal across the three environments, apart from the numpy version the sampling floor
+  records (`rng`), with one `comparison_id` per pair. The IBM-IQM pair used
+  `qci.compare.v4`, the IBM pair `qci.compare.v3`.
+- **Live IQM capture without a token.** With `IQM_TOKEN` and `IQM_TOKENS_FILE` unset (checked
+  by name only) and `QIVOT_HOME` a new folder under the temporary `HOME`: run inside Python
+  with an audit hook for `socket.*`, `http.client.*` and `urllib.*` events, the command exited
+  2 with the message above and raised no such event; run under `sandbox-exec` with all
+  network access denied, it gave the same message and exit 2. Afterwards the live folder did
+  not exist, and the default store's SHA-256 was unchanged. It was never tried with a token.
+- **Made-up IQM sets.** `scripts/store_made_up_iqm_sets.py` from the build's clone, run with
+  the installed `iqm` environment, stored the four made-up sets and the two committed Garnet
+  runs in a temporary store. `snapshots`, `snapshot show` (a set and the invalid set, text
+  and `--json`), `snapshot compare` with `--allow-footprint-backend-mismatch` (text and
+  `--json`) and `snapshot ages` with a fixed `--as-of` (text and `--json`) exited 0;
+  `check` with a `calibration_value` and a `calibration_age` check on `t1_time` exited 3
+  (the value check met, the age check not evaluated: IQM gives only a minimum age). All ten
+  outputs were byte-identical in the `ibm`, `iqm` and core-only environments.
+- **Upgrade from 0.2.0 and 0.3.0.** The published wheels were downloaded from PyPI and their
+  hashes equal the recorded ones (0.2.0 `7f4b00de…07af5b4`, 0.3.0 `6cafe139…a366cbdf6`).
+  0.2.0 (`ibm` extra) made a store with six runs (two Bell runs, a circuit with classical
+  bits and no measurement, one without classical bits, a run on an unknown backend, which
+  failed, and a 3-qubit GHZ circuit on `fake_kingston`) and the committed synthetic `ibm_fez`
+  snapshot. 0.3.0 (`ibm` and `iqm` extras) made a store with ten runs (the same IBM circuits
+  but the failed one; two Garnet Bell runs, a Deneb Bell run, a Garnet circuit without
+  measurement and a Garnet GHZ circuit) and the same snapshot. Each store was read by its
+  own version and by 0.4.0 from the built wheel (`ibm` and `iqm`), on copies: `runs`,
+  `snapshots`, `show` and `show --json` of every run, `compare` (text, `--json`,
+  `--verbose`) of every consecutive pair and of a Bell run against every other run, `snapshot
+  show`, `snapshot ages`, `snapshot compare`, `snapshot compare-run` and `check` (text and
+  `--json`). Every store's SHA-256 was the same before and after every read.
+  - 0.2.0 store: 96 of 102 outputs identical between 0.2.0 and 0.4.0. Every run record, every
+    comparison JSON and ID, and every snapshot output is unchanged. The differences: one pair's
+    summary (text and `--verbose`) now says "within the sampling floor" with the percentage,
+    and `check`, which 0.2.0 does not have (exit 2 there; 0.4.0 exit 3).
+  - 0.3.0 store: 167 of 214 outputs identical between 0.3.0 and 0.4.0, the same in both
+    environments, with the same exit codes. Every run record and every snapshot, ages,
+    compare-run and check output is unchanged. All 14 comparisons of two runs of one provider
+    give byte-identical JSON, so the same comparison IDs. The 11 JSON differences are all
+    IBM-IQM pairs, now compared under `qci.compare.v4` (new ID; result distribution compared
+    instead of `not_comparable`). The text differences are the documented ones: the
+    within/above-the-floor summary, the count of unavailable parameters in summaries, and
+    the IBM-IQM notes and limitations.
+  - The 0.4.0 `ibm` and `iqm` environments gave byte-identical outputs on both stores.
+- **0.3.0 and 0.2.0 reading a store written by 0.4.0.** 0.4.0 from the wheel made a store with
+  the same IBM and IQM runs as above, the synthetic `ibm_fez` snapshot, and the four made-up
+  IQM sets with the two Garnet runs of the script. 0.3.0 (both environments) and 0.2.0 read
+  it with the 153 commands above. No command failed with an error, and the store was
+  unchanged. 0.3.0: every command exited as 0.4.0 did except the IQM `check` (4 instead of
+  3, both checks "could not be evaluated": "no footprint age support for provider
+  'qiskit_iqm'"); `snapshot show` of an IQM snapshot lacks the quality-metric set's lines;
+  `snapshot compare` of two IQM snapshots is `unavailable` ("no snapshot comparison support
+  for provider 'qiskit_iqm'") and `snapshot ages` `unavailable` ("no footprint age support
+  …"); IBM-IQM pairs keep `qci.compare.v3`, with the result distribution `not_comparable`
+  ("providers differ … bit-order convention unverified"); summaries lack the new wording.
+  Same-provider comparison JSON equals 0.4.0's. 0.2.0: the same, and in addition it has no
+  `check` (exit 2), compares IQM pairs by Qiskit index (as recorded for 0.3.0), and omits
+  the no-measurement note in `show`. The changelog's 0.4.0 entry states these limits.
+- **Findings.** (1) The README's live IQM example first exported `QIVOT_HOME`, so a reader
+  who continued in the same terminal to the check example would have used the live store;
+  it now sets `QIVOT_HOME` on each command (commit `5fadcab`, before the recorded build).
+  (2) The editable installs of the two development environments kept the metadata of
+  `0.4.0.dev0` after the version change, so `qivot doctor` reported a stale install and
+  `test_no_account_file_is_never_created` failed; reinstalling the editable package (no
+  dependency change) fixed both. (3) `qivot doctor` in an environment with only the `iqm`
+  extra says the `ibm` extra is needed by "qivot snapshot capture", although `snapshot
+  capture --provider iqm` is not; reported to the user, not changed. (4) `qivot run` leaves a
+  `__pycache__` folder beside the workload file, because Python writes bytecode when it
+  imports the workload; 0.3.0 does the same (checked), so the 0.3.0 record's "nothing was
+  written in the working directory but the workload…" was not exact.
+
 ## Consequences
 
 - **Good:** a user installs with one command, can read and compare records without the

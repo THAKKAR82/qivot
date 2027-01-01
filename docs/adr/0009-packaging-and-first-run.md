@@ -1800,6 +1800,37 @@ service call, token, upload, tag, push or merge.
   changes no store, record, comparison or capture code, only two `doctor` texts and the
   changelog, so their results above hold for these files.
 
+### Release 0.4.0 part 2: release build (2027-01-01)
+
+Run by Claude Code on 2027-01-01, after the user merged part 1 into `main` and approved part 2
+(the release build only; the user uploads and tags), with the process of section 8 and its
+pinned build environment. Nothing was uploaded, tagged or pushed in this part; no IBM or IQM
+service was called; `~/qivot-release` was not opened.
+
+- **Commit.** A fresh clone from GitHub (`https://github.com/THAKKAR82/qivot.git`), in a
+  temporary folder, with `main` checked out by full ID:
+  `ab9a237356f206fecaeda270130b722b9cbe98eb`, tree
+  `a70198bd036b34d658c3e59f4ba065dfb1b31628`, identical to the tree of the release branch's
+  tip (`b08b363`) that the rebuild above used for its third build. Clean before and after the
+  build. The merge was a rebase merge, so the branch's commits have new IDs on `main`
+  (`a364a12` is `c57623b`).
+- **Build.** Once, with the pinned environment (Homebrew Python 3.13.18, the bundled pip wheel
+  checked by hash, the build requirements from section 8 of that clone installed with
+  `--require-hashes`, exactly the nine pinned packages, `pip check` clean), into the new,
+  empty folder `~/qivot-release-0.4.0`, which afterwards holds only the two files.
+- **Files.** `qivot-0.4.0-py3-none-any.whl`, 274024 bytes, SHA-256
+  `e60439c7fb5b4b071adedd63a21cf054ae519785c397304367be905e4fcbd6a8`;
+  `qivot-0.4.0.tar.gz`, 240936 bytes, SHA-256
+  `94415ea2fe06f269ae8891f84ba2a23a9a77cb7ce927fc1a822e3bfea8f68991`. Both equal the
+  rebuild's (above), so its clean-install results, and the rehearsal's results it carried
+  over, hold for these files without a repeat.
+- **Checks on these exact files.** The archive test (`QIVOT_DIST_DIR=~/qivot-release-0.4.0`,
+  temporary `HOME`): 11 passed. `twine check --strict` (twine 7.0.0): passed for both files.
+- **Live IQM capture ships before IQM answers (user decision, 2027-01-01).** 0.4.0 includes
+  `qivot snapshot capture --provider iqm`, although IQM has not answered the user's question
+  on its terms (ADR 0014, section i, which stays open). The rule on live IQM data is unchanged
+  (ADR 0014, "Decision of 2027-01-01").
+
 ## Consequences
 
 - **Good:** a user installs with one command, can read and compare records without the

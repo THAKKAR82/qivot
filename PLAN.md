@@ -1,10 +1,12 @@
 # PLAN
 
-**Current step: Release 0.4.0 part 1 (section "Release 0.4.0"): done on branch
-`chore/release-0.4.0` (2027-01-01): prepared and rehearsed, with two byte-identical builds
-from `a364a12` after the `doctor` wording fix; not merged. Next: release 0.4.0 part 2 (the release build from `main` and the
-upload), which is the user's to approve; then the order after 0.4.0 (section "Order after
-0.4.0"), each step with its own design and approval. IQM-3, live read-only capture (section "IQM-3" below): done on branch
+**Current step: Release 0.4.0 part 2, the release build (section "Release 0.4.0"): done
+(2027-01-01): built once from a GitHub clone of `main` at
+`ab9a237356f206fecaeda270130b722b9cbe98eb`, both hashes equal to the rehearsal's (wheel
+`e60439c7…e4fcbd6a8`, sdist `94415ea2…3bea8f68991`), in `~/qivot-release-0.4.0`. Next: the
+user uploads to PyPI and tags `v0.4.0`; then the order after 0.4.0 (section "Order after
+0.4.0"), each step with its own design and approval. Release 0.4.0 part 1 is done and on
+`main` (`ab9a237`). IQM-3, live read-only capture (section "IQM-3" below): done on branch
 `feat/iqm-3-live-capture` (2027-01-01): built and tested offline, the user's one live capture
 succeeded on 2027-01-01 (ADR 0014, "IQM-3 live capture and follow-up"), and the outside
 check's three findings are fixed; it is on `main` (`ec9f3ab`). IQM-4 is split (user
@@ -2726,6 +2728,23 @@ website's "shared standard" step goes on the website list as a future idea, not 
       check --strict` passed; clean installs of core, `ibm` and `iqm` on Python 3.12 and 3.13
       with `doctor`, one run per provider and the IBM-IQM comparison, all exit 0. The upgrade
       and reverse tests are not repeated: no store or comparison code changed.
+
+### Release 0.4.0 part 2: the release build (user approval of 2027-01-01; done)
+
+ADR 0009, "Release 0.4.0 part 2: release build"; ADR 0014, "Decision of 2027-01-01".
+
+- [x] Built once, with the pinned build environment, from a fresh GitHub clone of `main` at
+      `ab9a237356f206fecaeda270130b722b9cbe98eb` (tree `a70198bd…`, identical to the release
+      branch's tip), into the new, empty folder `~/qivot-release-0.4.0`; `~/qivot-release`
+      not opened.
+- [x] Both hashes equal the rehearsal's: wheel
+      `e60439c7fb5b4b071adedd63a21cf054ae519785c397304367be905e4fcbd6a8`, sdist
+      `94415ea2fe06f269ae8891f84ba2a23a9a77cb7ce927fc1a822e3bfea8f68991`.
+- [x] Archive test on those files: 11 passed. `twine check --strict`: passed for both.
+- [x] The user's decision of 2027-01-01 is recorded: 0.4.0 ships with live IQM capture
+      although IQM has not answered the question about its terms, which stays open (ADR 0014
+      section i); the rule on live IQM data is unchanged.
+- [ ] Upload to PyPI and tag `v0.4.0` on `ab9a237`: the user's.
 
 ## Deferred backlog (unplanned order)
 

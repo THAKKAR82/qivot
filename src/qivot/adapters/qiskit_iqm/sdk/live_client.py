@@ -35,7 +35,12 @@ from qivot.adapters.qiskit_iqm.live import (
     UNKNOWN_DEVICE,
     UNREADABLE,
     CaptureReadError,
+    HttpStatusError,
     ReadClient,
+    RedirectRefusedError,
+    redirect_message,
+    refuse_redirects_and_errors,
+    status_message,
 )
 from qivot.adapters.qiskit_iqm.observations import QualityMetricsError
 
@@ -59,10 +64,31 @@ class _IqmReadClient:
         self._client.close()
 
 
-def create_client(quantum_computer: str) -> ReadClient:
+class _RedirectFreeServerClient(IQMServerClient):
+    """iqm-client's server client, through its public interface only: every request's keyword
+    arguments (``prepare_request_kwargs``, which ``send_request`` passes to requests) turn off
+    redirects and add a requests response hook. The hook refuses any 3xx reply and turns any
+    4xx or 5xx reply into an error that keeps only the status code, before iqm-client reads
+    the body. It applies from the first request, the device list sent while the client is
+    built. ``tests/iqm/test_iqm_live_client.py`` fails over real local HTTP if iqm-client stops
+    sending these keyword arguments."""
+
+    def prepare_request_kwargs(self, **kwargs: Any) -> dict[str, Any]:
+        request_kwargs = super().prepare_request_kwargs(**kwargs)
+        request_kwargs["allow_redirects"] = False
+        request_kwargs["hooks"] = {"response": [_check_status]}
+        return request_kwargs
+
+
+def _check_status(response: requests.Response, *args: Any, **kwargs: Any) -> None:
+    refuse_redirects_and_errors(response.status_code)
+
+
+def create_client(quantum_computer: str, server_url: str | None = None) -> ReadClient:
     """The only place Qivot builds an iqm-client client. No token, tokens file or other
-    authentication argument is passed."""
-    server = IQMServerClient(SERVER_URL, quantum_computer=quantum_computer)
+    authentication argument is passed. ``server_url`` is for tests only, which serve on
+    localhost; the command never passes it, so it always connects to ``SERVER_URL``."""
+    server = _RedirectFreeServerClient(server_url or SERVER_URL, quantum_computer=quantum_computer)
     executor, storage = IQMServerExecutor(client=server), IQMServerStorage(client=server)
     return _IqmReadClient(IQMClient(executor=executor, storage=storage))
 
@@ -70,7 +96,12 @@ def create_client(quantum_computer: str) -> ReadClient:
 def classify_error(exc: BaseException) -> CaptureReadError:
     """Qivot's message for an error iqm-client or the network raised. Keeps the type only."""
     kind = type(exc).__name__
-    if isinstance(exc, AuthenticationError | ForbiddenError):
+    if isinstance(exc, RedirectRefusedError):
+        message = redirect_message(exc.status)
+    elif isinstance(exc, HttpStatusError):
+        message = status_message(exc.status)
+        kind = f"{kind}, HTTP {exc.status}"
+    elif isinstance(exc, AuthenticationError | ForbiddenError):
         message = REJECTED_TOKEN
     elif isinstance(exc, ClientAuthenticationError):
         message = NO_TOKEN

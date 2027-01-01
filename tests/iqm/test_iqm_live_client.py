@@ -1,21 +1,30 @@
-"""`qivot snapshot capture --provider iqm` through iqm-client's own client (IQM-3), offline.
+"""`qivot snapshot capture --provider iqm` through iqm-client's own client (IQM-3), over real
+HTTP on this machine.
 
-Only ``requests.Session.request`` is replaced: iqm-client's real ``IQMServerClient``,
-executor, storage, token manager, error mapping and model parsing all run, and every HTTP
-request they would send is recorded and answered from the made-up sets of
-``tests/fixtures/iqm_quality_metrics/``. Nothing connects to anything; ``TOKEN`` is made up."""
+An HTTP server on 127.0.0.1 answers from the made-up sets of
+``tests/fixtures/iqm_quality_metrics/``, and iqm-client's real ``IQMServerClient``,
+executor, storage, token manager and parsing run unchanged, through requests and a socket.
+Only loopback connections are allowed (``conftest.loopback_only_connect``); any other address
+stays forbidden, so a redirect that were followed off this machine would fail the test. The
+client is pointed at the local server through ``live_client.SERVER_URL``; the command itself
+always uses the fixed server. ``TOKEN`` is made up."""
 
+import inspect
 import json
 import os
+import socket
+import threading
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
 import pytest
-import requests
+from iqm.iqm_server_client.iqm_server_client import IQMServerClient
 from typer.testing import CliRunner
 
-from conftest import REAL_IQM_INITS
+from conftest import REAL_IQM_INITS, loopback_only_connect
 from qivot.adapters.qiskit_iqm.live import (
     NO_NETWORK,
     NO_TOKEN,
@@ -23,9 +32,10 @@ from qivot.adapters.qiskit_iqm.live import (
     RATE_LIMITED,
     READS,
     REJECTED_TOKEN,
-    SERVER_URL,
+    SERVER_ERROR,
     UNKNOWN_DEVICE,
     UNREADABLE,
+    redirect_message,
 )
 from qivot.adapters.qiskit_iqm.observations import NOT_REAL_REASON
 from qivot.adapters.qiskit_iqm.sdk import live_client
@@ -38,24 +48,37 @@ TOKEN = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJtYWRlLXVwIn0.c2lnbmF0dXJlLW1hZGUtdXA"
 """A made-up JWT-shaped token."""
 HIDDEN_DEVICE = "made-up-other-device"
 """A device name in the made-up device list; never printed."""
-API = f"{SERVER_URL}/api/v1/"
+OUTSIDE = "made-up reply from another address"
+"""What a redirect target answers; it must never be read or stored."""
 runner = CliRunner()
+
+LIST = "/api/v1/quantum-computers"
+STATIC = "/api/v1/quantum-computers/garnet/artifacts/static-quantum-architectures"
+DYNAMIC = "/api/v1/calibration-sets/garnet/default/dynamic-quantum-architecture"
+METRICS = "/api/v1/calibration-sets/garnet/default/metrics"
 
 
 def load(name: str) -> dict[str, Any]:
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))  # type: ignore[no-any-return]
 
 
-def _body(value: Any) -> str:
-    return json.dumps(value)
+@dataclass
+class Reply:
+    status: int = 200
+    body: str = ""
+    headers: dict[str, str] = field(default_factory=dict)
 
 
-def default_bodies(set_name: str = "set_a.short.json") -> dict[str, Any]:
-    quality_metric_set = load(set_name)
+def _json(value: Any) -> Reply:
+    return Reply(body=json.dumps(value))
+
+
+def default_routes() -> dict[str, Reply]:
+    quality_metric_set = load("set_a.short.json")
     architecture = load("garnet_architecture.json")
     del architecture["qivot_made_up"]
     return {
-        "quantum-computers": _body(
+        LIST: _json(
             {
                 "quantum_computers": [
                     {
@@ -71,8 +94,8 @@ def default_bodies(set_name: str = "set_a.short.json") -> dict[str, Any]:
                 ]
             }
         ),
-        "quantum-computers/garnet/artifacts/static-quantum-architectures": _body([architecture]),
-        "calibration-sets/garnet/default/dynamic-quantum-architecture": _body(
+        STATIC: _json([architecture]),
+        DYNAMIC: _json(
             {
                 "calibration_set_id": quality_metric_set["describes_id"],
                 "qubits": architecture["qubits"],
@@ -80,38 +103,57 @@ def default_bodies(set_name: str = "set_a.short.json") -> dict[str, Any]:
                 "gates": {},
             }
         ),
-        "calibration-sets/garnet/default/metrics": _body(quality_metric_set),
+        METRICS: _json(quality_metric_set),
     }
 
 
-class Server:
-    """Stands in for the network: answers by path, records every request."""
+class LocalServer:
+    """An HTTP server on 127.0.0.1 that answers by path and records every request."""
 
-    def __init__(self, bodies: dict[str, Any]) -> None:
-        self.bodies = bodies
-        self.requests: list[tuple[str, str, dict[str, str]]] = []
+    def __init__(self, routes: dict[str, Reply]) -> None:
+        self.routes = routes
+        self.requests: list[tuple[str, dict[str, str]]] = []
+        server = self
 
-    def request(self, session: Any, method: str, url: str, **kwargs: Any) -> requests.Response:
-        self.requests.append((method, url, dict(kwargs.get("headers") or {})))
-        path = url.removeprefix(API)
-        answer = self.bodies.get(path, (404, _body({"message": "not found"})))
-        if isinstance(answer, BaseException):
-            raise answer
-        status, text = answer if isinstance(answer, tuple) else (200, answer)
-        response = requests.Response()
-        response.status_code = status
-        response._content = text.encode()
-        response.headers["Content-Type"] = "application/json"
-        response.url = url
-        return response
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                server.requests.append((self.path, dict(self.headers)))
+                reply = server.routes.get(self.path, Reply(404, '{"message": "not found"}'))
+                body = reply.body.encode()
+                self.send_response(reply.status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                for key, value in reply.headers.items():
+                    self.send_header(key, value)
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format: str, *args: Any) -> None:
+                return
+
+        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.port = self.httpd.server_address[1]
+        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread.start()
+        self.closed = False
+
+    @property
+    def url(self) -> str:
+        return f"http://127.0.0.1:{self.port}"
 
     @property
     def paths(self) -> list[str]:
-        return [url.removeprefix(API) for _method, url, _headers in self.requests]
+        return [path for path, _headers in self.requests]
+
+    def close(self) -> None:
+        if not self.closed:
+            self.closed = True
+            self.httpd.shutdown()
+            self.httpd.server_close()
 
 
 @pytest.fixture
-def server(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Callable[..., Server]]:
+def serve(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Callable[..., LocalServer]]:
     home = tmp_path / "user"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
@@ -120,19 +162,21 @@ def server(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Iterator[Callable
     for name in ("IQM_SERVER_URL", "IQM_QUANTUM_COMPUTER", "IQM_TOKENS_FILE"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("IQM_TOKEN", TOKEN)
+    monkeypatch.setattr(socket.socket, "connect", loopback_only_connect)
+    for cls, init in REAL_IQM_INITS.items():
+        monkeypatch.setattr(cls, "__init__", init)
+    started: list[LocalServer] = []
 
-    def start(bodies: dict[str, Any] | None = None) -> Server:
-        fake = Server(default_bodies() if bodies is None else bodies)
-        for cls, init in REAL_IQM_INITS.items():
-            monkeypatch.setattr(cls, "__init__", init)
-
-        def request(session: Any, method: str, url: str, **kwargs: Any) -> requests.Response:
-            return fake.request(session, method, url, **kwargs)
-
-        monkeypatch.setattr(requests.Session, "request", request)
-        return fake
+    def start(routes: dict[str, Reply] | None = None, *, point: bool = True) -> LocalServer:
+        server = LocalServer(default_routes() if routes is None else routes)
+        started.append(server)
+        if point:
+            monkeypatch.setattr(live_client, "SERVER_URL", server.url)
+        return server
 
     yield start
+    for server in started:
+        server.close()
 
 
 def capture(code: int) -> tuple[str, str]:
@@ -152,20 +196,13 @@ def _store_bytes() -> bytes:
 
 
 def test_a_capture_sends_the_device_list_and_three_reads_once_each(
-    server: Callable[..., Server],
+    serve: Callable[..., LocalServer],
 ) -> None:
-    fake = server()
+    server = serve()
     out, _ = capture(0)
-    assert fake.paths == [
-        "quantum-computers",
-        "quantum-computers/garnet/artifacts/static-quantum-architectures",
-        "calibration-sets/garnet/default/dynamic-quantum-architecture",
-        "calibration-sets/garnet/default/metrics",
-    ]
-    assert {method for method, _url, _headers in fake.requests} == {"GET"}
-    assert all(url.startswith(SERVER_URL + "/") for _m, url, _h in fake.requests)
-    # iqm-client, not Qivot, read the token from IQM_TOKEN and sent it, to the fixed server only.
-    assert all(h.get("Authorization") == f"Bearer {TOKEN}" for _m, _u, h in fake.requests)
+    assert server.paths == [LIST, STATIC, DYNAMIC, METRICS]
+    # iqm-client, not Qivot, read the token from IQM_TOKEN and sent it.
+    assert all(h.get("Authorization") == f"Bearer {TOKEN}" for _path, h in server.requests)
     assert out.strip()
     assert TOKEN.encode() not in _store_bytes()
     assert HIDDEN_DEVICE.encode() not in _store_bytes()
@@ -189,12 +226,12 @@ def test_the_client_is_built_once_with_no_authentication_argument(
         def __init__(self, *, executor: object, storage: object) -> None:
             self.executor, self.storage = executor, storage
 
-    monkeypatch.setattr(live_client, "IQMServerClient", ServerClient)
+    monkeypatch.setattr(live_client, "_RedirectFreeServerClient", ServerClient)
     monkeypatch.setattr(live_client, "IQMServerExecutor", Part)
     monkeypatch.setattr(live_client, "IQMServerStorage", Part)
     monkeypatch.setattr(live_client, "IQMClient", Client)
     live_client.create_client("garnet")
-    assert built == [((SERVER_URL,), {"quantum_computer": "garnet"})]
+    assert built == [(("https://resonance.iqm.tech",), {"quantum_computer": "garnet"})]
     assert len(shared) == 2 and shared[0] is shared[1]
 
 
@@ -219,103 +256,172 @@ def test_only_the_three_reads_and_close_are_called_on_the_client() -> None:
     ]
 
 
-# --- rule 8: messages, with the type kept and no body printed ----------------------------------
+# --- redirects (the outside check's first finding) ---------------------------------------------
 
 
-def _error_body(status: int) -> tuple[int, str]:
-    return status, _body({"message": f"made-up body with Bearer {TOKEN}", "error_code": "x"})
+def test_iqm_client_still_sends_the_keyword_arguments_qivot_adds() -> None:
+    """The redirect guard overrides iqm-client's public ``prepare_request_kwargs``, whose
+    result ``send_request`` passes to requests. This fails if iqm-client changes either."""
+    source = inspect.getsource(IQMServerClient.send_request)
+    assert "self.prepare_request_kwargs(" in source
+    assert "**request_kwargs" in source
+    parameters = inspect.signature(IQMServerClient.prepare_request_kwargs).parameters
+    assert {"is_mutating", "headers", "params", "timeout"} <= set(parameters)
+
+
+def _redirect(to: str, status: int = 302) -> Reply:
+    return Reply(status, "", {"Location": to})
+
+
+@pytest.mark.parametrize("status", [301, 302, 303, 307, 308])
+@pytest.mark.parametrize("path", [LIST, STATIC, DYNAMIC, METRICS])
+def test_a_redirect_to_another_host_is_refused_and_never_followed(
+    serve: Callable[..., LocalServer], status: int, path: str
+) -> None:
+    outside = {route: Reply(body=json.dumps(OUTSIDE)) for route in default_routes()}
+    other = serve(outside, point=False)
+    routes = default_routes()
+    routes[path] = _redirect(f"http://localhost:{other.port}{path}", status)
+    server = serve(routes)
+    _, err = capture(1)
+    assert f"error: {redirect_message(status)} (RedirectRefusedError)." in err
+    assert "Nothing was stored." in err
+    assert other.requests == []
+    assert server.paths[-1] == path
+    assert _store_bytes() == b""
+    assert str(other.port) not in err
+
+
+def test_a_redirect_to_the_same_host_is_refused(serve: Callable[..., LocalServer]) -> None:
+    routes = default_routes()
+    routes[METRICS] = _redirect(f"{METRICS}/moved")
+    routes[f"{METRICS}/moved"] = routes[LIST]
+    server = serve(routes)
+    _, err = capture(1)
+    assert f"error: {redirect_message(302)} (RedirectRefusedError)." in err
+    assert f"{METRICS}/moved" not in server.paths
+    assert _store_bytes() == b""
+
+
+def test_a_redirect_to_plain_http_elsewhere_is_refused(
+    serve: Callable[..., LocalServer],
+) -> None:
+    """A followed redirect to another address would hit the socket guard instead."""
+    routes = default_routes()
+    routes[STATIC] = _redirect("http://resonance.iqm.tech/api/v1/elsewhere", 301)
+    serve(routes)
+    _, err = capture(1)
+    assert f"error: {redirect_message(301)} (RedirectRefusedError)." in err
+    assert _store_bytes() == b""
+
+
+# --- rule 8: messages by status, never by body (the outside check's third finding) -------------
 
 
 @pytest.mark.parametrize(
-    ("path", "answer", "message", "kind"),
+    "body",
     [
-        ("quantum-computers", _error_body(401), REJECTED_TOKEN, "AuthenticationError"),
-        ("quantum-computers", _error_body(403), REJECTED_TOKEN, "ForbiddenError"),
-        (
-            "calibration-sets/garnet/default/metrics",
-            _error_body(429),
-            RATE_LIMITED,
-            "RateLimitError",
-        ),
-        (
-            "quantum-computers/garnet/artifacts/static-quantum-architectures",
-            _error_body(404),
-            NOT_FOUND,
-            "NotFoundError",
-        ),
-        (
-            "calibration-sets/garnet/default/metrics",
-            (200, f"<html>made-up page {TOKEN}</html>"),
-            UNREADABLE,
-            "JSONDecodeError",
-        ),
-        (
-            "calibration-sets/garnet/default/dynamic-quantum-architecture",
-            (200, _body({"unexpected": TOKEN})),
-            UNREADABLE,
-            "ValidationError",
-        ),
-        (
-            "quantum-computers",
-            requests.ConnectionError(f"made-up failure {TOKEN}"),
-            NO_NETWORK,
-            "ConnectionError",
-        ),
+        json.dumps({"message": f"made-up Bearer {TOKEN}", "error_code": "x"}),
+        json.dumps({"error": "made-up shape iqm-client cannot read"}),
+        json.dumps(["made-up", "list"]),
+        f"<html>made-up page {TOKEN}</html>",
+        "",
     ],
+    ids=["iqm-shape", "other-json", "json-list", "html", "empty"],
 )
-def test_each_failure_has_its_message_and_type_and_stores_nothing(
-    server: Callable[..., Server], path: str, answer: Any, message: str, kind: str
+@pytest.mark.parametrize(
+    ("status", "message"),
+    [(401, REJECTED_TOKEN), (403, REJECTED_TOKEN), (404, NOT_FOUND), (429, RATE_LIMITED)],
+)
+def test_an_error_status_is_reported_by_its_status_whatever_the_body(
+    serve: Callable[..., LocalServer], status: int, message: str, body: str
 ) -> None:
-    bodies = default_bodies()
-    bodies[path] = answer
-    server(bodies)
+    routes = default_routes()
+    routes[METRICS] = Reply(status, body)
+    serve(routes)
     _, err = capture(1)
-    assert f"error: {message} ({kind}). Nothing was stored." in err
+    assert f"error: {message} (HttpStatusError, HTTP {status}). Nothing was stored." in err
     assert "made-up" not in err and "html" not in err
     assert _store_bytes() == b""
 
 
-def test_an_unknown_device_never_prints_the_device_list(server: Callable[..., Server]) -> None:
-    bodies = default_bodies()
-    devices = json.loads(bodies["quantum-computers"])
+@pytest.mark.parametrize("status", [500, 502, 503])
+def test_a_server_error_status_is_reported_by_its_status(
+    serve: Callable[..., LocalServer], status: int
+) -> None:
+    routes = default_routes()
+    routes[LIST] = Reply(status, "made-up")
+    serve(routes)
+    _, err = capture(1)
+    assert f"error: {SERVER_ERROR} (HttpStatusError, HTTP {status})." in err
+
+
+@pytest.mark.parametrize(
+    ("path", "body", "kind"),
+    [
+        (METRICS, "<html>made-up page</html>", "JSONDecodeError"),
+        (DYNAMIC, json.dumps({"unexpected": TOKEN}), "ValidationError"),
+    ],
+)
+def test_a_reply_qivot_cannot_read_says_so(
+    serve: Callable[..., LocalServer], path: str, body: str, kind: str
+) -> None:
+    routes = default_routes()
+    routes[path] = Reply(200, body)
+    serve(routes)
+    _, err = capture(1)
+    assert f"error: {UNREADABLE} ({kind}). Nothing was stored." in err
+    assert "made-up" not in err
+
+
+def test_no_network_says_so(serve: Callable[..., LocalServer]) -> None:
+    server = serve()
+    server.close()
+    _, err = capture(1)
+    assert f"error: {NO_NETWORK} (ConnectionError). Nothing was stored." in err
+
+
+def test_an_unknown_device_never_prints_the_device_list(
+    serve: Callable[..., LocalServer],
+) -> None:
+    routes = default_routes()
+    devices = json.loads(routes[LIST].body)
     devices["quantum_computers"] = devices["quantum_computers"][1:]
-    bodies["quantum-computers"] = _body(devices)
-    fake = server(bodies)
+    routes[LIST] = _json(devices)
+    server = serve(routes)
     _, err = capture(1)
     assert f"error: {UNKNOWN_DEVICE} (ClientConfigurationError)." in err
-    assert fake.paths == ["quantum-computers"]
+    assert server.paths == [LIST]
 
 
 def test_an_expired_tokens_file_says_no_usable_token(
-    server: Callable[..., Server], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    serve: Callable[..., LocalServer], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     tokens = tmp_path / "made-up-tokens.json"
-    tokens.write_text(_body({"access_token": TOKEN}))
+    tokens.write_text(json.dumps({"access_token": TOKEN}))
     monkeypatch.delenv("IQM_TOKEN")
     monkeypatch.setenv("IQM_TOKENS_FILE", str(tokens))
-    fake = server()
+    server = serve()
     _, err = capture(1)
     assert f"error: {NO_TOKEN} (ClientAuthenticationError)." in err
     assert str(tokens) not in err
-    assert fake.requests == []
+    assert server.requests == []
 
 
 # --- rule 13: a non-finite value ---------------------------------------------------------------
 
 
 def test_a_non_finite_value_is_kept_as_a_tag_and_stays_unavailable(
-    server: Callable[..., Server],
+    serve: Callable[..., LocalServer],
 ) -> None:
-    bodies = default_bodies()
-    text = bodies["calibration-sets/garnet/default/metrics"]
+    routes = default_routes()
+    text = routes[METRICS].body
     document = json.loads(text)
     first = document["observations"][0]
     name, value = first["dut_field"], first["value"]
     # A server body with a bare NaN token, which Python's json (and so requests) accepts.
-    bodies["calibration-sets/garnet/default/metrics"] = text.replace(
-        f'"value": {json.dumps(value)}', '"value": NaN', 1
-    )
-    server(bodies)
+    routes[METRICS] = Reply(body=text.replace(f'"value": {json.dumps(value)}', '"value": NaN', 1))
+    serve(routes)
     out, _ = capture(0)
     shown = json.loads(runner.invoke(app, ["snapshot", "show", out.strip(), "--json"]).stdout)
     (stored,) = [

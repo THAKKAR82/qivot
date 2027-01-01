@@ -60,6 +60,20 @@ def _guarded_connect(self: socket.socket, address: Any) -> None:
     _forbidden()
 
 
+LOOPBACK = frozenset({"127.0.0.1", "::1"})
+
+
+def loopback_only_connect(self: socket.socket, address: Any) -> None:
+    """For a test that serves HTTP on this machine: connects to 127.0.0.1 or ::1 only, and
+    everything else stays forbidden. A test opts in with ``monkeypatch.setattr(socket.socket,
+    "connect", loopback_only_connect)``; the session guard is back after the test."""
+    host = address[0] if isinstance(address, tuple) else None
+    if self.family == getattr(socket, "AF_UNIX", None) or host in LOOPBACK:
+        _real_connect(self, address)
+        return
+    _forbidden()
+
+
 PROVIDERS = {
     "ibm": ("qiskit", "qiskit_ibm_runtime", "qiskit_aer"),
     "iqm": ("iqm.iqm_client", "iqm.qiskit_iqm", "qiskit", "qiskit_aer"),
@@ -176,8 +190,8 @@ def _no_live_client_account_or_network() -> Iterator[None]:
 REAL_ACCOUNT_LIST: list[Any] = []
 REAL_IQM_INITS: dict[type, Any] = {}
 """iqm-client's real constructors, recorded before the guard replaces them. Only
-``tests/iqm/test_iqm_live_client.py`` restores them, for one test at a time, with
-``requests.Session.request`` answered offline; the socket guard stays in place."""
+``tests/iqm/test_iqm_live_client.py`` restores them, for one test at a time, against a server
+on this machine (``loopback_only_connect``); every other address stays forbidden."""
 
 
 @pytest.fixture(autouse=True)

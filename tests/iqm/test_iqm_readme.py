@@ -36,7 +36,7 @@ def _bash_blocks(text: str) -> list[str]:
 
 
 def iqm_quickstart() -> str:
-    (block,) = _bash_blocks(_between(_readme(), "### IQM quickstart (simulated devices only)"))
+    (block,) = _bash_blocks(_between(_readme(), "### IQM quickstart (simulated devices)"))
     return "\n".join(line for line in block.splitlines() if not INSTALL_LINE.match(line)) + "\n"
 
 

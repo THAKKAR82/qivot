@@ -4,7 +4,7 @@ Depends only on ports. The redactor is injected because its rules belong to the 
 """
 
 import json
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
 
 from pydantic import JsonValue
@@ -108,6 +108,7 @@ class SnapshotService:
         *,
         redact: Redactor,
         secrets: Sequence[str],
+        exportable_providers: Collection[str],
         note: str | None = None,
     ) -> str:
         """Return the sanitized fixture text. Raises ``FixtureExportError`` instead of
@@ -120,8 +121,17 @@ class SnapshotService:
 
         Historical lookup data is never exported: backfilled data stays in the local store
         and is never committed or redistributed (ADR 0008, section 6; D29).
+
+        Only a snapshot of a provider in ``exportable_providers`` is exported, so a provider
+        the caller does not name fails closed: live IQM data stays on the user's computer
+        until IQM agrees in writing (ADR 0014, "Decision of 2026-12-30").
         """
         snapshot = self._repository.get(snapshot_id)
+        if snapshot.provider not in exportable_providers:
+            raise FixtureExportError(
+                f"snapshots of provider {snapshot.provider!r} are never exported as fixtures: "
+                "their data stays in the local store. Nothing was written."
+            )
         stored_captures = self._repository.captures(snapshot_id)
         if snapshot.source is SnapshotSource.HISTORICAL_LOOKUP or any(
             c.method == "historical_lookup" for c in stored_captures

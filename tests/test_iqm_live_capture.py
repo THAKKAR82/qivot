@@ -503,3 +503,40 @@ def test_the_provider_flag_is_required_for_iqm(live: Path, monkeypatch: pytest.M
             "capture failed: RuntimeError: the IBM path was taken" in result.stderr
             or "this command needs the ibm extra" in result.stderr
         )
+
+
+# --- the security review's findings ------------------------------------------------------------
+
+
+def test_a_tilde_in_the_store_variable_is_checked_where_the_store_is_opened(
+    live: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """``QIVOT_HOME`` is not "~"-expanded when the store is opened, so the check must not
+    expand it either: from inside a git repository, "~/x" is a folder in that repository."""
+    repository = tmp_path / "checkout"
+    (repository / ".git").mkdir(parents=True)
+    monkeypatch.chdir(repository)
+    monkeypatch.setenv("QIVOT_HOME", "~/live-iqm")
+    _refused(monkeypatch, "QIVOT_HOME is inside a git repository", repository / "~" / "live-iqm")
+    assert not (repository / "~").exists()
+
+
+def test_a_live_iqm_snapshot_is_never_exported_as_a_fixture(
+    live: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from qivot.core.errors import FixtureExportError
+    from qivot.services.snapshot_service import SnapshotService
+
+    use(monkeypatch, fake_for())
+    out, _ = capture()
+    repository = SqliteSnapshotRepository(live / "qci.db", read_only=True)
+    try:
+        with pytest.raises(FixtureExportError, match="'qiskit_iqm' are never exported"):
+            SnapshotService(repository).export_fixture(
+                out.strip(),
+                redact=lambda raw: (raw, []),
+                secrets=[],
+                exportable_providers=("qiskit_ibm",),
+            )
+    finally:
+        repository.close()

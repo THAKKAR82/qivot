@@ -1435,3 +1435,62 @@ parameters apart from compared ones. IBM output is unchanged.
 **Open, for the user's live capture.** What a real response contains; whether the static
 architecture's component names cover every name in a real set; whether IQM limits the rate
 of reads; section i, questions 6, 10 and 12.
+
+## IQM-3 live capture and follow-up (2027-01-01)
+
+**The user's live capture.** Run by the user on their own account on 2027-01-01, into a
+separate live store that no agent opened; it succeeded on the first try. Recorded as yes or no
+only, with no values, counts, set times or names:
+
+- The device list and the three reads worked with the user's account: yes.
+- The set's calibration set ID was present and matched the dynamic architecture's: yes.
+- The static and dynamic architectures agreed: yes.
+- The set was finalized: yes.
+- The components with values can differ between sets: yes.
+- The medians of T1, T2 (Ramsey) and T2 (echo) from the stored set equal the ones IQM's
+  website shows: yes.
+- Compared with IQM's own summary for the device, every metric the user compared agreed
+  (coherence times, gate errors and both assignment errors): yes.
+- The website's "Measured" time equals the set's created and finalized times, to the minute:
+  yes. iqm-client does not call either a measurement time, so the minimum-age wording stays,
+  and section i, question 12, stays open for IQM.
+
+**An outside check over HTTP** against a local stand-in server with a planted token found that
+the token never reached the output, the store or another host, and three things to fix, now
+fixed:
+
+1. *Redirects.* A redirect to another host was followed; the token was not sent there, but that
+   host's reply was stored as IQM's data. Now every redirect is refused and nothing is stored.
+   Through iqm-client's public interface only: a subclass of `IQMServerClient` overrides its
+   public `prepare_request_kwargs`, whose result `send_request` passes to requests, to set
+   `allow_redirects=False` and add a requests response hook that raises on any 3xx. It applies
+   from the first request (the device list, sent while the client is built). No private
+   attribute is used. A test fails if iqm-client stops sending these keyword arguments, and
+   tests over real HTTP on 127.0.0.1 refuse redirects to another host, to the same host and to
+   plain http, on each of the four requests.
+2. *Blank token variables.* An empty or whitespace-only `IQM_TOKEN` or `IQM_TOKENS_FILE` counts
+   as not set, and the command stops before connecting; only whether the value is blank is
+   checked. A blank variable beside a set one is refused too, since iqm-client would see both.
+3. *Error statuses.* [pkg] iqm-client parses an error reply's body with `IQMServerError` and
+   catches only its own `ValidationError` and `JSONDecodeError`, so a 4xx body that is JSON of
+   another shape raised pydantic's `ValidationError` and lost the status: a 429 read as "a
+   response Qivot cannot read", and so did 401 and 403. The same hook now turns any 4xx or 5xx
+   reply into an error that keeps only the status code, before iqm-client reads the body:
+   401 and 403 are a rejected token, 404 not found, 429 a rate limit, others a server error.
+
+The user's answer to IQM-3 open question 4: an existing store folder that others can read is
+refused, and its permissions are not changed.
+
+**Plain and heralded metrics.** IQM gives some metrics in two versions, plain and with a
+`:herald=…` suffix (for example `ssro.constant.assignment_error` and
+`ssro.constant.assignment_error:herald=measure_fidelity.constant`), and they can differ
+noticeably. They stay separate parameters (section e). A calibration check that names one
+version notes the other when the snapshot reports it for the footprint; Qivot never combines
+them or chooses one. What heralding means for these metrics is not explained here: IQM's
+public documentation (docs.iqm.tech, read 2027-01-01: the Qiskit user guide, the API
+reference for `CircuitCompilationOptions` and the integration guide) mentions heralding only as
+the compile option `heralding_mode`, without defining it or the `:herald=` suffix on metrics.
+
+**QNDness.** `qndness.repeatability` stays on the list, unchanged (`qivot.iqm.metric_names.1`).
+Other QNDness quantities, reported under other methods (for example `msmt_qndness`), stay
+excluded until IQM publicly documents how they are defined (backlog).

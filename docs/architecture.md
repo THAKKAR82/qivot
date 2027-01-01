@@ -526,12 +526,13 @@ Read-only. Qivot executes nothing on IQM hardware, and only the user runs it aga
 qivot snapshot capture --provider iqm --backend NAME
   0. --provider iqm is required; --account is refused; the iqm extra       → exit 2
   1. IQM_SERVER_URL unset or https://resonance.iqm.tech                    → else exit 2
-  2. exactly one of IQM_TOKEN, IQM_TOKENS_FILE set (only the name is read) → else exit 2
+  2. exactly one of IQM_TOKEN, IQM_TOKENS_FILE set and not blank          → else exit 2
   3. QIVOT_HOME set, not the default store, not in a git repository, the   → else exit 2
      folder private (0o700) and no other provider's snapshots in it
   4. print the server and the device
-  5. IQMServerClient(SERVER_URL, quantum_computer=NAME), one, no auth args  → iqm-client's
-     device-list request; iqm-client reads the token itself
+  5. one IQMServerClient subclass (SERVER_URL, NAME), no auth args: every  → iqm-client's
+     request refuses redirects and keeps only the status of a 4xx or 5xx     device-list
+     (public prepare_request_kwargs: allow_redirects=False, a response hook) request
   6. static architecture; dynamic architecture (default); quality-metric set (default),
      each once, client logging disabled meanwhile                           → exit 1 on error
   7. the dynamic architecture names only static components; the set's
@@ -539,7 +540,11 @@ qivot snapshot capture --provider iqm --backend NAME
   8. captured_quality_metrics (redacted, projected); SnapshotService.record → hash, dedupe
 ```
 
-Nothing is stored on any refusal or error. An error is printed as Qivot's own message and the
+Nothing is stored on any refusal or error. A redirect (any 3xx) is refused, and an error
+status is reported by its code alone (401 and 403 a rejected token, 404 not found, 429 a rate
+limit), never from its body. A calibration check that names one version of an IQM metric,
+plain or with a `:herald=` suffix, notes the other when the snapshot reports it
+(`FootprintAgeSupport.parameter_family`; None for IBM). An error is printed as Qivot's own message and the
 error's type, never its text, which can quote a response body or the account's device list
 (`adapters/qiskit_iqm/live.py`; iqm-client's side in `sdk/live_client.py`, reached through
 `boundary.iqm_live_source`). The checks of steps 1 to 3 are in `cli/iqm_capture.py` and those

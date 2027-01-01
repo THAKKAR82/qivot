@@ -1636,7 +1636,8 @@ and the published 0.2.0 and 0.3.0 wheels, from PyPI only.
 
   An earlier pair of builds, from `7f9489b`, was also identical to each other; it was
   superseded when the README's live IQM example changed (below). The later commits of the
-  branch change no packaged file (a test, `PLAN.md` and this ADR).
+  branch change no packaged file (a test, `PLAN.md` and this ADR); a third build, from
+  `a37bbe0`, gave the same two hashes.
 - **Contents.** The wheel holds 113 members and the sdist 115: Python modules, `py.typed`,
   the README, the changelog, the license files, `AUTHORS`, `pyproject.toml`, the build
   metadata and, in the sdist, the `.gitignore` hatchling always adds (section 1). No JSON,

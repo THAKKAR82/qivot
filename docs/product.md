@@ -18,10 +18,11 @@ monitoring. Qivot aims to give quantum results the same three.
   the counts. Two records can be compared section by section. (Built, M0 to M1.6.)
 - **Tests.** A user states a condition once, for example how far an observable may move away
   from a group of earlier runs, and Qivot checks it each time, allowing for ordinary sampling
-  variation. (M2, alerts; design in progress.)
+  variation. (M2, alerts: calibration checks built in M2a; checks on results, M2b and M2c,
+  come later.)
 - **Monitoring.** Stored calibration snapshots, and the ages of the values behind the qubits
-  a workload uses, show what the device reported over time. (Snapshots and ages built; checks
-  on them in M2.)
+  a workload uses, show what the device reported over time. (Snapshots, ages and calibration
+  checks built.)
 
 Every number says how it was obtained. Nothing Qivot reports says why a result changed, or
 that it is good.
@@ -58,7 +59,10 @@ qivot snapshot ages ibm_fez:latest --footprint-run latest
 
 `qivot check FILE` (M2a, since 0.3.0) evaluates checks the user writes against stored
 records. The same `run`, `runs`, `show` and `compare` work on IQM's simulated devices, in an
-environment with the `iqm` extra (since 0.3.0; no live IQM data).
+environment with the `iqm` extra (since 0.3.0). Since 0.4.0, `qivot compare` compares the
+results of an IBM run and an IQM run of the same circuit (never their hardware), and with the
+user's own IQM account, `qivot snapshot capture --provider iqm` reads a device's quality
+metrics once, read-only, into a separate private store. Qivot runs nothing on IQM hardware.
 
 V1 is delivered in small slices, which `PLAN.md` tracks:
 
@@ -75,8 +79,9 @@ V1 is delivered in small slices, which `PLAN.md` tracks:
 | PR #10 (done) | The interactive terminal hub (`qivot`, `qivot browse`) |
 | M1.6 (done) | `snapshot ages`: measurement ages for a footprint, stored re-measurement intervals, and pre-flight for a workload file. The modeled no-error probability is designed (ADR 0012) and deferred |
 | M2 (M2a done, in 0.3.0) | Alerts: checks the user writes, evaluated against stored records (`qivot check`) |
-| IQM (IQM-1a and IQM-1b done, in 0.3.0) | IQM as the second provider, on simulated devices only: runs on IQM's five fake devices, compared by component name (ADR 0014); IQM observations (IQM-2) after the cross-provider step, then CUDA-Q |
-| Cross-provider results (next) | Comparing result distributions and observables between IBM and IQM runs, which today are not comparable: the bit-order convention is unverified |
+| IQM (IQM-1a and IQM-1b in 0.3.0; IQM-2 and IQM-3 in 0.4.0) | IQM as the second provider (ADR 0014): runs on IQM's five fake devices, compared by component name; quality-metric snapshots and checks (IQM-2); live, read-only capture of a quality-metric set into a separate private store (IQM-3). Pre-flight for IQM snapshots is a later step (IQM-5) |
+| Cross-provider results (done, in 0.4.0) | Comparing result distributions and observables between IBM and IQM runs when both providers declare the same counts convention and the logical circuits are identical; hardware and footprint are never compared across providers |
+| Clear result summary (done, in 0.4.0) | The `compare` summary says whether a changed result is within or above the sampling floor, with the Monte Carlo p-value as a percentage |
 | Deferred | M0.5 archival and richer measurement; the modeled no-error probability |
 
 ## Who it is for, initially

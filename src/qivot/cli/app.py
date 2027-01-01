@@ -1495,9 +1495,11 @@ def where() -> None:
 
 @app.command()
 def doctor() -> None:
-    """Check the installation, the saved IBM account and the store, one line per check.
+    """Check the installation, the saved IBM account, the IQM token variables and the store.
 
-    Local and read-only: no network, no IBM client, nothing written. Exit 0 when no check
+    One line per check. The IQM line appears only where the iqm extra is installed and says
+    only whether a variable is set. Local and read-only: no network, no IBM or IQM client,
+    nothing written. Exit 0 when no check
     reports a problem (notes allowed), 1 otherwise.
     """
     from qivot.cli import doctor as checks

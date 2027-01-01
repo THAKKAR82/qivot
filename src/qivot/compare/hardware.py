@@ -13,7 +13,7 @@ Rules (unchanged since policy qci.compare.v1):
   physical resources; otherwise it is null and shared-resource evidence is still reported.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Literal, TypedDict
 
@@ -24,10 +24,12 @@ from qivot.domain.backend import BackendSnapshot, SnapshotSource
 from qivot.domain.comparison import (
     CalibrationValue,
     ComparisonStatus,
+    ComponentKind,
     FootprintCalibration,
     FootprintComparison,
     FootprintStatus,
     HardwareComparison,
+    NamedComponent,
     OperationCountChange,
     OperationRef,
     ParameterComparison,
@@ -156,9 +158,18 @@ def compare_parameters(
         unit = (b.unit if b else None) or (c.unit if c else None)
         b_unit, c_unit = (b.unit if b else None), (c.unit if c else None)
         status: ParameterStatus
-        if b_value is None or c_value is None:
+        b_reason = b.unusable_reason if b else None
+        c_reason = c.unusable_reason if c else None
+        if b_value is None or c_value is None or b_reason or c_reason:
             status = "unavailable"
-            unavailable.append(f"{label} {name}: unavailable")
+            given = [
+                f"{side}: {reason}"
+                for side, reason in (("baseline", b_reason), ("candidate", c_reason))
+                if reason
+            ]
+            unavailable.append(
+                f"{label} {name}: unavailable" + (f" ({'; '.join(given)})" if given else "")
+            )
         elif mismatched is not None and b_unit != c_unit:
             status, unit = "not_comparable", None
             mismatched.append(
@@ -191,6 +202,10 @@ def compare_parameters(
                 delta=delta,
                 baseline_calibrated_at=b_date,
                 candidate_calibrated_at=c_date,
+                baseline_unusable_reason=b_reason,
+                candidate_unusable_reason=c_reason,
+                baseline_uncertainty=b.uncertainty if b else None,
+                candidate_uncertainty=c.uncertainty if c else None,
             )
         )
 
@@ -305,12 +320,15 @@ def compare_calibration(
     common: SnapshotFields,
     *,
     require_matching_units: bool = False,
+    names: Mapping[int, NamedComponent] | None = None,
 ) -> HardwareComparison:
     """Compare the calibration of the physical resources both footprints use.
 
     Both footprints must be available. ``notes`` are prepended to the reason. With
     ``require_matching_units``, a parameter whose unit differs between the snapshots is
     ``not_comparable`` and never converted (ADR 0005, section 7). Run comparison leaves it off.
+    With ``names`` (one run's index -> component, IQM-2), each compared resource is labeled and
+    recorded by name; without it, output is as before.
     """
     bs, cs = baseline_snapshot, candidate_snapshot
     shared_qubits = sorted(set(baseline_footprint.qubits) & set(candidate_footprint.qubits))
@@ -325,29 +343,37 @@ def compare_calibration(
     unavailable: list[str] = []
     mismatched: list[str] = []
     for q in shared_qubits:
+        found: list[ParameterComparison] = []
+        kind, label, named = _naming(names, ResourceKind.QUBIT, None, (q,))
         compare_parameters(
-            ResourceKind.QUBIT,
+            kind,
             None,
             (q,),
             b_qubits.get(q),
             c_qubits.get(q),
-            parameters,
+            found,
             date_changes,
             unavailable,
             mismatched if require_matching_units else None,
+            label=label,
         )
+        parameters += _with_names(found, named)
     for name, qargs in shared_ops:
+        found = []
+        kind, label, named = _naming(names, ResourceKind.OPERATION, name, qargs)
         compare_parameters(
-            ResourceKind.OPERATION,
+            kind,
             name,
             qargs,
             b_ops.get((name, qargs)),
             c_ops.get((name, qargs)),
-            parameters,
+            found,
             date_changes,
             unavailable,
             mismatched if require_matching_units else None,
+            label=label,
         )
+        parameters += _with_names(found, named)
     return decide_hardware(
         parameters,
         date_changes,
@@ -358,6 +384,48 @@ def compare_calibration(
         common,
         identical=resources_identical(baseline_footprint, candidate_footprint),
     )
+
+
+_KIND_WORDS = {
+    ComponentKind.QUBIT: "qubit",
+    ComponentKind.COMPUTATIONAL_RESONATOR: "computational resonator",
+}
+_KIND_RESOURCES = {
+    ComponentKind.QUBIT: ResourceKind.QUBIT,
+    ComponentKind.COMPUTATIONAL_RESONATOR: ResourceKind.COMPUTATIONAL_RESONATOR,
+}
+
+
+def _naming(
+    names: Mapping[int, NamedComponent] | None,
+    kind: ResourceKind,
+    operation: str | None,
+    qubits: tuple[int, ...],
+) -> tuple[ResourceKind, str | None, tuple[str, ...] | None]:
+    """The resource kind, the label and the names of a resource: as before without
+    ``names``; by name, with the indexes beside them, with ``names``. An index without a name
+    keeps its index label."""
+    if names is None or any(q not in names for q in qubits):
+        return kind, None, None
+    components = [names[q] for q in qubits]
+    named = tuple(c.name for c in components)
+    where = f"[index {','.join(str(q) for q in qubits)}]"
+    if operation is None:
+        component = components[0]
+        return (
+            _KIND_RESOURCES[component.kind],
+            f"{_KIND_WORDS[component.kind]} {component.name} {where}",
+            named,
+        )
+    return kind, f"{operation}({','.join(named)}) {where}", named
+
+
+def _with_names(
+    found: list[ParameterComparison], named: tuple[str, ...] | None
+) -> list[ParameterComparison]:
+    if named is None:
+        return found
+    return [p.model_copy(update={"names": named}) for p in found]
 
 
 def decide_hardware(

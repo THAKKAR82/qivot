@@ -23,6 +23,7 @@ from qivot.domain.ages import (
     AgeReportStatus,
     FootprintAgeReport,
     FootprintRunSource,
+    SetAge,
 )
 from qivot.domain.checks import (
     CALIBRATION_AGE_METHOD,
@@ -219,6 +220,7 @@ def _footprint(report: FootprintAgeReport) -> CheckFootprint:
         mapped_device=source.device_mapping.device if source.device_mapping else None,
         mapping_source=source.device_mapping.source if source.device_mapping else None,
         presence_checked=report.presence_checked,
+        components=report.footprint.components,
     )
 
 
@@ -273,7 +275,9 @@ def _value_reading(
     reason: str | None = None
     beyond: bool | None = None
     value = e.value
-    if value is None:
+    if e.unusable_reason is not None:
+        reason = e.unusable_reason
+    elif value is None:
         reason = "no value: the provider gives none, or one that is not a finite number"
     elif isinstance(value, str):
         reason = f"text value {value!r}; a text value is never converted"
@@ -289,7 +293,44 @@ def _value_reading(
     return _reading(check, e, kind, beyond, reason)
 
 
-def _age_reading(check: CalibrationAgeCheck, e: AgeEntry, kind: ResourceKind) -> ResourceReading:
+def minimum_age_text(seconds: float, basis: str) -> str:
+    """``at least 26 h 0 min 1 s old (from the time IQM finalized the set)``: a lower bound,
+    never a measurement age or an exact age."""
+    return f"at least {duration(seconds)} old ({basis})"
+
+
+def _minimum_age_reading(
+    check: CalibrationAgeCheck, e: AgeEntry, kind: ResourceKind, age: SetAge
+) -> ResourceReading:
+    """A value without a date of its own, in a set with a minimum age (IQM-2). Over the limit
+    is beyond it; anything else is unknown, never within: the value can be older."""
+    limit = check.older_than_hours * SECONDS_PER_HOUR
+    minimum = age.minimum_age_at_as_of
+    beyond: bool | None = None
+    if e.value is None or e.unusable_reason is not None:
+        reason = e.unusable_reason or "no value: the provider gives none"
+    elif minimum is None:
+        reason = f"{age.no_value_dates}; no minimum age: {age.minimum_age_unavailable_reason}"
+    elif minimum.value > limit:
+        beyond, reason = True, None
+    else:
+        reason = (
+            f"the minimum age, {minimum_age_text(minimum.value, age.basis)}, is not over the "
+            "limit; the value's own age is unknown and can be larger"
+        )
+    reading = _reading(check, e, kind, beyond, reason)
+    if minimum is not None and e.value is not None and e.unusable_reason is None:
+        reading = reading.model_copy(
+            update={"minimum_age_at_as_of": minimum, "minimum_age_basis": age.basis}
+        )
+    return reading
+
+
+def _age_reading(
+    check: CalibrationAgeCheck, e: AgeEntry, kind: ResourceKind, age: SetAge | None = None
+) -> ResourceReading:
+    if age is not None and e.measured_at is None:
+        return _minimum_age_reading(check, e, kind, age)
     reason: str | None = None
     beyond: bool | None = None
     if e.age_at_as_of is None:
@@ -319,6 +360,7 @@ def _reading(
         age_at_as_of=e.age_at_as_of,
         beyond_limit=beyond,
         unusable_reason=reason,
+        uncertainty=e.uncertainty,
     )
 
 
@@ -356,7 +398,7 @@ def _readings(
                 readings.append(
                     _value_reading(check, e, kind)
                     if isinstance(check, CalibrationValueCheck)
-                    else _age_reading(check, e, kind)
+                    else _age_reading(check, e, kind, report.set_age)
                 )
         elif qubits in unavailable:
             note = unavailable[qubits] or "no calibration entry"
@@ -413,6 +455,8 @@ def reported_extreme(
             resources_covered=covered,
         )
     aged = [(r.age_at_as_of, r) for r in usable if r.age_at_as_of is not None]
+    if not aged:
+        return None  # only minimum ages (IQM-2): no value has an age of its own
     oldest = max(m.value for m, _ in aged)
     holders = [(m, r) for m, r in aged if m.value == oldest]
     return ReportedExtreme(

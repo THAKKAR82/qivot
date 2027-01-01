@@ -17,7 +17,7 @@ from typing import Any, Literal
 from pydantic import AwareDatetime, Field, NonNegativeInt
 
 from qivot.domain.base import DomainModel
-from qivot.domain.comparison import OperationRef, ResourceKind
+from qivot.domain.comparison import NamedComponent, OperationRef, ResourceKind, omitted_when_none
 from qivot.domain.metric import Metric
 
 CHECK_FILE_SCHEMA = "qivot.checks.1"
@@ -388,6 +388,8 @@ class CheckFootprint(DomainModel):
     mapping_source: str | None
     """The explicit list that maps the fake to the device, when ``mapped_device`` is set."""
     presence_checked: bool
+    components: list[NamedComponent] | None = omitted_when_none()
+    """The provider's name for each footprint index, when it names components (IQM-2)."""
 
 
 class ResourceReading(DomainModel):
@@ -404,6 +406,14 @@ class ResourceReading(DomainModel):
     beyond_limit: bool | None
     """None when the resource has no usable value (or age), with ``unusable_reason``."""
     unusable_reason: str | None
+    minimum_age_at_as_of: Metric | None = omitted_when_none()
+    """For a provider without a date per value (IQM-2): every value of the set is at least this
+    old at as-of. A lower bound: it can make a ``calibration_age`` condition met, never not
+    met."""
+    minimum_age_basis: str | None = omitted_when_none()
+    """What the minimum age is counted from, in the provider's terms."""
+    uncertainty: float | None = omitted_when_none()
+    """Provider-reported uncertainty, shown and never used in any calculation (F3)."""
 
 
 class ReportedExtreme(DomainModel):

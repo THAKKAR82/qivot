@@ -10,11 +10,13 @@ Provider-neutral: every provider name, parameter and operation comes from the ad
 """
 
 import statistics
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 
 from qivot.compare.footprint import footprint_for_run
+from qivot.compare.set_age import set_age
+from qivot.core.errors import ComponentMapError
 from qivot.core.hashing import hash_json
 from qivot.core.ports import FootprintAgeSupport
 from qivot.domain.ages import (
@@ -32,6 +34,7 @@ from qivot.domain.ages import (
     FootprintRunSource,
     OldestAge,
     OldestOverall,
+    SetAge,
     UnavailableResource,
 )
 from qivot.domain.backend import SnapshotSource
@@ -39,6 +42,7 @@ from qivot.domain.comparison import (
     CalibrationValue,
     FootprintCalibration,
     FootprintStatus,
+    NamedComponent,
     PhysicalFootprint,
     ResourceKind,
 )
@@ -64,6 +68,21 @@ LIMITATIONS = [
     "This report is never stored.",
 ]
 """ADR 0011 section 9, items 1 to 7, in order."""
+
+SET_AGE_LIMITATIONS = [
+    "The provider dates no value. The only age given is a minimum: the time since the "
+    "provider finalized the set that holds the values, assuming that a value is measured "
+    "before it is saved. Each value's own age is unknown and can be larger.",
+    "A minimum age does not say how close a value is to the device's present behavior.",
+    "Minimum ages at capture use the first live capture of this snapshot. Minimum ages as of "
+    "use the stated as-of time.",
+    LIMITATIONS[3],
+    "Stored re-measurement intervals are not read: no value has a date of its own.",
+    LIMITATIONS[5],
+    LIMITATIONS[6],
+]
+"""ADR 0011 section 9 for a snapshot whose values have no dates of their own (IQM-2; ADR
+0014, section e): items 1, 2, 3 and 5 state the minimum age instead."""
 
 LOOKUP_ONLY_REASON = (
     "This snapshot was obtained only by historical lookup. Its captured_at is the request "
@@ -179,6 +198,8 @@ def age_entry(
         age_at_as_of=as_of_age,
         age_at_capture_unavailable_reason=capture_reason,
         age_at_as_of_unavailable_reason=as_of_reason,
+        unusable_reason=value.unusable_reason,
+        uncertainty=value.uncertainty,
     )
 
 
@@ -408,6 +429,7 @@ def footprint_ages(
         missing: Sequence[str] = (),
         split: _Split | None = None,
         groups: Sequence[AgeGroup] = (),
+        set_age: SetAge | None = None,
     ) -> FootprintAgeReport:
         return _assemble(
             report_id=age_report_id(snapshot.snapshot_id, run.run_id, as_of),
@@ -432,6 +454,7 @@ def footprint_ages(
             missing=missing,
             split=split,
             groups=groups,
+            set_age=set_age,
         )
 
     # 1. The run must name a backend of the snapshot's provider.
@@ -480,10 +503,13 @@ def footprint_ages(
                 f"mapped device {device}",
                 mapping=mapping,
             )
-        notes.insert(
-            0, f"{backend.name} is the fake built from {device} calibration ({mapping.source})"
-        )
-    if bs is not None and bs.source is SnapshotSource.STATIC_FAKE:
+        if support.fake_note is not None:
+            notes.insert(0, support.fake_note(backend.name, device))
+        else:
+            notes.insert(
+                0, f"{backend.name} is the fake built from {device} calibration ({mapping.source})"
+            )
+    if support.fake_note is None and bs is not None and bs.source is SnapshotSource.STATIC_FAKE:
         calibrated = bs.calibrated_at.strftime("%Y-%m-%d") if bs.calibrated_at else "date unknown"
         notes.insert(
             1 if mapping else 0,
@@ -503,6 +529,23 @@ def footprint_ages(
     qubits = sorted(set(footprint.qubits))
     operations = sorted({(op.name, op.qubits) for op in footprint.operations})
 
+    # 3b. A provider whose snapshots name components reads them by the run's own names.
+    if support.bind is not None:
+        try:
+            support = support.bind(run)
+        except ComponentMapError as exc:
+            return report(
+                AgeReportStatus.NOT_APPLICABLE,
+                f"the components of run {run.run_id} cannot be named: {exc}",
+                mapping=mapping,
+            )
+        if support.components is not None:
+            footprint = footprint.model_copy(
+                update={"components": _named(support.components, qubits)}
+            )
+    times = support.set_times(snapshot) if support.set_times is not None else None
+    age_of_set = set_age(times, first_live, as_of) if times is not None else None
+
     # 4. Presence in the device, for a footprint compiled for another backend.
     presence_checked = False
     if mapping is not None:
@@ -517,6 +560,7 @@ def footprint_ages(
                     mapping=mapping,
                     presence_checked=True,
                     missing=missing,
+                    set_age=age_of_set,
                 )
         else:
             notes.append(PRESENCE_NOT_CHECKED)
@@ -532,7 +576,12 @@ def footprint_ages(
         presence_checked=presence_checked,
         split=split,
         groups=groups,
+        set_age=age_of_set,
     )
+
+
+def _named(components: Mapping[int, NamedComponent], qubits: Sequence[int]) -> list[NamedComponent]:
+    return [components[q] for q in qubits if q in components]
 
 
 # --- shared by both footprint sources --------------------------------------------------------
@@ -614,6 +663,7 @@ def _assemble(
     missing: Sequence[str] = (),
     split: _Split | None = None,
     groups: Sequence[AgeGroup] = (),
+    set_age: SetAge | None = None,
 ) -> FootprintAgeReport:
     first_live = side.first_live_capture_at
     return FootprintAgeReport(
@@ -642,7 +692,8 @@ def _assemble(
         if split
         else [],
         notes=notes,
-        limitations=LIMITATIONS,
+        limitations=LIMITATIONS if set_age is None else SET_AGE_LIMITATIONS,
+        set_age=set_age,
     )
 
 
@@ -715,6 +766,7 @@ def preflight_ages(
         reason: str | None = None,
         split: _Split | None = None,
         groups: Sequence[AgeGroup] = (),
+        set_age: SetAge | None = None,
     ) -> FootprintAgeReport:
         return _assemble(
             report_id=preflight_report_id(snapshot.snapshot_id, source, as_of),
@@ -729,6 +781,7 @@ def preflight_ages(
             notes=notes,
             split=split,
             groups=groups,
+            set_age=set_age,
         )
 
     if support is None:

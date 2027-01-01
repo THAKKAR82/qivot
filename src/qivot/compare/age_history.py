@@ -216,10 +216,12 @@ def with_stored_intervals(
     history: MeasurementHistory | None,
     support: FootprintAgeSupport | None,
 ) -> FootprintAgeReport:
-    """``report`` with its history window, and, when it has groups, their stored intervals
-    and the coverage of the store. ``age_report_id`` is unchanged: it does not cover the
+    """``report`` with its history window, and, when it has groups with dated values, their
+    stored intervals and the coverage of the store (a report with a set age, IQM-2, has no
+    dated values, so none are read). ``age_report_id`` is unchanged: it does not cover the
     store's history (ADR 0011, section 6)."""
-    if history is None or support is None or not report.groups:
+    if history is None or support is None or not report.groups or report.set_age is not None:
+        # IQM-2: values without dates of their own have no stored intervals to read.
         return report.model_copy(update={"history_window": window})
     device = report.snapshot.backend_name
     found, read = coverage(history, window, report.snapshot.provider, device)

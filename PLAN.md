@@ -1,7 +1,9 @@
 # PLAN
 
-**Current step: IQM-2, IQM observations offline (section "IQM-2" below): in progress on branch
-`feat/iqm-2-observations` (2026-12-31), approved by the user. The clear result summary (section
+**Current step: IQM-2, IQM observations offline (section "IQM-2" below): done on branch
+`feat/iqm-2-observations` (2026-12-31), waiting for the user's review; not merged. Next:
+IQM-3, live read-only capture, which starts only with the user's approval (ADR 0014, build
+plan step 4, and "Decision of 2026-12-30"). The clear result summary (section
 "Clear result summary") is done and on `main` (`c6ef57e`). Cross-provider results (section "Cross-provider results") are done and on
 `main` (`48c9839`), with the user's decisions of 2026-12-31 (option B: `qci.compare.v4` only
 for two providers that both declare a counts convention; the one-register limit stays).
@@ -2311,7 +2313,7 @@ decisions of 2026-12-31: the minimum age of a value is taken from the set's fina
 
 Made-up input (item 1):
 
-- [ ] A committed generator (`scripts/generate_iqm_quality_metrics.py`) writes made-up
+- [x] A committed generator (`scripts/generate_iqm_quality_metrics.py`) writes made-up
       quality-metric sets, each marked as made up in the file and in a `qivot_made_up` key,
       in both forms: the short form IQM's server sends (`QualityMetrics`, with
       `calibration_set`) and the form iqm-client converts it to (`QualityMetricSet`, with the
@@ -2320,80 +2322,81 @@ Made-up input (item 1):
       set, uncertainties, names with suffixes, unknown names and a set that is not finalized.
       Component names are those of iqm-client's fake Garnet (public package data), never a
       received list; every value and time is made up.
-- [ ] The committed files equal the generator's output (a test), and iqm-client's own models
+- [x] The committed files equal the generator's output (a test), and iqm-client's own models
       validate every file and its own `QON` parser agrees with Qivot's list on every name (a
       test in the IQM environment).
 
 Snapshot (items 2 and 11):
 
-- [ ] An SDK-free projection turns a set into a `CapturedCalibration`: the raw set with
-      iqm-client's placeholders removed (each removed path listed), the calibration set ID,
+- [x] An SDK-free projection turns a set into a `CapturedCalibration`: the raw set with
+      iqm-client's placeholders removed (counted by `snapshot show`; not listed path by path,
+      a deviation: ADR 0014, "IQM-2 findings"), the calibration set ID,
       and only the component names and kinds of the architecture (qubits and computational
       resonators). Never the calibration set's observations. `measured_at` and
       `calibrated_at` are null; extraction method `qivot.iqm.observations` version 1; source
       `live_calibration`. Both input forms give the same stored document and content hash.
-- [ ] A redactor with the contract of `adapters/qiskit_ibm/redact.py`. A test plants a
+- [x] A redactor with the contract of `adapters/qiskit_ibm/redact.py`. A test plants a
       token-like value in every string field and every key of an input document: it never
       reaches the store, any command's text or JSON output, or an error message.
 
 Metric names (item 3):
 
-- [ ] Qivot's closed list of ADR 0014 section e, versioned `qivot.iqm.metric_names.1`, decides
+- [x] Qivot's closed list of ADR 0014 section e, versioned `qivot.iqm.metric_names.1`, decides
       what counts. A name not on the list is excluded with the reason "not in Qivot's list of
       IQM metric names" and reported by `snapshot show` and in each command's exclusions;
       never silently dropped. Suffixes stay part of the parameter name.
 
 Unavailable values (item 4):
 
-- [ ] An invalid observation, a value of an invalid set, and a listed metric a component has
+- [x] An invalid observation, a value of an invalid set, and a listed metric a component has
       no value for are unavailable, each with its ADR 0014 section f reason. A value that is
       not a finite real number is unavailable with its reason. None is ever read as zero, as
       `unchanged`, or as a met or not-met condition.
 
 Units (item 5):
 
-- [ ] The unit IQM gives is kept as given, never converted; values with different units are
+- [x] The unit IQM gives is kept as given, never converted; values with different units are
       never compared. Fidelity and error are separate parameters; neither is derived.
       Uncertainty is shown with `--verbose` and in JSON as "provider-reported uncertainty",
       never used in a calculation; its keys are omitted when empty.
 
 Times and minimum ages (items 6 and 7, as changed by the user on 2026-12-31):
 
-- [ ] "set created", "set finalized" (or "set not finalized") and Qivot's capture time are
+- [x] "set created", "set finalized" (or "set not finalized") and Qivot's capture time are
       shown separately. `measured_at` and `calibrated_at` stay null; each observation's own
       times stay raw and no age is calculated from them or from the created time.
-- [ ] A minimum age is calculated from the set's finalized time only and shown as "at least X
+- [x] A minimum age is calculated from the set's finalized time only and shown as "at least X
       old (from the time IQM finalized the set)", never as a measurement age or an exact age.
       There is none, with the reason, when the finalized time is missing ("set not
       finalized"), has no time zone, is earlier than the created time, or is later than
       Qivot's capture time or the as-of time; also when the created time is missing or has no
       time zone, because the order cannot then be checked.
-- [ ] The assumption is stated in ADR 0014 and the verbose output: a value is measured before
+- [x] The assumption is stated in ADR 0014 and the verbose output: a value is measured before
       it is saved, which IQM does not document; it is an open question for IQM. ADR 0014
       records why the finalized time replaced the created time, citing the package files.
-- [ ] `snapshot ages` on an IQM snapshot shows the minimum age and explains why there is no
+- [x] `snapshot ages` on an IQM snapshot shows the minimum age and explains why there is no
       per-value age. A `calibration_age` check is met when the minimum age is over the limit,
       and says the age is a minimum; otherwise it could not be evaluated, never "not met".
 
 Commands (items 7, 8 and 9):
 
-- [ ] `snapshots`, `snapshot show`, `snapshot compare`, `snapshot ages` and `check` work on
+- [x] `snapshots`, `snapshot show`, `snapshot compare`, `snapshot ages` and `check` work on
       these snapshots, matched by component name through the footprint run's own map; a
       renumbered footprint still matches by name.
-- [ ] `check` selects an IQM snapshot whose `calibrated_at` is null (a test); the snapshot
+- [x] `check` selects an IQM snapshot whose `calibrated_at` is null (a test); the snapshot
       rule is unchanged.
-- [ ] A run on `iqm_fake_garnet` selects components of a `garnet` snapshot only under the
+- [x] A run on `iqm_fake_garnet` selects components of a `garnet` snapshot only under the
       stated rule (report, item 9), and the output says the fake is not a copy of the device;
       the fake's model inputs are never compared with the snapshot's metrics.
 
 Identity and compatibility (item 10 and the tests):
 
-- [ ] The proposal on IQM's policy version is in the report. IBM output, IDs and golden files
+- [x] The proposal on IQM's policy version is in the report. IBM output, IDs and golden files
       stay byte-identical.
-- [ ] Every command reads these snapshots the same in the IBM, IQM and core-only
+- [x] Every command reads these snapshots the same in the IBM, IQM and core-only
       environments (cross-environment check).
-- [ ] What 0.3.0 does with a store containing them is tested and stated.
-- [ ] All gates in both environments, the cross-environment check and the neutral-wording
+- [x] What 0.3.0 does with a store containing them is tested and stated.
+- [x] All gates in both environments, the cross-environment check and the neutral-wording
       check; docs updated.
 
 ## Release 0.3.0 (user decision, 2026-12-30; done 2026-12-31)

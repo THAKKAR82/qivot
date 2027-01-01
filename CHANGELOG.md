@@ -20,6 +20,17 @@ the package version; an entry names any of them that change.
   the exporter's error, or text that differs, which can mean different circuits or one
   circuit written differently by two Qiskit versions. Hardware and footprint stay not
   comparable across providers. Runs stored by 0.3.0 compare without being rewritten.
+- IQM quality-metric snapshots, offline (IQM-2; ADR 0014): a quality-metric set becomes an
+  immutable snapshot holding the set, its calibration set ID and the component names, never
+  the calibration set. `snapshots`, `snapshot show`, `snapshot compare`, `snapshot ages` and
+  `check` read these snapshots by component name. Only names on Qivot's closed list
+  (`qivot.iqm.metric_names.1`) count; others are excluded and reported. Invalid, missing and
+  invalid-set values are unavailable with their reasons; units are kept as given;
+  provider-reported uncertainty is shown with `--verbose` and in JSON. IQM dates no value:
+  Qivot shows the set's created and finalized times, and a minimum age, "at least X old (from
+  the time IQM finalized the set)", which a `calibration_age` check uses only to report a
+  condition met. No live capture yet (IQM-3); the test data is made up. IBM output, JSON and
+  IDs are unchanged.
 - `ComparisonPolicy.version` `qci.compare.v4`, used only for a pair of runs of two providers
   that both declare a counts convention; the policy is chosen per pair. It replaces v3's
   same-provider rule with equal declared counts conventions, adds the conventions to

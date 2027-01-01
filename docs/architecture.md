@@ -127,6 +127,22 @@ comparisons without names keep their IDs and output; a comparison by name adds i
 method (`qiskit_iqm.component_names.v1`) to `comparison_id` and to `resource_naming`, and
 its new fields are left out of the JSON when None.
 
+**IQM quality-metric snapshots** (IQM-2; ADR 0014, sections e and f). The SDK-free modules
+`qiskit_iqm/observations.py` (projection, reasons and the index of values),
+`metric_names.py` (the closed list, `qivot.iqm.metric_names.1`), `redact.py` and
+`quality_metrics.py` (the reader and the supports) turn a quality-metric set into a snapshot
+and read it, so every environment, core-only included, reads IQM snapshots the same way. The
+provider supports of `snapshot compare`, `snapshot ages` and `check` gain an optional `bind`,
+which translates a footprint run's indexes into component names with that run's own map, and
+`set_times`, which gives the set's created and finalized times. From them,
+`compare/set_age.py` computes the minimum age of every value, from the finalized time only,
+or the reason there is none. A run on an IQM fake selects components of a device's snapshot
+only with `--allow-footprint-backend-mismatch`, a pairing in `FAKE_DEVICES`
+(`iqm_fake_garnet` to `garnet`) and every footprint component named in the snapshot; the
+output says the fake is not a copy of the device. No new policy version: an IQM comparison
+adds `resource_naming` and `value_rules` to its identifier, and IBM identifiers are
+unchanged.
+
 **Tests in two environments.** `QIVOT_TEST_PROVIDER` (`ibm` by default, or `iqm`) names the
 environment. A test module that needs one SDK carries `pytestmark = pytest.mark.ibm` (or
 `iqm`, under `tests/iqm/`); `tests/conftest.py` recognizes the other provider's modules by

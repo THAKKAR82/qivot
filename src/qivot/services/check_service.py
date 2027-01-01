@@ -132,8 +132,16 @@ class CheckService:
             too_old = snapshot_too_old(snapshot, check.device)
             if too_old is not None:
                 reasons.append(too_old)
+        support = self._supports.get(snapshot.provider) if snapshot is not None else None
+        by_set_time = support is not None and support.set_times is not None
         if reasons or run is None or snapshot is None:
-            return result(check, CheckOutcome.NOT_EVALUATED, snapshot=snapshot, reasons=reasons)
+            return result(
+                check,
+                CheckOutcome.NOT_EVALUATED,
+                snapshot=snapshot,
+                reasons=reasons,
+                by_set_time=by_set_time,
+            )
         report = self._report(run, snapshot.snapshot_id, as_of, as_of_source)
         e = evaluate(check, report)
         return result(
@@ -146,4 +154,5 @@ class CheckService:
             reasons=e.reasons,
             available=e.available,
             notes=e.notes,
+            by_set_time=by_set_time or report.set_age is not None,
         )

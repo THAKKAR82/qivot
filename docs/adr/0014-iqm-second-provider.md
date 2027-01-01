@@ -908,6 +908,9 @@ Each is reviewable on its own and keeps IBM behavior and output, text and JSON, 
 5. **IQM-4, pre-flight and release.** `snapshot ages --workload` against a target built from
    a stored IQM snapshot's DQA, the docs (README, `docs/architecture.md`,
    `docs/data-model.md`, `CHANGELOG.md`) and a release under ADR 0009.
+   (Split 2027-01-01 by user decision: the release part is release 0.4.0, under ADR 0009;
+   the pre-flight part is IQM-5, a later step with its own design, because a stored IQM
+   snapshot keeps only component names, not the architecture a target would be built from.)
 
 ## Consequences
 

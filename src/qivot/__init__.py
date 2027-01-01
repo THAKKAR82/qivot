@@ -5,4 +5,4 @@ judge whether it can be trusted. Today it keeps immutable records of runs and ca
 snapshots and reports what differs between them; it does not prove that a result is correct.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.5.0.dev0"

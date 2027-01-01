@@ -937,3 +937,75 @@ def test_an_iqm_summary_counts_unavailable_parameters_apart_from_compared_ones(
         "(units differ)" in text
     )
     assert "  qubit t1_time [s]: 2 compared, 1 changed, 0 unavailable;" in text
+
+
+# --- plain and heralded versions of a metric (IQM-3 addition) ------------------------------------
+
+PLAIN = "ssro.constant.assignment_error"
+HERALDED = "ssro.constant.assignment_error:herald=measure_fidelity.constant"
+
+
+def _with_plain_assignment_error(home: Path) -> None:
+    """Set b with a plain assignment error beside the heralded one for QB4 and QB5."""
+    q.save_runs(
+        home, __import__("qivot.domain.run", fromlist=["Run"]).Run.model_validate(q.run_data())
+    )
+    doc = q.document("set_b.short.json")
+    last = max(o["observation_id"] for o in doc["observations"])
+    for n, component in enumerate(("QB4", "QB5"), start=1):
+        doc["observations"].append(
+            {
+                "dut_field": f"metrics.ssro.measure.constant.{component}.assignment_error",
+                "value": 0.01 * n,
+                "unit": "",
+                "uncertainty": None,
+                "invalid": False,
+                "observation_id": last + n,
+                "created_timestamp": doc["created_timestamp"],
+                "modified_timestamp": doc["created_timestamp"],
+            }
+        )
+    q.save_set(home, doc, CAPTURED)
+
+
+def _assignment_check(parameter: str) -> str:
+    return _check_file(
+        operation="measure", parameter=parameter, unit="", when="any_above", limit=1.0
+    )
+
+
+@pytest.mark.parametrize(("named", "other"), [(PLAIN, HERALDED), (HERALDED, PLAIN)])
+def test_a_check_naming_one_version_notes_the_other(home: Path, named: str, other: str) -> None:
+    _with_plain_assignment_error(home)
+    check = _assignment_check(named)
+    report = json.loads(run_check(home, check, "2030-01-06T12:00:00+00:00", "--json", code=0))
+    (found,) = report["checks"]
+    (note,) = [n for n in found["notes"] if "another version" in n]
+    assert note == (
+        f"The snapshot also reports {other} for the footprint's operation measure: another "
+        f"version of {named}, which this check names. They are separate parameters and can "
+        "differ; this check reads only the one it names, and Qivot never combines them or "
+        "chooses one."
+    )
+    assert found["parameter"] == named
+    text = run_check(home, check, "2030-01-06T12:00:00+00:00", code=0)
+    assert f"  Note: The snapshot also reports {other}" in text
+
+
+def test_no_note_when_only_one_version_exists(home: Path) -> None:
+    q.standard_store(home)
+    report = json.loads(
+        run_check(home, _assignment_check(HERALDED), "2030-01-06T12:00:00+00:00", "--json", code=0)
+    )
+    (found,) = report["checks"]
+    assert not any("another version" in n for n in found["notes"])
+
+
+def test_the_family_drops_only_the_herald_suffix() -> None:
+    from qivot.adapters.qiskit_iqm.quality_metrics import metric_family
+
+    assert metric_family(HERALDED) == PLAIN
+    assert metric_family(
+        "init_error:herald=measure_fidelity.constant:measure=measure.constant"
+    ) == ("init_error:measure=measure.constant")
+    assert metric_family("rb.drag_crf.fidelity:par=d2") == "rb.drag_crf.fidelity:par=d2"

@@ -44,6 +44,27 @@ def parameter_resource(p: ParameterComparison) -> str:
     return f"{kind} {p.names[0]} [{where}]"
 
 
+def resource_label(
+    kind: ResourceKind, operation: str | None, qubits: Sequence[int], names: Sequence[str] | None
+) -> str:
+    """``qubit 3`` and ``cz[3, 4]``; by name ``qubit QB4 [index 3]`` and
+    ``cz(QB4,QB5) [index 3,4]``."""
+    if names is None:
+        return f"qubit {qubits[0]}" if kind is ResourceKind.QUBIT else f"{operation}{list(qubits)}"
+    if kind is ResourceKind.OPERATION:
+        return operation_label(operation or "", qubits, names)
+    word = "qubit" if kind is ResourceKind.QUBIT else "computational resonator"
+    return f"{word} {names[0]} [index {_indexes(qubits)}]"
+
+
+def uncertainty_text(baseline: float | None, candidate: float | None) -> str:
+    """`` (provider-reported uncertainty 0.002 -> 0.004)``, or "" when there is none."""
+    if baseline is None and candidate is None:
+        return ""
+    shown = [f"{u:g}" if u is not None else "none" for u in (baseline, candidate)]
+    return f"  (provider-reported uncertainty {shown[0]} -> {shown[1]})"
+
+
 def component_text(component: NamedComponent) -> str:
     """``3=QB4``, or ``6=CR1 (computational resonator)``."""
     text = f"{component.index}={component.name}"

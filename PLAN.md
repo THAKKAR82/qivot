@@ -1834,6 +1834,12 @@ on Garnet), IQM-1b (comparison by name, Star devices, the other fakes, doctor an
 gated on IQM's answers to ADR 0014 section i and the user's approval), IQM-4 (pre-flight and
 release).
 
+**IQM-4 split (user decision, 2027-01-01).** IQM-4's release part is replaced by release 0.4.0
+(section "Release 0.4.0"). Its pre-flight part becomes IQM-5, a later step with its own design
+and approval: `snapshot ages --workload` needs a compilation target, and a stored IQM snapshot
+keeps only component names (no architecture or configuration to build one from), so the design
+must first settle where the target comes from. IQM-5 is not in 0.4.0.
+
 **User answers of 2026-12-29 (IQM-1b prompt).** Verbose and JSON comparison output show IQM
 names beside the indexes and never hide the indexes. The fake-profile reader moves from
 IQM-2 into IQM-1b, because hardware comparison needs it. README changes for IQM wait for the
@@ -2608,6 +2614,23 @@ reported before it is fixed.
 Out of 0.4.0: IQM pre-flight (`snapshot ages --workload` for IQM), which needs its own design
 because stored IQM snapshots keep only component names. It becomes its own later step
 (IQM-5 below). IQM-4's release part is replaced by this release.
+
+### Order after 0.4.0 (user decision, 2027-01-01)
+
+After release 0.4.0, in this order:
+
+a. Record a finished job by its job ID, read-only, with import from a file.
+b. Live runs: one small circuit, IQM first and then IBM.
+c. Result alerts (M2b, then M2c).
+d. PennyLane circuits, then finding a cause by changing one thing at a time.
+
+Rules for live runs (step b): the user names the device every time; Qivot never picks or
+recommends one; it shows the cost and waits for a yes; a spending limit applies; it never
+resubmits a job; it saves the job ID immediately. Each of steps a to d needs its own design
+and the user's approval. No hardware job is approved.
+
+IQM-5 (IQM pre-flight, `snapshot ages --workload` against an IQM snapshot) is not in this
+order; it needs its own design and approval (section "IQM").
 
 ### Release 0.4.0 part 1 acceptance criteria (from the user's step prompt, 2027-01-01)
 

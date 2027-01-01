@@ -1,10 +1,14 @@
 # PLAN
 
-**Current step: IQM-3, live read-only capture (section "IQM-3" below): done on branch
+**Current step: Release 0.4.0 part 1 (section "Release 0.4.0"): done on branch
+`chore/release-0.4.0` (2027-01-01): prepared and rehearsed, with two byte-identical builds
+from `5fadcab`; not merged. Next: release 0.4.0 part 2 (the release build from `main` and the
+upload), which is the user's to approve; then the order after 0.4.0 (section "Order after
+0.4.0"), each step with its own design and approval. IQM-3, live read-only capture (section "IQM-3" below): done on branch
 `feat/iqm-3-live-capture` (2027-01-01): built and tested offline, the user's one live capture
 succeeded on 2027-01-01 (ADR 0014, "IQM-3 live capture and follow-up"), and the outside
-check's three findings are fixed; not merged. Next: IQM-4 (pre-flight
-and release), which starts only with the user's approval. IQM-2 is done (2026-12-31): an
+check's three findings are fixed; it is on `main` (`ec9f3ab`). IQM-4 is split (user
+decision, 2027-01-01): its release part is release 0.4.0, its pre-flight part is IQM-5. IQM-2 is done (2026-12-31): an
 outside check reproduced it from an identical copy, including a set with the name patterns
 of the user's real account and invented values, and it is on `main` (`4ca35c5`). The clear result summary (section
 "Clear result summary") is done and on `main` (`c6ef57e`). Cross-provider results (section "Cross-provider results") are done and on
@@ -2636,64 +2640,77 @@ order; it needs its own design and approval (section "IQM").
 
 Release content:
 
-- [ ] `__version__` is `0.4.0`. `CHANGELOG.md` has a `[0.4.0] - <date>` entry, with an empty
+- [x] `__version__` is `0.4.0`. `CHANGELOG.md` has a `[0.4.0] - <date>` entry, with an empty
       `Unreleased` section above it, made from the Unreleased entries as 0.3.0 was, and
       checked against the real changes since `v0.3.0` (`git log v0.3.0..main`); anything
       missing is added.
-- [ ] The description in `pyproject.toml` and the docstring of `src/qivot/__init__.py` no
+- [x] The description in `pyproject.toml` and the docstring of `src/qivot/__init__.py` no
       longer say "execution intelligence"; they say, in the vision's meaning, that Qivot
       keeps a record of how each quantum result was made and the evidence to judge whether it
       can be trusted. `[project.urls]` exists (it does, since 0.3.0).
-- [ ] The README is true for 0.4.0: every sentence that 0.4.0 makes false ("IQM, on
+- [x] The README is true for 0.4.0: every sentence that 0.4.0 makes false ("IQM, on
       simulated devices only", "Qivot reads no live IQM data", "no Qivot command uses an IQM
       service" and the like) is found and corrected, keeping the true part that Qivot runs
       nothing on IQM hardware.
-- [ ] The README has a short section on comparing an IBM run with an IQM run: what is
+- [x] The README has a short section on comparing an IBM run with an IQM run: what is
       compared, what is not, and why the two providers' calibrations are not comparable.
-- [ ] The README has a short section on live IQM capture: the separate private
+- [x] The README has a short section on live IQM capture: the separate private
       `QIVOT_HOME` outside any git repository; the token read by iqm-client, never by Qivot;
       one read-only capture with no retries; IQM dates no individual value, so Qivot gives
       only a minimum age.
-- [ ] The README states that a user's IQM data is covered by the terms of their own IQM
+- [x] The README states that a user's IQM data is covered by the terms of their own IQM
       account, that they should read those terms before sharing, publishing or using it
       commercially, and that Qivot gives no permission, linking
       `https://resonance.iqm.tech/terms-of-use`, without interpreting the terms.
-- [ ] `docs/product.md`, `docs/architecture.md`, `docs/data-model.md` and the CLI help are
+- [x] `docs/product.md`, `docs/architecture.md`, `docs/data-model.md` and the CLI help are
       checked for statements 0.4.0 makes wrong, and corrected.
 
 Plan:
 
-- [ ] The user's decision of 2027-01-01 on the order after 0.4.0 is recorded here (section
+- [x] The user's decision of 2027-01-01 on the order after 0.4.0 is recorded here (section
       "Order after 0.4.0"), with the rules for live runs and that each step needs its own
       design and approval, and that no hardware job is approved.
-- [ ] IQM pre-flight is recorded as its own later step (IQM-5), and IQM-4's release part is
+- [x] IQM pre-flight is recorded as its own later step (IQM-5), and IQM-4's release part is
       marked replaced by this release.
 
 Rehearsal (files in a temporary folder; not the release):
 
-- [ ] The wheel and the sdist are built twice, each time with the pinned build environment
+- [x] The wheel and the sdist are built twice, each time with the pinned build environment
       from a fresh clone of the committed branch tip; the two builds' hashes are compared and
       recorded.
-- [ ] The files' contents are inspected for private data, local paths, tokens and stray
+- [x] The files' contents are inspected for private data, local paths, tokens and stray
       files; the archive test and `twine check --strict` pass.
-- [ ] In new virtual environments outside the repository, with `PYTHONPATH` unset and
+- [x] In new virtual environments outside the repository, with `PYTHONPATH` unset and
       temporary stores: core only, `qivot[ibm]` and `qivot[iqm]`, on Python 3.12 and 3.13.
-- [ ] Every README command that needs no account is run exactly as written, with its exit
+- [x] Every README command that needs no account is run exactly as written, with its exit
       code recorded.
-- [ ] An IBM fake run and an IQM fake run in one store are compared from both environments.
-- [ ] A made-up IQM set is read by `snapshots`, `snapshot show`, `snapshot compare`,
+- [x] An IBM fake run and an IQM fake run in one store are compared from both environments.
+- [x] A made-up IQM set is read by `snapshots`, `snapshot show`, `snapshot compare`,
       `snapshot ages` and `check`.
-- [ ] `snapshot capture --provider iqm` with no token set refuses, makes no network request
+- [x] `snapshot capture --provider iqm` with no token set refuses, makes no network request
       and stores nothing; it is never tried with a token.
-- [ ] Upgrade: stores made with the published 0.2.0 and 0.3.0 are opened with 0.4.0, and
+- [x] Upgrade: stores made with the published 0.2.0 and 0.3.0 are opened with 0.4.0, and
       their records, IDs and comparisons are unchanged.
-- [ ] The reverse: a 0.4.0 store opened with 0.3.0; exactly what happens is recorded, and any
+- [x] The reverse: a 0.4.0 store opened with 0.3.0; exactly what happens is recorded, and any
       limit is documented in the changelog.
-- [ ] The full test suite, ruff, mypy `--strict` and the cross-environment script pass in
+- [x] The full test suite, ruff, mypy `--strict` and the cross-environment script pass in
       both environments.
-- [ ] ADR 0009 holds the rehearsal record; the report lists the website changes for 0.4.0
+- [x] ADR 0009 holds the rehearsal record; the report lists the website changes for 0.4.0
       (page, current sentence, new sentence), including "workload routing" in
       `site/index.html` if it is still there, without editing `site/`.
+
+Results (2027-01-01; ADR 0009, "Release 0.4.0 part 1 rehearsal"): built twice from
+`5fadcab`, byte-identical: wheel `89829c1f…a798fa7dc`, sdist `5bb3f3be…ae8f` (in full in ADR
+0009); archive test 11 passed; `twine check --strict` passed; no device data, local path,
+account name or token. README commands from the wheel on Python 3.13.18 and 3.12.16 with the
+same exit codes (`snapshot capture --backend ibm_fez` not run: an IBM call); the IBM-IQM
+comparison equal in the `ibm`, `iqm` and core-only environments; the made-up IQM sets read
+identically in all three; `snapshot capture --provider iqm` without a token exits 2, with no
+network event and nothing stored. Stores of 0.2.0 and 0.3.0 read the same in 0.4.0 (records,
+snapshots and same-provider comparison IDs unchanged; IBM-IQM pairs now under
+`qci.compare.v4`). 0.3.0 reads a 0.4.0 store without an error, with the limits the changelog
+states. Gates: ruff and mypy `--strict` in both environments, pytest 1726 passed (IBM) and
+1397 passed (IQM), the cross-environment script 108 of 108 identical.
 
 ## Deferred backlog (unplanned order)
 

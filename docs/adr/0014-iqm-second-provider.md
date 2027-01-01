@@ -556,7 +556,11 @@ saved-account file of IQM's own [doc].
 - Qivot never reads those variables' values. `qivot doctor` reports only whether each is set.
 - The server URL and the quantum computer name come from an option or `IQM_SERVER_URL` and
   `IQM_QUANTUM_COMPUTER`; only the quantum computer name is stored. URLs, hosts and paths
-  are never stored, as the environment rule of `CalibrationSnapshot` already requires.
+  are never stored, as the environment rule of `CalibrationSnapshot` already requires. (Changed in
+  IQM-3 by the user's decision of 2026-12-31: the server is fixed to
+  `https://resonance.iqm.tech`, no option changes it, and a capture stops when
+  `IQM_SERVER_URL` names another server; the device comes from `--backend` only, so
+  `IQM_QUANTUM_COMPUTER` is not read. "IQM-3 findings".)
 - Captured payloads go through an IQM redactor before storage, with the same contract as
   `adapters/qiskit_ibm/redact.py`: the replaced paths are listed in `redactions`, the values
   are never kept, and a test plants a fake token in every string field and checks that no
@@ -565,7 +569,10 @@ saved-account file of IQM's own [doc].
   architecture, dynamic architecture, quality-metric set), never retries and never polls. It
   does not read the calibration set (user decision, 2026-12-31; "Access check of
   2026-12-31"). Whether IQM limits automated reads, and whether iqm-client's own HTTP session
-  retries, are unknown [none] (section i, question 6) and are checked before IQM-3.
+  retries, are unknown [none] (section i, question 6) and are checked before IQM-3. (IQM-3:
+  iqm-client 37.1.1 also sends one device-list request when its client is built, allowed by
+  the user's decision of 2026-12-31, and its session mounts no retry adapter [pkg]; whether
+  IQM limits automated reads is still unknown. "IQM-3 findings".)
 - Tests use the fakes and made-up JSON only, and run with `IQM_TOKEN` and `IQM_TOKENS_FILE`
   removed from the environment.
 
@@ -891,7 +898,7 @@ Each is reviewable on its own and keeps IBM behavior and output, text and JSON, 
    its made-up JSON includes short-form observations. It starts after the cross-provider
    results (user decision, 2026-12-31).
 4. **IQM-3, live read-only capture (by the user; gated on section i and the user's
-   approval; since 2026-12-30, on IQM-2 being built, under "Decision of 2026-12-30").** `qivot snapshot capture --backend <IQM device>` reads the static and dynamic
+   approval; since 2026-12-30, on IQM-2 being built, under "Decision of 2026-12-30").** `qivot snapshot capture --provider iqm --backend <IQM device>` (IQM-3: the flag is required) reads the static and dynamic
    architectures and the current calibration set's quality-metric set once, redacted,
    through the user's `IQM_TOKEN`, and stores the quality-metric set, the calibration set ID
    and the architecture needed for names; never the calibration set itself (2026-12-31). The
@@ -1365,4 +1372,63 @@ never met or not met; `doctor` reports both stores healthy. The store's bytes ar
 
 **Open for IQM-3.** A value IQM sends as a non-finite float is read through iqm-client's JSON
 dump, which writes it as null; either way it is unavailable with the same reason, but the raw
-document then keeps null, not the original value. Section i, question 12.
+document then keeps null, not the original value. Section i, question 12. (Corrected in
+IQM-3: iqm-client's models keep the non-finite float, and the raw document keeps it as
+`{"$float": "nan"}`. "IQM-3 findings".)
+
+## IQM-3 findings (2026-12-31)
+
+Built on branch `feat/iqm-3-live-capture` and tested offline only: with a fake client, and
+with iqm-client's own client whose HTTP requests the tests answer from the made-up sets. No
+agent called an IQM service, opened a live IQM store or handled a token. No real IQM value,
+count, date or name is recorded here.
+
+**The command** (the user's decisions 1 to 3 of 2026-12-31). `qivot snapshot capture
+--provider iqm --backend garnet`. The flag is required; a device name never selects IQM, and
+without the flag `snapshot capture` is IBM's, unchanged. The server is fixed to
+`https://resonance.iqm.tech`; a capture stops before connecting when `IQM_SERVER_URL` names
+another server, and prints the server and device before the first request. A set that is not
+finalized is refused and nothing is stored ("try again later"); an invalid set is stored and
+marked invalid.
+
+**Requests.** [pkg] Building an iqm-client `IQMServerClient` sends `GET quantum-computers` to
+resolve the device (`IQMServerClient.__init__` → `_resolve_quantum_computer`), and
+`IQMClient.from_url` builds two such clients. Qivot builds one, with no authentication
+argument, and shares it between the executor and the storage, so a capture sends four GET
+requests: that device list (allowed by the user's decision of 2026-12-31; its reply, which
+lists the account's devices, is never stored or printed), the static architecture, the
+dynamic architecture of the default calibration set and the quality-metric set of the default
+calibration set. It never submits a job or reads the calibration set, and never retries or
+polls; iqm-client 37.1.1's `requests.Session` mounts no retry adapter. A test counts the
+requests through iqm-client's real client.
+
+**Consistency.** Both later reads ask for `default`. When the set's calibration set is not the
+dynamic architecture's, the default changed between the reads (or the responses disagree):
+nothing is stored and Qivot does not read again. The dynamic architecture may list fewer
+components than the static one, but never one the static one lacks. Component names come from
+the static architecture.
+
+**Token and store.** Only iqm-client reads `IQM_TOKEN` or `IQM_TOKENS_FILE`; Qivot checks only
+that exactly one of the names is set. An error is printed as Qivot's message and the error's
+type, never its text, which can quote a response body, a tokens-file path or the account's
+device list; the raised error is not chained to the original. Live data goes only into a store
+named by `QIVOT_HOME` that is not the per-user default (or R1b's), is not inside a git
+repository, is private (a new folder is created 0o700; an existing folder others can read is
+refused) and holds no other provider's snapshots. The stored environment is the versions of
+Qivot and iqm-client.
+
+**Non-finite values** (rule 13). [pkg] iqm-client parses the response with Python's `json`,
+which accepts `NaN` and `Infinity`, and its models keep the float: `PydanticBase` sets
+`ser_json_inf_nan="constants"`, so `model_dump(mode="json")` returns it unchanged. The IQM-2
+finding that the dump writes null was wrong for iqm-client's models. Qivot stores such a value
+losslessly as `{"$float": "nan"}` (or `inf`, `-inf`), and it stays unavailable with the reason
+"IQM gave a value that is not a finite real number" (a test, through iqm-client's parser).
+
+**Wording** (rules 11 and 12, IQM output only). An IQM age condition reads "more than 24 h
+old, by the set's finalized time" (user decision of 2026-12-31: "more than", matching the
+strict rule, rather than "at least"); summaries of IQM comparisons count unavailable
+parameters apart from compared ones. IBM output is unchanged.
+
+**Open, for the user's live capture.** What a real response contains; whether the static
+architecture's component names cover every name in a real set; whether IQM limits the rate
+of reads; section i, questions 6, 10 and 12.

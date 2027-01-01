@@ -320,6 +320,8 @@ The exit codes are a contract.
 | `qivot snapshot capture` | 0 | A snapshot was stored, or identical content was recorded as one more capture. |
 | `qivot snapshot capture` | 1 | Capture failed. **Nothing was persisted.** The message is sanitized. |
 | `qivot snapshot capture` | 2 | The backend is a fake (`fake_*` or a fake object) or a simulator. **Nothing was persisted.** |
+| `qivot snapshot capture --provider iqm` | 1 | A read failed (no usable token, a rejected token, an unknown device, no network, a rate limit, a response Qivot cannot read, another error of IQM's server). The message keeps the error type only. **Nothing was persisted.** |
+| `qivot snapshot capture --provider iqm` | 2 | Refused: the `iqm` extra is missing; `--account` or another provider value; `IQM_SERVER_URL` names another server; no token variable or both; the store is not a separate live store (above); the architectures disagree, the calibration changed between the reads, or the set is not finalized. **Nothing was persisted.** |
 | `qivot snapshot backfill` | 0 | Every requested lookup was stored, or nothing was pending. Grid times left by `--max-requests` are printed as remaining. |
 | `qivot snapshot backfill` | 1 | A request failed, including the first too-many-requests response, or a returned document has no date or is dated after its requested time. Nothing is retried; lookups stored before the error are kept. |
 | `qivot snapshot backfill` | 2 | The backend is a fake or a simulator, has no verified lookup depth, or `--days` exceeds it; or an option is out of range. **Nothing was requested.** |
@@ -514,6 +516,36 @@ message without the account name, and exits 1. `qiskit_ibm_runtime` is imported 
 the real client: a session guard in `tests/conftest.py` blocks `QiskitRuntimeService`,
 `AccountManager.get`, `AccountManager.list` and network connections, and every test runs with
 a fresh empty `HOME`.
+
+## IQM-3 live capture flow
+
+Read-only. Qivot executes nothing on IQM hardware, and only the user runs it against IQM
+(ADR 0014, "Decision of 2026-12-30" and "IQM-3 findings").
+
+```
+qivot snapshot capture --provider iqm --backend NAME
+  0. --provider iqm is required; --account is refused; the iqm extra       → exit 2
+  1. IQM_SERVER_URL unset or https://resonance.iqm.tech                    → else exit 2
+  2. exactly one of IQM_TOKEN, IQM_TOKENS_FILE set (only the name is read) → else exit 2
+  3. QIVOT_HOME set, not the default store, not in a git repository, the   → else exit 2
+     folder private (0o700) and no other provider's snapshots in it
+  4. print the server and the device
+  5. IQMServerClient(SERVER_URL, quantum_computer=NAME), one, no auth args  → iqm-client's
+     device-list request; iqm-client reads the token itself
+  6. static architecture; dynamic architecture (default); quality-metric set (default),
+     each once, client logging disabled meanwhile                           → exit 1 on error
+  7. the dynamic architecture names only static components; the set's
+     calibration set is the dynamic architecture's; the set is finalized   → else exit 2
+  8. captured_quality_metrics (redacted, projected); SnapshotService.record → hash, dedupe
+```
+
+Nothing is stored on any refusal or error. An error is printed as Qivot's own message and the
+error's type, never its text, which can quote a response body or the account's device list
+(`adapters/qiskit_iqm/live.py`; iqm-client's side in `sdk/live_client.py`, reached through
+`boundary.iqm_live_source`). The checks of steps 1 to 3 are in `cli/iqm_capture.py` and those
+of step 7 in `adapters/qiskit_iqm/capture_checks.py`, both SDK-free. Tests answer iqm-client's
+HTTP requests offline (`tests/iqm/test_iqm_live_client.py`) or use a fake client
+(`tests/test_iqm_live_capture.py`); the session guard keeps blocking sockets.
 
 `qivot snapshot export ID --fixture PATH [--account ACCOUNT]` is offline. It redacts again,
 replaces local IDs with placeholders, writes sorted plain JSON, and aborts without writing if

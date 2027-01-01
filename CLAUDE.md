@@ -27,6 +27,7 @@ MYPYPATH=src:experiments/repeated_sampling:experiments/calibration_history .venv
 .venv/bin/qivot where
 .venv/bin/qivot doctor
 .venv/bin/qivot snapshot capture --backend ibm_fez [--account NAME]
+QIVOT_HOME=/path/to/private/live/store .venv-iqm/bin/qivot snapshot capture --provider iqm --backend garnet
 .venv/bin/qivot snapshot backfill --backend ibm_fez --days N [--step-hours H] [--max-requests M] [--pause S] [--account NAME]
 .venv/bin/qivot snapshots [--backend NAME] [--limit N]
 .venv/bin/qivot snapshot show <SNAPSHOT> [--json]
@@ -60,9 +61,12 @@ OpenQASM 3 texts are equal, under `qci.compare.v4`; hardware and footprint stay
 not_comparable across providers. Hardware values of an IQM fake are
 simulator model inputs, and the output says so. IQM quality-metric snapshots (IQM-2; ADR
 0014, "IQM-2 findings") are read by `snapshots`, `snapshot show`, `snapshot compare`,
-`snapshot ages` and `check` by component name. No live capture exists yet (IQM-3), so
-they come from made-up sets (`scripts/generate_iqm_quality_metrics.py`, stored in a scratch
-store by `scripts/store_made_up_iqm_sets.py`). IQM dates no value: `measured_at` and
+`snapshot ages` and `check` by component name. Tests and agents use made-up sets only
+(`scripts/generate_iqm_quality_metrics.py`, stored in a scratch store by
+`scripts/store_made_up_iqm_sets.py`). `qivot snapshot capture --provider iqm --backend
+garnet` (IQM-3) reads one live set from the fixed server `https://resonance.iqm.tech`,
+read-only, into a separate private live store (`QIVOT_HOME`, outside any git repository);
+only the user runs it, and no agent opens a live IQM store or handles the token. IQM dates no value: `measured_at` and
 `calibrated_at` stay null, and the only age is a minimum, "at least X old (from the time IQM
 finalized the set)", which a `calibration_age` check uses only to report a condition met. A
 fake's footprint selects a device snapshot's components only under the rule of ADR 0014,
@@ -105,8 +109,8 @@ section 3, for other platforms); `QIVOT_HOME` overrides it (`QCI_HOME` too, when
 is unset; ADR 0010), and `qivot where` prints the path in use. Stores from earlier versions
 (`./.qci/qci.db` before R1, the R1b per-user `qci/qci.db`) are never moved: commands print a
 note with the `QIVOT_HOME` setting that keeps using them. Snapshots live in the same file.
-`qivot snapshot capture` and `qivot snapshot backfill` are the only commands that use the
-network. Backfilled history is documents by provider stamp time, not what a user would have
+`qivot snapshot capture` (IBM, or IQM with `--provider iqm`) and `qivot snapshot backfill`
+are the only commands that use the network. Backfilled history is documents by provider stamp time, not what a user would have
 seen at a given time. Backfilled data stays in the local store and is never committed,
 exported as a fixture or redistributed (ADR 0008, D29).
 

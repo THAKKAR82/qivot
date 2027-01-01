@@ -172,13 +172,14 @@ def check_iqm_token(variable_is_set: Callable[[str], bool]) -> Check:
         return Check(
             "ok",
             name,
-            f"{' and '.join(iqm_extra.TOKEN_VARIABLES)} not set; no Qivot command uses an IQM "
-            "service yet",
+            f"{' and '.join(iqm_extra.TOKEN_VARIABLES)} not set; only qivot snapshot capture "
+            "--provider iqm needs one",
         )
     return Check(
         "note",
         name,
-        f"{', '.join(found)} set (the value is not read); no Qivot command uses an IQM service yet",
+        f"{', '.join(found)} set (the value is not read); only qivot snapshot capture "
+        "--provider iqm uses it",
     )
 
 

@@ -47,7 +47,8 @@ def test_the_token_line_says_whether_a_variable_is_set_never_its_value() -> None
     assert doctor.check_iqm_token(lambda _name: False) == doctor.Check(
         "ok",
         "IQM token",
-        "IQM_TOKEN and IQM_TOKENS_FILE not set; no Qivot command uses an IQM service yet",
+        "IQM_TOKEN and IQM_TOKENS_FILE not set; only qivot snapshot capture --provider iqm "
+        "needs one",
     )
     looked_up: list[str] = []
 
@@ -58,7 +59,8 @@ def test_the_token_line_says_whether_a_variable_is_set_never_its_value() -> None
     assert doctor.check_iqm_token(is_set) == doctor.Check(
         "note",
         "IQM token",
-        "IQM_TOKENS_FILE set (the value is not read); no Qivot command uses an IQM service yet",
+        "IQM_TOKENS_FILE set (the value is not read); only qivot snapshot capture "
+        "--provider iqm uses it",
     )
     assert looked_up == ["IQM_TOKEN", "IQM_TOKENS_FILE"]
 

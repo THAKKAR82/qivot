@@ -1,5 +1,6 @@
 """Qivot command-line interface: run, runs, show, compare, and calibration snapshots."""
 
+import os
 import sys
 from collections.abc import Callable, Sequence
 from contextlib import redirect_stderr
@@ -629,14 +630,26 @@ def _safe_error(exc: BaseException, account: str) -> str:
 
 @snapshot_app.command("capture")
 def snapshot_capture(
-    backend: Annotated[str, typer.Option(help="Live IBM backend name, e.g. ibm_fez.")],
+    backend: Annotated[
+        str, typer.Option(help="Live IBM backend name, e.g. ibm_fez; with --provider iqm, garnet.")
+    ],
     account: AccountOption = ibm_live.DEFAULT_ACCOUNT,
+    provider: Annotated[
+        str | None,
+        typer.Option(
+            help="iqm to read an IQM quality-metric set from https://resonance.iqm.tech into a "
+            "separate live store (QIVOT_HOME); required for IQM. Default: IBM."
+        ),
+    ] = None,
 ) -> None:
     """Read the backend's published calibration once and store it as a snapshot.
 
     Uses the network. Runs once: no retries, polling or scheduling. Content identical to an
     existing snapshot adds only a capture record. On any error nothing is stored.
     """
+    if provider is not None and provider != "ibm":
+        _iqm_capture(provider, backend, account)
+        return
     _require_ibm_extra()
     # Check the store before the network read: a damaged or other-version store exits 1
     # with no client built. Read-only, so an absent store is not created here.
@@ -673,6 +686,74 @@ def snapshot_capture(
     if snap.provider_raw.get("properties") is None:
         typer.echo("note: the provider returned no properties payload.", err=True)
     typer.echo(f"Inspect it with: qivot snapshot show {snap.snapshot_id}", err=True)
+
+
+def _iqm_capture(provider: str, backend: str, account: str) -> None:
+    """`snapshot capture --provider iqm` (IQM-3): every check before connecting, one read-only
+    capture through iqm-client, then the store. Nothing is stored on any refusal or error."""
+    from qivot.adapters.qiskit_iqm.live import SERVER_URL, CaptureReadError
+    from qivot.cli import iqm_capture
+    from qivot.cli.providers import IQM
+
+    if provider != "iqm":
+        typer.echo(f"error: --provider must be ibm or iqm, not {provider!r}", err=True)
+        raise typer.Exit(code=2)
+    if account != ibm_live.DEFAULT_ACCOUNT:
+        typer.echo("error: --account names a saved IBM account; IQM uses none", err=True)
+        raise typer.Exit(code=2)
+    if IQM.missing_sdk_modules():
+        typer.echo(f"error: {IQM.extra_message}", err=True)
+        raise typer.Exit(code=2)
+
+    def other_providers(db: Path) -> list[str]:
+        reader = _open(lambda: SqliteSnapshotRepository(db, read_only=True))
+        try:
+            return [item.provider for item in reader.list_snapshots()]
+        finally:
+            reader.close()
+
+    try:
+        iqm_capture.check_server(os.environ)
+        iqm_capture.check_token(os.environ)
+        preflight = iqm_capture.check_store(os.environ, other_providers=other_providers)
+    except iqm_capture.LiveStoreRefusedError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=2) from None
+    if not preflight.creates_directory:
+        # A damaged or other-version store exits 1 before any request.
+        _snapshot_repository(read_only=True).close()
+    typer.echo(f"server: {SERVER_URL}", err=True)
+    typer.echo(f"device: {backend}", err=True)
+    typer.echo(
+        "reading once, read-only, with no retries: the device list, the static architecture, "
+        "the dynamic architecture and the quality-metric set of the current calibration set",
+        err=True,
+    )
+    from qivot.adapters.qiskit_iqm.boundary import iqm_live_source
+
+    try:
+        captured = iqm_live_source().capture(backend)
+    except CaptureRejectedError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=2) from None
+    except CaptureReadError as exc:
+        typer.echo(f"error: {exc.message} ({exc.error_type}). Nothing was stored.", err=True)
+        raise typer.Exit(code=1) from None
+    except Exception as exc:
+        typer.echo(f"error: capture failed ({type(exc).__name__}). Nothing was stored.", err=True)
+        raise typer.Exit(code=1) from None
+
+    repository = _snapshot_repository()
+    try:
+        outcome = SnapshotService(repository).record(captured)
+    finally:
+        repository.close()
+    snap = outcome.snapshot
+    typer.echo(snap.snapshot_id)
+    for line in iqm_capture.stored_lines(
+        snap, created=outcome.created, captured_at=captured.captured_at
+    ):
+        typer.echo(line, err=True)
 
 
 BACKFILL_STAMP_NOTE = (

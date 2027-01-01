@@ -542,7 +542,11 @@ def evaluate(check: CalibrationCheck, report: FootprintAgeReport) -> Evaluation:
             f"{unusable} of {len(states)} matching resources have an entry without a usable "
             f"{what}, and no known {what} is beyond the limit"
         ]
-    return Evaluation(outcome, footprint, resources, readings, reasons, [], report.notes)
+    notes = list(report.notes)
+    if isinstance(check, CalibrationAgeCheck) and report.set_age is not None:
+        assumption = report.set_age.assumption
+        notes.append(f"{assumption[:1].upper()}{assumption[1:]}.")
+    return Evaluation(outcome, footprint, resources, readings, reasons, [], notes)
 
 
 def result(

@@ -688,6 +688,7 @@ def test_an_age_check_is_met_only_above_the_limit(
     assert {r["minimum_age_at_as_of"]["value"] for r in readings} == {offset.total_seconds()}
     text = run_check(home, _check_file(older_than=24), as_of, "--verbose", code=code)
     assert "this is a lower bound: each value's own age is unknown and can be larger" in text
+    assert "Note: The minimum age assumes that a value is measured before it is saved" in text
     if outcome == "met":
         assert "more than 24 h old by the minimum age: 2" in text
     else:

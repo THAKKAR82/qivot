@@ -97,11 +97,16 @@ def _section(title: str, status: ComparisonStatus, what: list[str], why: str | N
     return line
 
 
-def _magnitude_line(m: ParameterMagnitude) -> str:
+def _magnitude_line(m: ParameterMagnitude, *, separate_unavailable: bool = False) -> str:
+    """``separate_unavailable`` (IQM only, IQM-3): "compared" counts only the parameters
+    compared, and unavailable ones are always counted on their own."""
     unit = "units differ" if m.units_differ else _unit(m.unit)
-    counts = [f"{m.compared} compared", f"{m.changed} changed"]
+    compared = m.compared - m.unavailable - m.not_comparable if separate_unavailable else m.compared
+    counts = [f"{compared} compared", f"{m.changed} changed"]
+    if separate_unavailable:
+        counts.append(f"{m.unavailable} unavailable")
     for count, label in (
-        (m.unavailable, "unavailable"),
+        (0 if separate_unavailable else m.unavailable, "unavailable"),
         (m.not_comparable, "not compared (units differ)"),
         (m.not_numeric, "not numeric"),
         (m.baseline_zero, "baseline 0"),
@@ -125,9 +130,14 @@ def _magnitude_line(m: ParameterMagnitude) -> str:
 
 
 def _magnitude_lines(
-    params: list[ParameterComparison], direction: str, *, model_inputs: bool = False
+    params: list[ParameterComparison],
+    direction: str,
+    *,
+    model_inputs: bool = False,
+    separate_unavailable: bool = False,
 ) -> list[str]:
-    """``model_inputs``: the values are a simulator's model inputs, not calibration."""
+    """``model_inputs``: the values are a simulator's model inputs, not calibration.
+    ``separate_unavailable``: components compared by name (IQM), see ``_magnitude_line``."""
     found = magnitudes(params)
     if not found:
         return []
@@ -135,7 +145,7 @@ def _magnitude_lines(
     return [
         f"{what} of footprint parameters ({direction}; |delta| in the "
         "parameter's unit, relative = |delta| / |baseline|; calculated):",
-        *(_magnitude_line(m) for m in found),
+        *(_magnitude_line(m, separate_unavailable=separate_unavailable) for m in found),
     ]
 
 
@@ -264,6 +274,7 @@ def render_comparison_summary(c: Comparison) -> str:
         c.hardware.shared_resource_parameters,
         "candidate minus baseline",
         model_inputs=c.hardware.value_origin is not None,
+        separate_unavailable=c.resource_naming is not None,
     )
     out.append(FOOTER)
     return "\n".join(out)
@@ -313,7 +324,9 @@ def render_snapshot_comparison_summary(c: SnapshotComparison) -> str:
             f"  error-type parameters equal to 1 ({', '.join(c.error_parameters)}): "
             f"{len(c.error_values_at_one)}"
         )
-    out += _magnitude_lines(params, "candidate minus baseline")
+    out += _magnitude_lines(
+        params, "candidate minus baseline", separate_unavailable=c.resource_naming is not None
+    )
     out.append(FOOTER)
     return "\n".join(out)
 

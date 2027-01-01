@@ -1415,7 +1415,10 @@ device list; the raised error is not chained to the original. Live data goes onl
 named by `QIVOT_HOME` that is not the per-user default (or R1b's), is not inside a git
 repository, is private (a new folder is created 0o700; an existing folder others can read is
 refused) and holds no other provider's snapshots. The stored environment is the versions of
-Qivot and iqm-client.
+Qivot and iqm-client. The check reads the store's directory as every command opens it
+(`store_location`, with no "~" expansion), and the write refuses if the two differ (found by a
+security review of the branch). `qivot snapshot export` exports only the providers its caller
+names, IBM from the CLI, so a live IQM snapshot is never written as a fixture.
 
 **Non-finite values** (rule 13). [pkg] iqm-client parses the response with Python's `json`,
 which accepts `NaN` and `Infinity`, and its models keep the float: `PydanticBase` sets

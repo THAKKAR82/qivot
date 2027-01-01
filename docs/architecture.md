@@ -551,7 +551,10 @@ HTTP requests offline (`tests/iqm/test_iqm_live_client.py`) or use a fake client
 replaces local IDs with placeholders, writes sorted plain JSON, and aborts without writing if
 the text contains the saved account's token, instance or URL verbatim, or if anything outside
 the provider payload matches a redaction rule. It also refuses a snapshot whose source or any
-capture is a historical lookup: backfilled data stays in the local store (ADR 0008, D29).
+capture is a historical lookup: backfilled data stays in the local store (ADR 0008, D29). It
+exports only IBM snapshots: `SnapshotService.export_fixture` takes the providers its caller
+allows, and any other provider, a live IQM snapshot included, is refused with nothing written
+(ADR 0014, "IQM-3 findings").
 
 ## M1.5c historical backfill flow
 

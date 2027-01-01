@@ -13,7 +13,7 @@ SDK_DISTRIBUTIONS = ("qiskit", "qiskit-ibm-runtime", "qiskit-aer")
 EXTRA_MESSAGE = "this command needs the ibm extra: pip install 'qivot[ibm]'"
 EXTRA_COMMANDS = (
     "qivot run on IBM backends",
-    "qivot snapshot capture",
+    "qivot snapshot capture for IBM (--provider iqm needs the iqm extra instead)",
     "qivot snapshot backfill",
     "qivot snapshot export",
     "qivot snapshot ages --workload",

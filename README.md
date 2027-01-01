@@ -372,10 +372,11 @@ runs nothing on the device.
   minimum: "at least X old (from the time IQM finalized the set)".
 
 ```bash
-export QIVOT_HOME="$HOME/qivot-iqm-live"
-qivot snapshot capture --provider iqm --backend garnet
-qivot snapshots --backend garnet
+QIVOT_HOME="$HOME/qivot-iqm-live" qivot snapshot capture --provider iqm --backend garnet
+QIVOT_HOME="$HOME/qivot-iqm-live" qivot snapshots --backend garnet
 ```
+
+Setting `QIVOT_HOME` on each command, as here, keeps your other commands on your default store.
 
 IQM snapshots are read by `snapshots`, `snapshot show`, `snapshot compare`, `snapshot ages`
 and `check`, by component name (`QB4`, `cz/QB4__QB5`). Only metric names on Qivot's list

@@ -39,7 +39,12 @@ the package version; an entry names any of them that change.
   repository, private, with no other provider's snapshots), refuses a set that is not
   finalized and responses that disagree, stores an invalid set marked invalid, and prints
   errors by type without a response body. Without `--provider iqm`, `snapshot capture` is
-  IBM's, unchanged. `qivot doctor`'s IQM token line names the command.
+  IBM's, unchanged. `qivot doctor`'s IQM token line names the command. Every redirect is
+  refused, an error status is reported by its code alone, and a blank token variable counts
+  as not set.
+- IQM checks: a calibration check that names one version of a metric (plain or with a
+  `:herald=` suffix) notes the other when the snapshot reports it; versions are never
+  combined.
 - `ComparisonPolicy.version` `qci.compare.v4`, used only for a pair of runs of two providers
   that both declare a counts convention; the policy is chosen per pair. It replaces v3's
   same-provider rule with equal declared counts conventions, adds the conventions to

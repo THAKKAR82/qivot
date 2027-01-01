@@ -1,8 +1,9 @@
 # PLAN
 
 **Current step: IQM-3, live read-only capture (section "IQM-3" below): done on branch
-`feat/iqm-3-live-capture` (2026-12-31), built and tested offline with a fake client, waiting
-for the user's review and the user's one live capture; not merged. Next: IQM-4 (pre-flight
+`feat/iqm-3-live-capture` (2027-01-01): built and tested offline, the user's one live capture
+succeeded on 2027-01-01 (ADR 0014, "IQM-3 live capture and follow-up"), and the outside
+check's three findings are fixed; not merged. Next: IQM-4 (pre-flight
 and release), which starts only with the user's approval. IQM-2 is done (2026-12-31): an
 outside check reproduced it from an identical copy, including a set with the name patterns
 of the user's real account and invented values, and it is on `main` (`4ca35c5`). The clear result summary (section
@@ -2401,7 +2402,7 @@ Identity and compatibility (item 10 and the tests):
 - [x] All gates in both environments, the cross-environment check and the neutral-wording
       check; docs updated.
 
-## IQM-3: live read-only capture (user decision, 2026-12-31; done on its branch)
+## IQM-3: live read-only capture (user decision, 2026-12-31; DONE)
 
 **Goal:** `qivot snapshot capture --provider iqm --backend garnet` reads one real IQM
 quality-metric set, read-only, and stores it in a separate live store (ADR 0014 build plan
@@ -2484,6 +2485,23 @@ Wording, IQM only (rules 11 to 13); IBM output unchanged:
 Security review of the branch (2026-12-31): the store check uses the directory the store is
 opened in (`store_location`, no "~" expansion), and `qivot snapshot export` exports IBM
 snapshots only, so a live IQM snapshot is never written as a fixture.
+
+Follow-up after the user's live capture (2027-01-01; the user's prompt):
+
+- [x] The live capture's yes/no findings are in ADR 0014, with no values, counts or set times.
+- [x] Every redirect is refused and nothing is stored, through iqm-client's public
+      `prepare_request_kwargs` (no private attribute); tested over real local HTTP, with a
+      redirect to another host, to the same host and to plain http, and a test that fails if
+      iqm-client stops sending these keyword arguments.
+- [x] An empty or whitespace-only `IQM_TOKEN` or `IQM_TOKENS_FILE` counts as not set; the
+      command stops before connecting.
+- [x] An error status is reported by its code (429 a rate limit; 401 and 403 a rejected token)
+      whatever its body.
+- [x] An existing store folder others can read is refused and its permissions are not changed
+      (the user's answer).
+- [x] A check that names one version of an IQM metric (plain or `:herald=`) notes the other
+      when it exists; versions are never combined or chosen. IBM output unchanged. What
+      heralding means is not explained: IQM's public documentation does not say (ADR 0014).
 
 Gates and report:
 
@@ -2675,6 +2693,11 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
 - Evidence-based attribution.
 - Repeated executions and experiment grouping (D7).
 - More providers.
+- A short guide for capturing IQM quality metrics once a day, after the device's evening
+  calibration, run by the user (added 2027-01-01 by the user). No scheduling code.
+- Other IQM QNDness metrics (added 2027-01-01 by the user): review them if IQM publicly
+  documents how they are defined. `qndness.repeatability` is already on the list and is not
+  the same quantity; the others stay excluded until then.
 - Circuits written in PennyLane (added 2026-12-31 by the user), run through the existing
   providers. PennyLane writes results with wire 0 on the left, the opposite of Qiskit, so its
   counts convention must be declared and proven first. Start with circuits that return

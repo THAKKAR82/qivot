@@ -99,8 +99,16 @@ New identifiers: `ComparisonPolicy.version` `qci.compare.v4` (for cross-provider
 the IQM metric list `qivot.iqm.metric_names.1` and the extraction method
 `qivot.iqm.observations` (version 1). No change to `qci.compare.v3`, `ENGINE_VERSION`
 (`qci.compare.engine.4`), the run and snapshot record schemas, or the store schemas: 0.4.0
-opens stores written by 0.2.0 and 0.3.0 without changing them, and their comparison IDs are
-unchanged.
+opens stores written by 0.2.0 and 0.3.0 without changing them. A pair of runs of one provider
+keeps its comparison ID and JSON; a pair of an IBM run and an IQM run, `not_comparable` in
+its result distribution before, is now compared under `qci.compare.v4`, with a new ID.
+
+Qivot 0.3.0 reads a store written by 0.4.0 without an error and without changing it, with
+these limits: it shows an IQM quality-metric snapshot without the set's details; it reports
+`snapshot compare` and `snapshot ages` on such a snapshot as unavailable ("no snapshot
+comparison support" or "no footprint age support for provider 'qiskit_iqm'") and a check on
+it as not evaluated (exit 4); and it reports the result distribution of an IBM-IQM pair as
+not comparable. Qivot 0.2.0 has these limits too and has no `qivot check`.
 
 ## [0.3.0] - 2026-12-30
 

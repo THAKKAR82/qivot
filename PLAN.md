@@ -1,9 +1,10 @@
 # PLAN
 
-**Current step: IQM-2, IQM observations offline (section "IQM-2" below): done on branch
-`feat/iqm-2-observations` (2026-12-31), waiting for the user's review; not merged. Next:
-IQM-3, live read-only capture, which starts only with the user's approval (ADR 0014, build
-plan step 4, and "Decision of 2026-12-30"). The clear result summary (section
+**Current step: IQM-3, live read-only capture (section "IQM-3" below; branch
+`feat/iqm-3-live-capture`), approved by the user on 2026-12-31: built and tested offline
+with a fake client; only the user runs it against IQM. IQM-2 is done (2026-12-31): an
+outside check reproduced it from an identical copy, including a set with the name patterns
+of the user's real account and invented values, and it is on `main` (`4ca35c5`). The clear result summary (section
 "Clear result summary") is done and on `main` (`c6ef57e`). Cross-provider results (section "Cross-provider results") are done and on
 `main` (`48c9839`), with the user's decisions of 2026-12-31 (option B: `qci.compare.v4` only
 for two providers that both declare a counts convention; the one-register limit stays).
@@ -1819,7 +1820,7 @@ live capture is possible.
       over Python's digit limit and deeply nested values give exit 2, not a traceback. No
       "Watched" line when nothing matched. Durations of 72 h or more also give days.
 
-## IQM: the second provider (user decision, 2026-12-28; IQM-design, IQM-1a and IQM-1b done)
+## IQM: the second provider (user decision, 2026-12-28; IQM-design, IQM-1a, IQM-1b and IQM-2 done)
 
 **Goal:** record and compare runs on IQM devices with the same records and rules as IBM,
 without IBM- or IQM-shaped assumptions in the core. Design:
@@ -2296,7 +2297,7 @@ sentences of rule 3 above; every other criterion stands.
       boundary; the smallest possible p; a missing p. JSON, IDs, statuses and stored data
       unchanged; every changed golden line listed; every test passes in both environments.
 
-## IQM-2: IQM observations offline (user decision, 2026-12-31)
+## IQM-2: IQM observations offline (user decision, 2026-12-31; DONE)
 
 **Goal:** read, store and show IQM quality metrics offline, from made-up data (ADR 0014 build
 plan step 3). Nothing here reads, captures or stores live IQM data; the live capture command
@@ -2398,6 +2399,92 @@ Identity and compatibility (item 10 and the tests):
 - [x] What 0.3.0 does with a store containing them is tested and stated.
 - [x] All gates in both environments, the cross-environment check and the neutral-wording
       check; docs updated.
+
+## IQM-3: live read-only capture (user decision, 2026-12-31)
+
+**Goal:** `qivot snapshot capture --provider iqm --backend garnet` reads one real IQM
+quality-metric set, read-only, and stores it in a separate live store (ADR 0014 build plan
+step 4, "Decision of 2026-12-30"). Built and tested offline with a fake client only; the user
+runs the one live capture.
+
+### IQM-3 acceptance criteria (from the user's step prompt, 2026-12-31)
+
+Scope: no IBM or IQM service call by an agent, no upload, tag, push or merge; no token
+handled, asked for or printed; `~/.qci-live`, `~/qci-archive`, `~/qivot-release` and any live
+IQM store not opened; no edit to `site/`; no version change. This repository is public: no
+real IQM value, count, date or received name. Branch: `feat/iqm-3-live-capture`, from `main`
+at `4ca35c5`. User decisions of 2026-12-31 during the step: iqm-client's one device-list
+request is allowed (below); an IQM age condition reads "more than 24 h old, by the set's
+finalized time".
+
+Command and server (decisions 1 and 2):
+
+- [ ] `qivot snapshot capture --provider iqm --backend garnet` captures from IQM. The flag is
+      required for IQM; no provider is inferred from a device name. Without it (or with
+      `--provider ibm`), IBM's behaviour is byte-identical. `--account` is refused with
+      `--provider iqm`. Without the `iqm` extra the command exits 2 with the extra message.
+- [ ] The server is fixed to `https://resonance.iqm.tech`; no option changes it. When
+      `IQM_SERVER_URL` is set to anything else, the command stops before connecting. The
+      server and the device are printed before the first request.
+
+Reads (rule 4):
+
+- [ ] One iqm-client `IQMServerClient`, built with no authentication argument, shared by the
+      executor and the storage. Its construction sends iqm-client's own device-list request
+      (`GET quantum-computers`; user decision of 2026-12-31), whose reply is never stored or
+      printed. Then at most: the static architecture, the dynamic architecture and the
+      quality-metric set, each once. No job, no calibration set, no retry, no poll. A test
+      asserts that no other client method is called and that the client is built once.
+
+Token (rule 5):
+
+- [ ] Only iqm-client reads the token, from `IQM_TOKEN` or `IQM_TOKENS_FILE`. With neither set
+      (or both), the command stops before connecting. A test plants a token-like value in the
+      environment, in every response and in every error: it never reaches the output, an
+      error, a traceback, the store or the stored environment data.
+
+Live store (rule 6):
+
+- [ ] The command refuses unless `QIVOT_HOME` is set, is not the per-user default store, and
+      is not inside a git repository. It refuses a store that already holds another
+      provider's snapshots. A new store folder is created readable only by the user (0o700);
+      an existing folder that others can read is refused.
+
+Consistency and sets (rule 7, decision 3):
+
+- [ ] When the two architectures disagree, when the set's calibration set ID differs from the
+      dynamic architecture's, or when the calibration changed between the reads, nothing is
+      stored and the command says why.
+- [ ] A set that is not finalized is refused, nothing is stored, and the message says to try
+      again later. An invalid set is stored and marked invalid.
+
+Messages (rule 8):
+
+- [ ] Clear messages for no token, a rejected token, an unknown device, no network, a rate
+      limit and a response Qivot cannot read. Each keeps the error type and never prints a
+      response body, a device list or the exception's own text.
+
+Storing and output (rules 9 and 10):
+
+- [ ] Capturing the same set twice stores one snapshot and records both capture times, as for
+      IBM.
+- [ ] After a capture: the device, the set's created and finalized times, how many values
+      were read, unavailable and excluded, and that the data is for private use until IQM
+      agrees in writing.
+
+Wording, IQM only (rules 11 to 13); IBM output unchanged:
+
+- [ ] An IQM age check never says "dated more than 24 h before as of"; it says "more than
+      24 h old, by the set's finalized time".
+- [ ] Summaries of IQM comparisons count unavailable parameters separately from compared ones.
+- [ ] How a non-finite value reaches Qivot from iqm-client is checked and recorded; it stays
+      unavailable.
+
+Gates and report:
+
+- [ ] All gates in both environments, the cross-environment check and the neutral-wording
+      check; docs updated; the exact commands for the user's one live capture, with the token
+      entered at a hidden prompt and cleared afterwards, not run.
 
 ## Release 0.3.0 (user decision, 2026-12-30; done 2026-12-31)
 
@@ -2583,6 +2670,15 @@ None of these is scheduled. M0.5 stays unscheduled. The rest have no planned ord
 - Evidence-based attribution.
 - Repeated executions and experiment grouping (D7).
 - More providers.
+- Circuits written in PennyLane (added 2026-12-31 by the user), run through the existing
+  providers. PennyLane writes results with wire 0 on the left, the opposite of Qiskit, so its
+  counts convention must be declared and proven first. Start with circuits that return
+  counts. Recording runs made through PennyLane's own devices is a later, separate step.
+- Import runs from a file (added 2026-12-31 by the user): circuit, counts and details supplied
+  by the user, labelled as imported.
+- Third-party provider packages, found when installed (added 2026-12-31 by the user). Only
+  after a third vendor that does not depend on Qiskit. They must pass the shared conformance
+  tests, and unproven ones are labelled "not verified by Qivot".
 - Widen the `qiskit-ibm-runtime<0.51` cap (ADR 0009 section 2) only after checking each new
   version against the behavior Qivot depends on: historical requests, account handling,
   logging and redaction.

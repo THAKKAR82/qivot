@@ -1,12 +1,13 @@
 # PLAN
 
-**Current step: Release 0.4.0 part 2, the release build (section "Release 0.4.0"): done
-(2027-01-01): built once from a GitHub clone of `main` at
-`ab9a237356f206fecaeda270130b722b9cbe98eb`, both hashes equal to the rehearsal's (wheel
-`e60439c7…e4fcbd6a8`, sdist `94415ea2…3bea8f68991`), in `~/qivot-release-0.4.0`. Next: the
-user uploads to PyPI and tags `v0.4.0`; then the order after 0.4.0 (section "Order after
-0.4.0"), each step with its own design and approval. Release 0.4.0 part 1 is done and on
-`main` (`ab9a237`). IQM-3, live read-only capture (section "IQM-3" below): done on branch
+**Current step: record a finished job by its job ID, read-only, with import from a file
+(item a of section "Order after 0.4.0"), design first; not started, and it starts only with
+the user's approval of its design step. Release 0.4.0 is done (2027-01-01; section "Release
+0.4.0", ADR 0009): built from `main` at `ab9a237356f206fecaeda270130b722b9cbe98eb` (tag
+`v0.4.0`, annotated, unsigned), uploaded to PyPI by the user on 2027-01-01 at 21:05 UTC,
+TestPyPI skipped, PyPI's hashes equal the release files' (wheel `e60439c7…e4fcbd6a8`, sdist
+`94415ea2…3bea8f68991`), and checked from PyPI by an outside check. Development after it is
+`0.5.0.dev0`. IQM-3, live read-only capture (section "IQM-3" below): done on branch
 `feat/iqm-3-live-capture` (2027-01-01): built and tested offline, the user's one live capture
 succeeded on 2027-01-01 (ADR 0014, "IQM-3 live capture and follow-up"), and the outside
 check's three findings are fixed; it is on `main` (`ec9f3ab`). IQM-4 is split (user
@@ -2604,7 +2605,7 @@ check".
       release files'; fresh installs of core, `ibm` and `iqm` worked; runs and comparisons
       for both providers exited 0; all three environments read one store.
 
-## Release 0.4.0 (user decision, 2027-01-01)
+## Release 0.4.0 (user decision, 2027-01-01; done 2027-01-01)
 
 **Goal:** publish the work since 0.3.0 (results across providers, the clearer comparison
 summary, IQM quality-metric snapshots and checks, and live IQM capture) as 0.4.0, with the
@@ -2744,7 +2745,23 @@ ADR 0009, "Release 0.4.0 part 2: release build"; ADR 0014, "Decision of 2027-01-
 - [x] The user's decision of 2027-01-01 is recorded: 0.4.0 ships with live IQM capture
       although IQM has not answered the question about its terms, which stays open (ADR 0014
       section i); the rule on live IQM data is unchanged.
-- [ ] Upload to PyPI and tag `v0.4.0` on `ab9a237`: the user's.
+- [x] Upload to PyPI and tag `v0.4.0` on `ab9a237`: done by the user.
+
+### Release 0.4.0: PyPI upload, tag and outside check (done 2027-01-01)
+
+ADR 0009, "PyPI upload of 0.4.0 and the outside check".
+
+- [x] TestPyPI skipped, as for 0.3.0.
+- [x] Uploaded to PyPI by the user on 2027-01-01 (PyPI: wheel 21:05:51 UTC, sdist 21:05:52
+      UTC); PyPI's hashes and sizes equal the release files'.
+- [x] Tag `v0.4.0`, annotated and unsigned, on `ab9a237356f206fecaeda270130b722b9cbe98eb`,
+      tagged 2027-01-01 16:06:20 -0500. The changelog date stays 2027-01-01.
+- [x] Outside check (2027-01-01, Linux, Python 3.12): both files from PyPI have the recorded
+      hashes; fresh installs of core, `ibm` and `iqm` passed `doctor`; one `fake_fez` and one
+      `iqm_fake_garnet` run succeeded, and all three environments compared them with exit 0
+      and the same result-distribution line; live IQM capture with no token exited 2 and read
+      nothing.
+- [x] `main` is `0.5.0.dev0`; the README keeps naming 0.4.0.
 
 ## Deferred backlog (unplanned order)
 

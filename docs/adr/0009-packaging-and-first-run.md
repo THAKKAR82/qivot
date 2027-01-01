@@ -1831,6 +1831,31 @@ service was called; `~/qivot-release` was not opened.
   on its terms (ADR 0014, section i, which stays open). The rule on live IQM data is unchanged
   (ADR 0014, "Decision of 2027-01-01").
 
+### PyPI upload of 0.4.0 and the outside check (2027-01-01)
+
+As reported by the user on 2027-01-01, with two facts checked by Claude Code: the tag in the
+local repository, and PyPI's public JSON page for the release
+(`https://pypi.org/pypi/qivot/0.4.0/json`), the only network service used for this record.
+`~/qivot-release` was not opened.
+
+- **TestPyPI skipped,** as for 0.3.0: the upload process was proved by 0.2.0.
+- **Upload.** The user uploaded the two files of part 2 to PyPI. PyPI's page gives the upload
+  times 2027-01-01T21:05:51Z (wheel) and 21:05:52Z (sdist), 16:05 in Toronto; neither file is
+  yanked. PyPI's SHA-256 and sizes equal the release files': wheel 274024 bytes
+  `e60439c7fb5b4b071adedd63a21cf054ae519785c397304367be905e4fcbd6a8`, sdist 240936 bytes
+  `94415ea2fe06f269ae8891f84ba2a23a9a77cb7ce927fc1a822e3bfea8f68991`. The changelog date
+  stays 2027-01-01.
+- **Tag.** `v0.4.0` is an annotated, unsigned tag on the release commit
+  `ab9a237356f206fecaeda270130b722b9cbe98eb`, tagged 2027-01-01 16:06:20 -0500 (checked in the
+  local repository: object type `tag`, no signature).
+- **Outside check** (2027-01-01, Linux, Python 3.12). Both files downloaded from PyPI have the
+  recorded hashes. Fresh installs of core, `ibm` and `iqm` from PyPI passed `qivot doctor`.
+  One `fake_fez` run and one `iqm_fake_garnet` run succeeded, and all three environments
+  compared them with exit 0 and the same result-distribution line. `qivot snapshot capture
+  --provider iqm` with no token exited 2 and read nothing.
+- **After the release,** `main` is `0.5.0.dev0`; the README keeps naming 0.4.0, the released
+  version.
+
 ## Consequences
 
 - **Good:** a user installs with one command, can read and compare records without the

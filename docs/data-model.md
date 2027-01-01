@@ -241,7 +241,12 @@ schema version changes.
 - Only names on Qivot's closed list (`qivot.iqm.metric_names.1`) count. Other names are
   excluded and reported. A value is unavailable, with IQM's or Qivot's reason, when IQM marked
   it or its set invalid, when the set has no value of a listed metric for a component, when
-  it is not a finite real number, or when a name appears twice.
+  it is not a finite real number, or when a name appears twice. A non-finite value keeps its
+  lossless tag in the raw set (`{"$float": "nan"}`; IQM-3 findings).
+- A live capture (IQM-3, `snapshot capture --provider iqm`) stores the same three keys, with
+  source `live_calibration`, `capture_options` empty, `environment` the versions of `qci`
+  (Qivot) and `iqm-client`, and the component names of the static architecture. Capturing
+  identical content again adds one capture row, as for IBM.
 - `CalibrationValue`, `ParameterComparison`, `AgeEntry` and `ResourceReading` carry
   `unusable_reason` and the provider-reported `uncertainty` (never used in a calculation);
   both are left out of the JSON when None.

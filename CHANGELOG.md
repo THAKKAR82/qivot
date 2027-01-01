@@ -29,8 +29,17 @@ the package version; an entry names any of them that change.
   provider-reported uncertainty is shown with `--verbose` and in JSON. IQM dates no value:
   Qivot shows the set's created and finalized times, and a minimum age, "at least X old (from
   the time IQM finalized the set)", which a `calibration_age` check uses only to report a
-  condition met. No live capture yet (IQM-3); the test data is made up. IBM output, JSON and
-  IDs are unchanged.
+  condition met. The test data is made up. IBM output, JSON and IDs are unchanged.
+- Live IQM capture (IQM-3; ADR 0014): `qivot snapshot capture --provider iqm --backend
+  garnet` reads the current calibration set's quality-metric set once, read-only, from
+  `https://resonance.iqm.tech` (no option changes the server), through one iqm-client client
+  that reads `IQM_TOKEN` or `IQM_TOKENS_FILE` itself: iqm-client's device-list request, then
+  the static architecture, the dynamic architecture and the set, with no retries. It stores
+  only in a separate live store (`QIVOT_HOME`, not the default store, outside any git
+  repository, private, with no other provider's snapshots), refuses a set that is not
+  finalized and responses that disagree, stores an invalid set marked invalid, and prints
+  errors by type without a response body. Without `--provider iqm`, `snapshot capture` is
+  IBM's, unchanged. `qivot doctor`'s IQM token line names the command.
 - `ComparisonPolicy.version` `qci.compare.v4`, used only for a pair of runs of two providers
   that both declare a counts convention; the policy is chosen per pair. It replaces v3's
   same-provider rule with equal declared counts conventions, adds the conventions to
@@ -41,6 +50,9 @@ the package version; an entry names any of them that change.
 
 ### Changed
 
+- IQM output only: an IQM age condition reads "more than N h old, by the set's finalized
+  time", never "dated ... before as of"; summaries of IQM comparisons count unavailable
+  parameters apart from compared ones. IBM output is unchanged.
 - The `qivot compare` summary and the interactive hub say whether a `changed` result
   distribution is within or above the sampling floor, from the TVD and the floor's p95
   already computed (for example `result distribution: changed, within the sampling floor

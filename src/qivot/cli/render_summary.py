@@ -294,6 +294,8 @@ def render_snapshot_comparison_summary(c: SnapshotComparison) -> str:
             "Calibration (footprint-scoped)", hw.status, _changed_parameters(hw), hw.reason
         ).lstrip(),
     ]
+    if c.footprint_note is not None:
+        out.insert(4, f"  note: {c.footprint_note}")
     if params:
         measured = {
             key: sum(u.measurement == key for u in c.unchanged_values)

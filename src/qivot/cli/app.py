@@ -833,6 +833,35 @@ def snapshots(
         )
 
 
+def _provider_snapshot_lines(
+    snap: CalibrationSnapshot, captures: list[SnapshotCapture]
+) -> list[str]:
+    """The provider's own lines (IQM-2: the quality-metric set's times, the minimum age at
+    capture and what counts); none for IBM."""
+    from qivot.cli.providers import footprint_age_supports, snapshot_details
+    from qivot.cli.render_ages import minimum_age
+    from qivot.compare.set_age import set_age
+
+    lines = snapshot_details(snap)
+    support = footprint_age_supports().get(snap.provider)
+    times = support.set_times(snap) if support and support.set_times else None
+    if not lines or times is None:
+        return lines
+    live = sorted(c.captured_at for c in captures if c.method == "live_capture")
+    first = live[0] if live else None
+    age = set_age(times, first, first or snap.captured_at)
+    lines.append(f"    no per-value age: {age.no_value_dates}")
+    if age.minimum_age_at_capture is not None:
+        lines.append(
+            f"    minimum age at capture: every value was "
+            f"{minimum_age(age.minimum_age_at_capture, age.basis)}"
+        )
+    else:
+        lines.append(f"    minimum age at capture: none ({age.minimum_age_unavailable_reason})")
+    lines.append(f"    assumption: {age.assumption}")
+    return lines
+
+
 def render_snapshot(
     snap: CalibrationSnapshot, captures: list[SnapshotCapture], measurement_count: int
 ) -> str:
@@ -854,6 +883,7 @@ def render_snapshot(
         "  environment:    " + ", ".join(f"{k}={v}" for k, v in snap.environment.items()),
         f"  raw provider payloads: {raw}",
     ]
+    lines += _provider_snapshot_lines(snap, captures)
     lookups = [c for c in captures if c.requested_before is not None]
     if lookups:
         lines.append(f"  historical lookups: {len(lookups)}")

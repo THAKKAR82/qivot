@@ -28,6 +28,7 @@ from qivot.core.ports import (
     SnapshotComparisonSupport,
 )
 from qivot.domain.counts import CountsConvention
+from qivot.domain.snapshot import CalibrationSnapshot
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,8 @@ class Provider:
     component_names: Callable[[], ComponentNames] | None = None
     """How to name this provider's components; with it, ``qivot compare`` compares its runs'
     footprints and hardware by name (IQM-1b, F1)."""
+    snapshot_details: Callable[[CalibrationSnapshot], list[str]] | None = None
+    """Lines `snapshot show` adds for one of this provider's stored snapshots (IQM-2)."""
     counts_convention: Callable[[], CountsConvention] | None = None
     """How this provider's stored counts are written, proven by the conformance tests; with
     it, ``qivot compare`` compares its runs' results with another declared provider's when the
@@ -167,6 +170,24 @@ def _iqm_counts_convention() -> CountsConvention:
     return COUNTS_CONVENTION
 
 
+def _iqm_snapshot_comparison_support() -> SnapshotComparisonSupport:
+    from qivot.adapters.qiskit_iqm.quality_metrics import snapshot_comparison_support
+
+    return snapshot_comparison_support()
+
+
+def _iqm_footprint_age_support() -> FootprintAgeSupport:
+    from qivot.adapters.qiskit_iqm.quality_metrics import footprint_age_support
+
+    return footprint_age_support()
+
+
+def _iqm_snapshot_details(snapshot: CalibrationSnapshot) -> list[str]:
+    from qivot.adapters.qiskit_iqm.quality_metrics import snapshot_lines
+
+    return snapshot_lines(snapshot)
+
+
 def _iqm_component_names() -> ComponentNames:
     from qivot.adapters.qiskit_iqm.calibration import IqmComponentNames
 
@@ -184,6 +205,9 @@ IQM = Provider(
     listed_backends=iqm_backends.listed_backends,
     hub_backend="iqm_fake_garnet",
     calibration_reader=_iqm_reader,
+    snapshot_comparison_support=_iqm_snapshot_comparison_support,
+    footprint_age_support=_iqm_footprint_age_support,
+    snapshot_details=_iqm_snapshot_details,
     component_names=_iqm_component_names,
     counts_convention=_iqm_counts_convention,
 )
@@ -304,3 +328,13 @@ def counts_conventions(
     return {
         p.provider_id: p.counts_convention() for p in _registered(providers) if p.counts_convention
     }
+
+
+def snapshot_details(
+    snapshot: CalibrationSnapshot, providers: Sequence[Provider] | None = None
+) -> list[str]:
+    """The provider's extra `snapshot show` lines for a stored snapshot; none for IBM."""
+    for p in _registered(providers):
+        if p.provider_id == snapshot.provider and p.snapshot_details is not None:
+            return p.snapshot_details(snapshot)
+    return []

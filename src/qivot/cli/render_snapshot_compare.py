@@ -2,6 +2,7 @@
 
 from datetime import datetime
 
+from qivot.cli.component_labels import footprint_components, resource_label, uncertainty_text
 from qivot.domain.comparison import ParameterComparison, ResourceKind
 from qivot.domain.snapshot import ErrorValueAtOne, SnapshotComparison, SnapshotSide, UnchangedValue
 
@@ -38,7 +39,8 @@ def _side_line(label: str, s: SnapshotSide) -> str:
 
 
 def _parameter_line(p: ParameterComparison) -> str:
-    name = f"{_resource(p.resource_kind, p.operation, p.qubits)} {p.parameter}"
+    resource = resource_label(p.resource_kind, p.operation, p.qubits, p.names)
+    name = f"{resource} {p.parameter}"
     if p.status == "not_comparable":
         return (
             f"    {name}: baseline {p.baseline}, candidate {p.candidate} "
@@ -46,7 +48,8 @@ def _parameter_line(p: ParameterComparison) -> str:
         )
     unit = f" {p.unit}" if p.unit else ""
     delta = f" (delta {p.delta:+g})" if p.delta is not None else ""
-    return f"    {name}: {p.baseline} -> {p.candidate}{unit}{delta}"
+    spread = uncertainty_text(p.baseline_uncertainty, p.candidate_uncertainty)
+    return f"    {name}: {p.baseline} -> {p.candidate}{unit}{delta}{spread}"
 
 
 def _unchanged_line(u: UnchangedValue) -> str:
@@ -55,6 +58,9 @@ def _unchanged_line(u: UnchangedValue) -> str:
         if u.measurement == "not_re_measured"
         else f"{_date(u.baseline_measured_at)} -> {_date(u.candidate_measured_at)}"
     )
+    if u.names is not None:
+        resource = resource_label(u.resource_kind, u.operation, u.qubits, u.names)
+        return f"    {resource} {u.parameter} = {u.value}  (no measurement date)"
     resource = _resource(u.resource_kind, u.operation, u.qubits)
     return f"    {resource} {u.parameter} = {u.value}  (measured {dates})"
 
@@ -73,6 +79,9 @@ def render_snapshot_comparison(c: SnapshotComparison) -> str:
         if fp.status.value == "available"
         else f"{fp.status.value} ({fp.reason})"
     )
+    named = footprint_components(fp)
+    if named is not None:
+        footprint += f"  components: {named}"
     e = c.elapsed_between_captures
     out = [
         f"Snapshot comparison {c.snapshot_comparison_id}",
@@ -86,6 +95,10 @@ def render_snapshot_comparison(c: SnapshotComparison) -> str:
         f"  method:    {c.method_version}",
         "  (deltas are candidate minus baseline)",
     ]
+    if c.resource_naming is not None:
+        out.insert(-1, f"  read by component name: {c.resource_naming}")
+    if c.value_rules is not None:
+        out.insert(-1, f"  values that count: {c.value_rules}")
 
     hw = c.hardware
     out.append(

@@ -8,8 +8,14 @@ the IQM environment, ``mypy-iqm.ini`` checks ``sdk`` itself, where a conformance
 checks the adapter against the Protocol.
 """
 
+from collections.abc import Callable
 from typing import cast
 
+from qivot.adapters.qiskit_iqm.live import (
+    CaptureReadError,
+    ClientFactory,
+    IqmLiveQualityMetricSource,
+)
 from qivot.core.ports import ProviderAdapter
 
 
@@ -17,3 +23,14 @@ def iqm_adapter() -> ProviderAdapter:
     from qivot.adapters.qiskit_iqm.sdk.adapter import IqmAdapter
 
     return cast(ProviderAdapter, IqmAdapter())
+
+
+def iqm_live_source() -> IqmLiveQualityMetricSource:
+    """The live quality-metric source with iqm-client's client factory and error classifier
+    (IQM-3). Builds no client: that happens when ``capture`` is called."""
+    from qivot.adapters.qiskit_iqm.sdk.live_client import classify_error, create_client
+
+    return IqmLiveQualityMetricSource(
+        client_factory=cast(ClientFactory, create_client),
+        classify=cast(Callable[[BaseException], CaptureReadError], classify_error),
+    )

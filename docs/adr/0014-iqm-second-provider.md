@@ -1497,3 +1497,17 @@ the compile option `heralding_mode`, without defining it or the `:herald=` suffi
 **QNDness.** `qndness.repeatability` stays on the list, unchanged (`qivot.iqm.metric_names.1`).
 Other QNDness quantities, reported under other methods (for example `msmt_qndness`), stay
 excluded until IQM publicly documents how they are defined (backlog).
+
+## Decision of 2027-01-01: release 0.4.0 with live IQM capture
+
+Recorded from the user's release 0.4.0 part 2 prompt (2027-01-01).
+
+- **0.4.0 ships with live IQM capture** (`qivot snapshot capture --provider iqm`, IQM-3),
+  although IQM has not answered the user's question about its terms.
+- **The question stays open.** Section i, and its questions, stay open until IQM answers.
+- **The rule on live IQM data is unchanged** ("Decision of 2026-12-30"): none of it, and no
+  statistic derived from it, is committed, published, shown, used commercially or exposed to
+  an AI agent until IQM agrees in writing. The README tells users that their IQM data is
+  covered by the terms of their own IQM account, links those terms, and says that Qivot gives
+  no permission (release 0.4.0 part 1).
+- **The release build** is recorded in ADR 0009, "Release 0.4.0 part 2: release build".

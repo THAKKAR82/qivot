@@ -147,6 +147,11 @@ def test_without_qiskit_ibm_runtime_the_ibm_extra_is_not_installed(
     )
     assert check.outcome == "note"
     assert check.detail.startswith("not installed;")
+    # Release 0.4.0: only IBM's capture needs the ibm extra, never --provider iqm.
+    assert "qivot snapshot capture for IBM (--provider iqm needs the iqm extra instead)" in (
+        check.detail
+    )
+    assert "qivot snapshot capture," not in check.detail
 
 
 def test_account_outcomes(tmp_path: Path) -> None:
@@ -159,6 +164,11 @@ def test_account_outcomes(tmp_path: Path) -> None:
     assert "saved accounts: mine, work" in named.detail
     assert account(lambda: []).outcome == "note"
     assert "no account file" in account(lambda: None).detail
+    # Release 0.4.0: the saved account is for IBM's capture and backfill only.
+    assert "qivot snapshot capture and backfill for IBM need an account" in (
+        account(lambda: None).detail
+    )
+    assert "IQM uses no saved account" in account(lambda: None).detail
 
     def broken() -> list[str]:
         raise json.JSONDecodeError("Expecting value: secret-looking-text", "doc", 0)

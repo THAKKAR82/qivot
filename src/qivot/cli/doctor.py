@@ -196,8 +196,8 @@ def check_account(extra_check: Check, lister: AccountLister) -> Check:
         return Check(
             "note",
             name,
-            "no account file; qivot snapshot capture and backfill need an account saved with "
-            "QiskitRuntimeService.save_account",
+            "no account file; qivot snapshot capture and backfill for IBM need an account saved "
+            "with QiskitRuntimeService.save_account (IQM uses no saved account)",
         )
     if ibm_live.DEFAULT_ACCOUNT in names:
         return Check("ok", name, ibm_live.DEFAULT_ACCOUNT)

@@ -94,6 +94,10 @@ extras still cannot be installed in the same environment.
 - `qivot snapshot export` exports IBM snapshots only. A snapshot of any other provider, a live
   IQM snapshot included, exits 1 and nothing is written: live IQM data stays in the local
   store.
+- `qivot doctor` names IBM's capture where it says which commands need the `ibm` extra ("qivot
+  snapshot capture for IBM (--provider iqm needs the iqm extra instead)") and where it notes
+  a missing IBM account file ("qivot snapshot capture and backfill for IBM need an account …
+  (IQM uses no saved account)"). Text only; outcomes and exit codes are unchanged.
 
 New identifiers: `ComparisonPolicy.version` `qci.compare.v4` (for cross-provider pairs only),
 the IQM metric list `qivot.iqm.metric_names.1` and the extraction method

@@ -9,6 +9,13 @@ the package version; an entry names any of them that change.
 
 ## [Unreleased]
 
+## [0.4.0] - 2027-01-01
+
+Results across providers, a clearer comparison summary, IQM quality-metric snapshots and
+checks, and live, read-only IQM capture into a separate private store. Qivot runs nothing on
+IQM hardware: `qivot run` uses IQM's fake (simulated) devices only. The `ibm` and `iqm`
+extras still cannot be installed in the same environment.
+
 ### Added
 
 - Results across providers: `qivot compare` compares the result distribution and observables
@@ -45,6 +52,14 @@ the package version; an entry names any of them that change.
 - IQM checks: a calibration check that names one version of a metric (plain or with a
   `:herald=` suffix) notes the other when the snapshot reports it; versions are never
   combined.
+- A run on an IQM fake selects the components of an IQM device's snapshot in `snapshot
+  compare`, `snapshot ages` and `check` only with `--allow-footprint-backend-mismatch` (in
+  `snapshot compare`), a listed pairing (`iqm_fake_garnet` with `garnet`) and every footprint
+  component named in the snapshot; the output says the fake is not a copy of the device.
+- `qivot snapshot capture --provider iqm` exit codes: 2 when it refuses before connecting
+  (the `iqm` extra missing, `--account` given, `IQM_SERVER_URL` naming another server, no
+  token variable or both, a store that is not a separate live store) or when the responses
+  disagree or the set is not finalized; 1 when a read fails. Nothing is stored in either case.
 - `ComparisonPolicy.version` `qci.compare.v4`, used only for a pair of runs of two providers
   that both declare a counts convention; the policy is chosen per pair. It replaces v3's
   same-provider rule with equal declared counts conventions, adds the conventions to
@@ -76,6 +91,16 @@ the package version; an entry names any of them that change.
   the floor and an interval point different ways, a note shows both and chooses neither.
   Text only: statuses, `--json`, comparison IDs, `ComparisonPolicy.version`,
   `ENGINE_VERSION`, stored data and the `--verbose` full text are unchanged.
+- `qivot snapshot export` exports IBM snapshots only. A snapshot of any other provider, a live
+  IQM snapshot included, exits 1 and nothing is written: live IQM data stays in the local
+  store.
+
+New identifiers: `ComparisonPolicy.version` `qci.compare.v4` (for cross-provider pairs only),
+the IQM metric list `qivot.iqm.metric_names.1` and the extraction method
+`qivot.iqm.observations` (version 1). No change to `qci.compare.v3`, `ENGINE_VERSION`
+(`qci.compare.engine.4`), the run and snapshot record schemas, or the store schemas: 0.4.0
+opens stores written by 0.2.0 and 0.3.0 without changing them, and their comparison IDs are
+unchanged.
 
 ## [0.3.0] - 2026-12-30
 

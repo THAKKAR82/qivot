@@ -189,11 +189,22 @@ def _target(check: CalibrationCheck) -> str:
     return f"{check.operation} {check.parameter}" if check.operation else f"qubit {check.parameter}"
 
 
-def condition(check: CalibrationCheck) -> str:
+BY_SET_TIME = "by the set's finalized time"
+"""How an age condition is stated for a provider that dates no value, only the set that holds
+them (IQM-3, the user's wording of 2026-12-31): a minimum age, never a date."""
+
+
+def condition(check: CalibrationCheck, *, by_set_time: bool = False) -> str:
+    """``by_set_time``: the snapshot's provider dates no value, only its set (IQM)."""
     if isinstance(check, CalibrationValueCheck):
         side = "above" if check.when == "any_above" else "below"
         unit = f"in unit {unit_label(check.unit)}"
         text = f"any {_target(check)} of the footprint {side} {number(check.limit)}, {unit}"
+    elif by_set_time:
+        text = (
+            f"any {_target(check)} of the footprint more than {check.older_than_hours} h old, "
+            f"{BY_SET_TIME}"
+        )
     else:
         text = (
             f"any {_target(check)} of the footprint dated more than {check.older_than_hours} h "
@@ -560,6 +571,7 @@ def result(
     reasons: Sequence[str] = (),
     available: Sequence[str] = (),
     notes: Sequence[str] = (),
+    by_set_time: bool = False,
 ) -> CheckResult:
     value = isinstance(check, CalibrationValueCheck)
     states = resource_states(readings)
@@ -569,7 +581,7 @@ def result(
         method=CALIBRATION_VALUE_METHOD if value else CALIBRATION_AGE_METHOD,
         method_version=METHOD_VERSION,
         outcome=outcome,
-        condition=condition(check),
+        condition=condition(check, by_set_time=by_set_time),
         device=check.device,
         footprint_run=check.footprint_run,
         operation=check.operation,

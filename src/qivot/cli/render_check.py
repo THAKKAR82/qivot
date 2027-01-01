@@ -10,6 +10,7 @@ from collections.abc import Sequence
 
 from qivot.cli.render_ages import NBSP, wrap
 from qivot.compare.checks import (
+    BY_SET_TIME,
     duration,
     minimum_age_text,
     number,
@@ -206,9 +207,14 @@ def _age(r: ResourceReading) -> str:
     return f"dated {stamp(r.measured_at)}, {_nb(duration(r.age_at_as_of.value))} before as of"
 
 
+def _by_set_time(c: CheckResult) -> bool:
+    """An age check on a snapshot whose provider dates only the set (IQM)."""
+    return c.kind == "calibration_age" and (_minimum(c) is not None or BY_SET_TIME in c.condition)
+
+
 def _beyond_word(c: CheckResult) -> str:
-    if c.kind == "calibration_age" and _minimum(c) is not None:
-        return f"more than {c.older_than_hours} h old by the minimum age"
+    if _by_set_time(c):
+        return f"more than {c.older_than_hours} h old, {BY_SET_TIME}"
     if c.kind == "calibration_age":
         return f"dated more than {c.older_than_hours} h before as of"
     side = "above" if c.when == "any_above" else "below"
@@ -216,6 +222,8 @@ def _beyond_word(c: CheckResult) -> str:
 
 
 def _within_word(c: CheckResult) -> str:
+    if _by_set_time(c):
+        return f"at most {c.older_than_hours} h old, {BY_SET_TIME}"
     if c.kind == "calibration_age":
         return f"dated at most {c.older_than_hours} h before as of"
     side = "above" if c.when == "any_above" else "below"

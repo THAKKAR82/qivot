@@ -9,8 +9,9 @@ could not be evaluated. Limits are strict, and nothing matched is never "not met
 (amendment a).
 """
 
+import dataclasses
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
@@ -493,9 +494,52 @@ class Evaluation:
     notes: list[str]
 
 
-def evaluate(check: CalibrationCheck, report: FootprintAgeReport) -> Evaluation:
+def versions_note(
+    check: CalibrationCheck, report: FootprintAgeReport, family: Callable[[str], str] | None
+) -> str | None:
+    """When the snapshot reports other versions of the check's parameter for the footprint
+    (same family, another name), a note naming them. Never combines or chooses between them."""
+    if family is None:
+        return None
+    kind = ResourceKind.QUBIT if check.operation is None else ResourceKind.OPERATION
+    own = family(check.parameter)
+    others = sorted(
+        {
+            g.parameter
+            for g in report.groups
+            if g.resource_kind is kind
+            and g.operation == check.operation
+            and g.parameter != check.parameter
+            and family(g.parameter) == own
+        }
+    )
+    if not others:
+        return None
+    target = "qubits" if check.operation is None else f"operation {check.operation}"
+    return (
+        f"The snapshot also reports {', '.join(others)} for the footprint's {target}: another "
+        f"version of {check.parameter}, which this check names. They are separate parameters "
+        "and can differ; this check reads only the one it names, and Qivot never combines them "
+        "or chooses one."
+    )
+
+
+def evaluate(
+    check: CalibrationCheck,
+    report: FootprintAgeReport,
+    family: Callable[[str], str] | None = None,
+) -> Evaluation:
     """The outcome of one calibration check over an ages report of its footprint run in the
-    chosen snapshot."""
+    chosen snapshot. ``family``: the provider's ``parameter_family`` (IQM), for the note on
+    other versions of the parameter."""
+    evaluation = _evaluate(check, report)
+    note = versions_note(check, report, family)
+    if note is None:
+        return evaluation
+    return dataclasses.replace(evaluation, notes=[*evaluation.notes, note])
+
+
+def _evaluate(check: CalibrationCheck, report: FootprintAgeReport) -> Evaluation:
     not_evaluated = CheckOutcome.NOT_EVALUATED
     usable_footprint = report.footprint.status is FootprintStatus.AVAILABLE
     if report.status is AgeReportStatus.NOT_APPLICABLE or (

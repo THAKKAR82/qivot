@@ -143,7 +143,7 @@ class CheckService:
                 by_set_time=by_set_time,
             )
         report = self._report(run, snapshot.snapshot_id, as_of, as_of_source)
-        e = evaluate(check, report)
+        e = evaluate(check, report, support.parameter_family if support else None)
         return result(
             check,
             e.outcome,

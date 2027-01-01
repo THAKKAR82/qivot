@@ -351,6 +351,9 @@ class FootprintAgeSupport:
     fake_note: Callable[[str, str], str] | None = None
     """(fake, device) -> what the fake is and is not; replaces the notes about a fake built
     from the device's calibration."""
+    parameter_family: Callable[[str], str] | None = None
+    """A parameter name -> the name shared by its versions (IQM: without a ``:herald=``
+    suffix). A check that names one version notes the others; versions are never combined."""
 
 
 @dataclass(frozen=True)

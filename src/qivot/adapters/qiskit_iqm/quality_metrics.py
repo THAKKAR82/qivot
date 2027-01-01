@@ -13,6 +13,7 @@ error profile are not a copy of the device, and its model inputs are never compa
 device's metrics (the note ``fake_note`` prints).
 """
 
+import re
 from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any
@@ -83,6 +84,16 @@ LIMITATIONS = (
     "not mean a parameter is known to affect workload performance.",
     "Snapshot comparisons are never stored.",
 )
+
+
+HERALD_SUFFIX = re.compile(r":herald=[^:]*")
+
+
+def metric_family(parameter: str) -> str:
+    """The name without its ``:herald=`` suffix: IQM gives some metrics both plain and
+    heralded, and the two are separate parameters that can differ. Used only to name the other
+    version in a check's notes; Qivot never combines them or chooses one."""
+    return HERALD_SUFFIX.sub("", parameter)
 
 
 def _index(snapshot: BackendSnapshot | CalibrationSnapshot) -> QualityMetricIndex | str:
@@ -328,6 +339,7 @@ def _ages(components: Mapping[int, NamedComponent]) -> FootprintAgeSupport:
         components=dict(components) if components else None,
         set_times=set_times,
         fake_note=fake_note,
+        parameter_family=metric_family,
     )
 
 

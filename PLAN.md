@@ -1,8 +1,9 @@
 # PLAN
 
-**Current step: IQM-3, live read-only capture (section "IQM-3" below; branch
-`feat/iqm-3-live-capture`), approved by the user on 2026-12-31: built and tested offline
-with a fake client; only the user runs it against IQM. IQM-2 is done (2026-12-31): an
+**Current step: IQM-3, live read-only capture (section "IQM-3" below): done on branch
+`feat/iqm-3-live-capture` (2026-12-31), built and tested offline with a fake client, waiting
+for the user's review and the user's one live capture; not merged. Next: IQM-4 (pre-flight
+and release), which starts only with the user's approval. IQM-2 is done (2026-12-31): an
 outside check reproduced it from an identical copy, including a set with the name patterns
 of the user's real account and invented values, and it is on `main` (`4ca35c5`). The clear result summary (section
 "Clear result summary") is done and on `main` (`c6ef57e`). Cross-provider results (section "Cross-provider results") are done and on
@@ -2400,7 +2401,7 @@ Identity and compatibility (item 10 and the tests):
 - [x] All gates in both environments, the cross-environment check and the neutral-wording
       check; docs updated.
 
-## IQM-3: live read-only capture (user decision, 2026-12-31)
+## IQM-3: live read-only capture (user decision, 2026-12-31; done on its branch)
 
 **Goal:** `qivot snapshot capture --provider iqm --backend garnet` reads one real IQM
 quality-metric set, read-only, and stores it in a separate live store (ADR 0014 build plan
@@ -2419,17 +2420,17 @@ finalized time".
 
 Command and server (decisions 1 and 2):
 
-- [ ] `qivot snapshot capture --provider iqm --backend garnet` captures from IQM. The flag is
+- [x] `qivot snapshot capture --provider iqm --backend garnet` captures from IQM. The flag is
       required for IQM; no provider is inferred from a device name. Without it (or with
       `--provider ibm`), IBM's behaviour is byte-identical. `--account` is refused with
       `--provider iqm`. Without the `iqm` extra the command exits 2 with the extra message.
-- [ ] The server is fixed to `https://resonance.iqm.tech`; no option changes it. When
+- [x] The server is fixed to `https://resonance.iqm.tech`; no option changes it. When
       `IQM_SERVER_URL` is set to anything else, the command stops before connecting. The
       server and the device are printed before the first request.
 
 Reads (rule 4):
 
-- [ ] One iqm-client `IQMServerClient`, built with no authentication argument, shared by the
+- [x] One iqm-client `IQMServerClient`, built with no authentication argument, shared by the
       executor and the storage. Its construction sends iqm-client's own device-list request
       (`GET quantum-computers`; user decision of 2026-12-31), whose reply is never stored or
       printed. Then at most: the static architecture, the dynamic architecture and the
@@ -2438,51 +2439,55 @@ Reads (rule 4):
 
 Token (rule 5):
 
-- [ ] Only iqm-client reads the token, from `IQM_TOKEN` or `IQM_TOKENS_FILE`. With neither set
+- [x] Only iqm-client reads the token, from `IQM_TOKEN` or `IQM_TOKENS_FILE`. With neither set
       (or both), the command stops before connecting. A test plants a token-like value in the
       environment, in every response and in every error: it never reaches the output, an
       error, a traceback, the store or the stored environment data.
 
 Live store (rule 6):
 
-- [ ] The command refuses unless `QIVOT_HOME` is set, is not the per-user default store, and
+- [x] The command refuses unless `QIVOT_HOME` is set, is not the per-user default store, and
       is not inside a git repository. It refuses a store that already holds another
       provider's snapshots. A new store folder is created readable only by the user (0o700);
       an existing folder that others can read is refused.
 
 Consistency and sets (rule 7, decision 3):
 
-- [ ] When the two architectures disagree, when the set's calibration set ID differs from the
+- [x] When the two architectures disagree, when the set's calibration set ID differs from the
       dynamic architecture's, or when the calibration changed between the reads, nothing is
       stored and the command says why.
-- [ ] A set that is not finalized is refused, nothing is stored, and the message says to try
+- [x] A set that is not finalized is refused, nothing is stored, and the message says to try
       again later. An invalid set is stored and marked invalid.
 
 Messages (rule 8):
 
-- [ ] Clear messages for no token, a rejected token, an unknown device, no network, a rate
+- [x] Clear messages for no token, a rejected token, an unknown device, no network, a rate
       limit and a response Qivot cannot read. Each keeps the error type and never prints a
       response body, a device list or the exception's own text.
 
 Storing and output (rules 9 and 10):
 
-- [ ] Capturing the same set twice stores one snapshot and records both capture times, as for
+- [x] Capturing the same set twice stores one snapshot and records both capture times, as for
       IBM.
-- [ ] After a capture: the device, the set's created and finalized times, how many values
+- [x] After a capture: the device, the set's created and finalized times, how many values
       were read, unavailable and excluded, and that the data is for private use until IQM
       agrees in writing.
 
 Wording, IQM only (rules 11 to 13); IBM output unchanged:
 
-- [ ] An IQM age check never says "dated more than 24 h before as of"; it says "more than
+- [x] An IQM age check never says "dated more than 24 h before as of"; it says "more than
       24 h old, by the set's finalized time".
-- [ ] Summaries of IQM comparisons count unavailable parameters separately from compared ones.
-- [ ] How a non-finite value reaches Qivot from iqm-client is checked and recorded; it stays
+- [x] Summaries of IQM comparisons count unavailable parameters separately from compared ones.
+- [x] How a non-finite value reaches Qivot from iqm-client is checked and recorded; it stays
       unavailable.
+
+Security review of the branch (2026-12-31): the store check uses the directory the store is
+opened in (`store_location`, no "~" expansion), and `qivot snapshot export` exports IBM
+snapshots only, so a live IQM snapshot is never written as a fixture.
 
 Gates and report:
 
-- [ ] All gates in both environments, the cross-environment check and the neutral-wording
+- [x] All gates in both environments, the cross-environment check and the neutral-wording
       check; docs updated; the exact commands for the user's one live capture, with the token
       entered at a hidden prompt and cleared afterwards, not run.
 

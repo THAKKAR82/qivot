@@ -364,9 +364,11 @@ Rules for the list:
   are, so they stay off it until IQM's code or public documentation does and a step adds
   them, with the source.
 - **Unknown names are excluded and reported.** A name that is not on the list, in any domain,
-  is excluded through the IQM adapter's `NonMeasurementIndex` with the reason "not in Qivot's
-  list of IQM metric names", exactly as D24 does for IBM's configured durations, and the
-  snapshot reports which names were excluded. Settings (`controllers`, `gates`,
+  is excluded with the reason "not in Qivot's list of IQM metric names", as D24 does for IBM's
+  configured durations, and the snapshot reports which names were excluded. (IQM-2: the
+  reader's exclusions carry them, named when they are about a footprint component and
+  counted otherwise, and `snapshot show` lists them all; the adapter's `NonMeasurementIndex`
+  excludes nothing else, because no listed name is a setting.) Settings (`controllers`, `gates`,
   `gate_definitions`) are never on the list; `ObservationFinder.get_qubit_frequency` reads
   `controllers.<qubit>.drive.frequency`, which is a controller setting and stays excluded.
 - **Placeholders are not IQM's data.** When an observation carries the placeholder `source`
@@ -384,11 +386,13 @@ as a measurement time, which IQM's own model does not claim and which the user r
 
 **Recommendation: option 1, until IQM documents a measurement time.** Consequences:
 
-- `snapshot ages` on an IQM snapshot lists every value with "no provider measurement date"
-  and computes no age. It still lists the snapshot's own capture time, which is Qivot's.
+- `snapshot ages` on an IQM snapshot lists every value with no date of its own and computes
+  no age per value. It still lists the snapshot's own capture time, which is Qivot's.
+  (Changed 2026-12-31: it also gives the set's minimum age; see "Minimum ages" below.)
 - `qivot check`: `calibration_value` checks work on IQM values (usable values compared with
-  the user's limit, in the unit IQM gives); `calibration_age` checks are always "could not be
-  evaluated", with that reason. This needs no change to ADR 0013.
+  the user's limit, in the unit IQM gives). (Changed 2026-12-31: a `calibration_age` check is
+  met when the set's minimum age is over the limit, and could not be evaluated otherwise;
+  see "Minimum ages" below.) This needs no change to ADR 0013's outcomes.
 - `calibrated_at` of an IQM snapshot: null by the same rule. `BACKEND:latest` does not
   select snapshots without `calibrated_at`, so **IQM snapshots are selected by full ID or a
   unique prefix only** (user decision 2, 2026-12-28). F7 is dropped for now. The error for
@@ -401,6 +405,39 @@ as a measurement time, which IQM's own model does not claim and which the user r
   raw and are not shown as measurement times either. `measured_at` and `calibrated_at` stay
   null. The access check of 2026-12-31 supports this: every observation of a set shared one
   `created_timestamp`, and the set was finalized almost at once after it was created.
+
+**Minimum ages** (user decisions, 2026-12-31; IQM-2). A value is saved in its quality-metric
+set before the set is finalized, so the time since the set was finalized is a lower bound on
+the age of every value in it, if a value is measured before it is saved. Qivot shows it only
+as "at least X old (from the time IQM finalized the set)", never as a measurement age or an
+exact age. `measured_at` and `calibrated_at` stay null.
+
+- *Why the finalized time.* The user's first rule (same day) took the minimum age from the
+  set's `created_timestamp`. The package shows that observations can be added to a set after
+  it is created and until it is finalized [pkg]: `ObservationSetUpdate` "will only add new
+  observations" to a set (`iqm/station_control/interface/models/observation_set.py`), and
+  `StorageInterface.finalize_observation_set` says "A finalized set is nearly immutable,
+  allowing to change only invalid flag after finalization"
+  (`iqm/station_control/interface/storage_interface.py`); `ObservationUpdate` can change only
+  an observation's `invalid` flag (`iqm/station_control/interface/models/observation.py`). A
+  value added after creation can be younger than the created time says, so the user chose
+  (option 1) the finalized time, `end_timestamp` ("Time when the observation set was
+  finalized. If None, the set is not finalized yet"), which no value of the set can postdate.
+  The created time is shown but no age is calculated from it. Each observation's own
+  `created_timestamp` and `modified_timestamp` stay raw; no age is calculated from them or
+  shown.
+- *No minimum age, with the reason, when* the finalized time is missing ("set not
+  finalized"), is not a time or has no time zone, is earlier than the created time, or is
+  later than Qivot's first live capture or the as-of time; and when the created time is
+  missing, not a time or without a time zone, because the order of the two times cannot then
+  be checked.
+- *Checks.* A `calibration_age` check is met when the minimum age at as-of is over the limit,
+  and the output says the age is a minimum. Equal to the limit or below it, or with no
+  minimum age, the check could not be evaluated: each value's own age is unknown and can be
+  larger, so "not met" is never reported.
+- *The remaining assumption*, stated by `snapshot show`, by `snapshot ages --verbose` and its
+  JSON, and in the notes of an age check in `check` (text and JSON): **a value is measured
+  before it is saved** in the set. IQM does not document this [none]; it is question 12 of section i.
 
 **Measurement time** (amendment D). Neither the package [pkg] nor IQM's public
 documentation [doc] documents a measurement time for an observation or a calibration set.
@@ -575,6 +612,10 @@ are readings of the user's report, **not legal conclusions**.
     e, amendment D), and if so, in which field and for which values?
 11. *Mock environments* (section g, [doc]): do they publish calibration data, and is reading
     it covered by the same terms?
+12. *Is every value of a quality-metric set measured before it is saved in the set* (section
+    e, "Minimum ages")? Qivot's minimum age assumes so; IQM does not document it. Also:
+    whether `end_timestamp` is set only when a set is finalized, and whether a finalized set
+    can be reopened.
 
 **Until IQM answers and the user approves**, no live IQM data is captured, stored, committed or
 published: step IQM-3 (live capture) does not start, and no IQM device data enters a fixture,
@@ -610,7 +651,9 @@ unchanged.
 calibration values; resource names and kinds on footprint resources; the renumbering note)
 are **omitted when empty**, so every IBM output, text and JSON, stays byte-identical and
 every existing golden file is unchanged. IQM-2 proposes whether IQM comparisons need a new
-`ComparisonPolicy.version`; until then the policy identifier is unchanged.
+`ComparisonPolicy.version`; until then the policy identifier is unchanged. (Answered in
+"IQM-2 findings": no new version; an IQM snapshot comparison names its rules in its own
+identifier.)
 
 ### k. Run options on IQM fakes (amendment A)
 
@@ -1260,3 +1303,66 @@ existing behavior and is kept, since same-provider output must stay byte-identic
 opposite observable delta and the mirrored Newcombe interval. The sampling floor's Monte
 Carlo values differ slightly, because the resampling seed is derived from `comparison_id`,
 which depends on the order; this holds for same-provider pairs too.
+
+## IQM-2 findings (2026-12-31)
+
+Built on branch `feat/iqm-2-observations` from made-up data only
+(`tests/fixtures/iqm_quality_metrics/`, from `scripts/generate_iqm_quality_metrics.py`); no
+IQM service was called and no real IQM value, count, date or name list is recorded.
+
+**Stored.** A quality-metric set, in the server's short form, iqm-client's converted form or
+iqm-client's model (read through its JSON dump), becomes a snapshot of provider `qiskit_iqm`,
+extraction method `qivot.iqm.observations` version 1, whose `provider_raw` holds three keys:
+`quality_metric_set` (the set without `calibration_set` and without iqm-client's placeholders,
+whose counts `snapshot show` gives), `calibration_set_id` and `component_names` (qubits and
+computational resonators only). The deprecated `observation_ids` of iqm-client's model is
+dropped when it equals the observations' own IDs. Both forms give the same document and content
+hash (a test; in the IQM environment, iqm-client's own conversion gives it too). Measurement
+rows carry `resource_kind` `qubit`, `computational_resonator` or `gate` and resources such as
+`QB4` or `cz/QB4__QB5`; `measured_at` is null in every row. Token-like keys and values are
+redacted before storing, with the IBM rules plus `tokens_file` and `server_url`.
+
+**Item 8, `check`'s snapshot.** `check` chooses the newest live capture at or before as-of by
+Qivot's own `captured_at`, never by `calibrated_at`, so it selects IQM snapshots unchanged (a
+test). `BACKEND:latest` still needs `calibrated_at`, so IQM snapshots are selected by ID or
+prefix, as section e says.
+
+**Item 9, a fake's footprint against a device's snapshot.** A run on an IQM fake selects
+components of a device's snapshot only when all of these hold: (1) the user passes
+`--allow-footprint-backend-mismatch`, as for any footprint from another backend; (2) the fake
+is paired with that device in an explicit list
+(`qivot.adapters.qiskit_iqm.quality_metrics.FAKE_DEVICES`: `iqm_fake_garnet` to `garnet`
+only); (3) every component of the footprint, by the name the run's own map gives, is in the
+snapshot's stored component names with the same kind. Otherwise the calibration section is
+`not_comparable` with the rule that failed. The output says that the fake is a simulator
+whose architecture and error profile are not a copy of the device, that only its component
+names are matched, and that the footprint was chosen when compiling for the fake. The fake's
+model inputs are never compared with the device's metrics: `snapshot compare-run` has no
+IQM support, so a run's fake profile and a snapshot are never compared.
+
+**Item 10, policy version.** No new `ComparisonPolicy.version` and no new snapshot-comparison
+`method_version` (`qci.compare.snapshot.1`). An IQM snapshot comparison's identifier and JSON
+add two keys, set only for IQM: `resource_naming` (`qiskit_iqm.component_names.v1`) and
+`value_rules` (`qivot.iqm.metric_names.1`, the closed list). Changing the list bumps
+`value_rules`, which changes the identifier. IBM identifiers, text, JSON and golden files are
+byte-identical (the full IBM suite passes unchanged).
+
+**Minimum ages.** Built as section e, "Minimum ages", says. Reports with a minimum age read no
+stored intervals: no value has a date of its own.
+
+**Deviations.** The unknown names go through the reader's exclusions rather than
+`NonMeasurementIndex` (section e). iqm-client's placeholders are counted in `snapshot show`,
+not listed path by path. IQM has no "error-type parameter equal to 1" listing: IQM's errors
+and fidelities are separate parameters and none is derived.
+
+**Release 0.3.0 on a store with IQM snapshots** (run from the `v0.3.0` tag's source against a
+scratch store filled by `scripts/store_made_up_iqm_sets.py`): `snapshots`, `snapshot show`
+(text and JSON), `runs` and `where` read them; `snapshot compare` is `not_comparable` without
+the flag and `unavailable` ("no snapshot comparison support for provider 'qiskit_iqm'") with
+it; `snapshot compare-run` and `snapshot ages` are `unavailable` with the same kind of reason;
+`check` reports both a value check and an age check as "could not be evaluated" (exit 4),
+never met or not met; `doctor` reports both stores healthy. The store's bytes are unchanged.
+
+**Open for IQM-3.** A value IQM sends as a non-finite float is read through iqm-client's JSON
+dump, which writes it as null; either way it is unavailable with the same reason, but the raw
+document then keeps null, not the original value. Section i, question 12.

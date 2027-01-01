@@ -224,6 +224,35 @@ earlier time, returned by a lookup for a requested time
 - **Local only.** Backfilled data stays in the user's local store. It is never committed to
   the repository or redistributed (ADR 0008 section 6, D29).
 
+### IQM quality-metric snapshots (IQM-2)
+
+An IQM snapshot (provider `qiskit_iqm`, extraction method `qivot.iqm.observations` version 1;
+ADR 0014, sections e and f, "IQM-2 findings") holds one quality-metric set. No field or
+schema version changes.
+
+- `provider_raw` is `{"quality_metric_set", "calibration_set_id", "component_names"}`: the set
+  without its `calibration_set` and without iqm-client's placeholder `source`, `tags` and
+  `dut_label`; the ID of the calibration set it describes; and the qubit and computational
+  resonator names only. The calibration set itself is never stored.
+- `calibrated_at` is null, and so is every `Measurement.measured_at`: IQM dates no value.
+  `Measurement.resource_kind` is `qubit`, `computational_resonator` or `gate`, with
+  resources such as `QB4` or `cz/QB4__QB5`; a parameter name keeps its suffixes
+  (`rb.drag_crf.fidelity:par=d2`).
+- Only names on Qivot's closed list (`qivot.iqm.metric_names.1`) count. Other names are
+  excluded and reported. A value is unavailable, with IQM's or Qivot's reason, when IQM marked
+  it or its set invalid, when the set has no value of a listed metric for a component, when
+  it is not a finite real number, or when a name appears twice.
+- `CalibrationValue`, `ParameterComparison`, `AgeEntry` and `ResourceReading` carry
+  `unusable_reason` and the provider-reported `uncertainty` (never used in a calculation);
+  both are left out of the JSON when None.
+- `SetAge` (`domain/ages.py`), in `FootprintAgeReport.set_age` and left out of the JSON when
+  None: the set's created and finalized times, the minimum age at capture and as of (each a
+  `calculated` metric from the finalized time only) or the reason there is none, and the
+  basis, the reason values have no date and the assumption behind the minimum, all as text.
+  `ResourceReading.minimum_age_at_as_of` and `minimum_age_basis` carry it into a check.
+- `SnapshotComparison.resource_naming`, `value_rules` and `footprint_note`, and
+  `UnchangedValue.names`, are set only for IQM and left out of the JSON otherwise.
+
 ### Snapshot comparison (M1.3c)
 
 `SnapshotComparison` (`qivot/domain/snapshot.py`, method version `qci.compare.snapshot.1`) is
@@ -233,7 +262,8 @@ between captures as a `calculated` metric, the footprint run ID and backend, whe
 footprint backend mismatch was allowed, the footprint, and a `HardwareComparison`.
 
 - `snapshot_comparison_id` is deterministic: a hash of both snapshot IDs, the footprint run
-  ID, the mismatch flag and the method version.
+  ID, the mismatch flag and the method version, plus `resource_naming` and `value_rules` when
+  they are set (IQM-2), so IBM IDs are unchanged.
 - `global_snapshot_changed` compares content hashes.
 - A parameter whose unit differs has `status="not_comparable"`, both raw values, `delta=None`
   and `unit=None`. The reason names the resource, the parameter and both units. Run

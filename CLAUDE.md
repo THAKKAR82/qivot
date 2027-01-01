@@ -45,6 +45,7 @@ environment, so IQM runs live in a second one, ignored by git, that uses the sam
 python3.13 -m venv .venv-iqm && .venv-iqm/bin/pip install -e '.[iqm,dev]'
 .venv-iqm/bin/qivot run examples/bell.py --backend iqm_fake_garnet --seed 7
 .venv/bin/python scripts/check_cross_environment.py --ibm .venv/bin/qivot --iqm .venv-iqm/bin/qivot
+QIVOT_HOME=/path/to/scratch .venv/bin/python scripts/store_made_up_iqm_sets.py
 ```
 
 The IQM fakes are `iqm_fake_adonis`, `_apollo`, `_aphrodite`, `_deneb` and `_garnet`. On an
@@ -57,7 +58,15 @@ their result distributions and observables when both providers' declared counts 
 (`adapters/<provider>/counts.py`, proven by the conformance tests) are equal and the logical
 OpenQASM 3 texts are equal, under `qci.compare.v4`; hardware and footprint stay
 not_comparable across providers. Hardware values of an IQM fake are
-simulator model inputs, and the output says so. A backend name selects its provider from the
+simulator model inputs, and the output says so. IQM quality-metric snapshots (IQM-2; ADR
+0014, "IQM-2 findings") are read by `snapshots`, `snapshot show`, `snapshot compare`,
+`snapshot ages` and `check` by component name. No live capture exists yet (IQM-3), so
+they come from made-up sets (`scripts/generate_iqm_quality_metrics.py`, stored in a scratch
+store by `scripts/store_made_up_iqm_sets.py`). IQM dates no value: `measured_at` and
+`calibrated_at` stay null, and the only age is a minimum, "at least X old (from the time IQM
+finalized the set)", which a `calibration_age` check uses only to report a condition met. A
+fake's footprint selects a device snapshot's components only under the rule of ADR 0014,
+item 9 (`--allow-footprint-backend-mismatch` and `FAKE_DEVICES`). A backend name selects its provider from the
 explicit lists in the provider registry (`src/qivot/cli/providers.py`); in an environment
 where another provider is installed, an unlisted name exits 2 with the names it supports. A
 circuit with no measurements is recorded with no counts and a note, on every provider

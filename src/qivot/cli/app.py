@@ -14,6 +14,7 @@ import typer
 from pydantic import ValidationError
 
 from qivot.adapters.qiskit_ibm import live as ibm_live
+from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID as IBM_PROVIDER_ID
 from qivot.adapters.qiskit_ibm.extra import EXTRA_MESSAGE, missing_sdk_modules
 from qivot.cli.interactive import InteractiveUI
 from qivot.cli.providers import Provider
@@ -743,6 +744,9 @@ def _iqm_capture(provider: str, backend: str, account: str) -> None:
         typer.echo(f"error: capture failed ({type(exc).__name__}). Nothing was stored.", err=True)
         raise typer.Exit(code=1) from None
 
+    if store_dir().resolve() != preflight.directory:  # pragma: no cover - same location
+        typer.echo("error: the store moved after it was checked. Nothing was stored.", err=True)
+        raise typer.Exit(code=2)
     repository = _snapshot_repository()
     try:
         outcome = SnapshotService(repository).record(captured)
@@ -1028,7 +1032,10 @@ def snapshot_export(
     try:
         snapshot_id = _select_snapshot(repository, snapshot_id, "snapshot")
         text = SnapshotService(repository).export_fixture(
-            snapshot_id, redact=redact_payload, secrets=secrets
+            snapshot_id,
+            redact=redact_payload,
+            secrets=secrets,
+            exportable_providers=(IBM_PROVIDER_ID,),
         )
     except (SnapshotNotFoundError, FixtureExportError) as exc:
         typer.echo(f"error: {exc}", err=True)

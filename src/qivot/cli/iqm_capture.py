@@ -27,6 +27,7 @@ from qivot.storage.location import (
     DB_FILENAME,
     HOME_VARIABLE,
     R1B_DATA_DIRECTORY,
+    store_location,
     user_data_directory,
 )
 
@@ -93,13 +94,15 @@ def check_store(
     other_providers: Callable[[Path], list[str]],
 ) -> Preflight:
     """``other_providers`` lists the providers of the snapshots in an existing store file."""
-    value = environ.get(HOME_VARIABLE)
-    if not value:
+    location = store_location(platform=platform, environ=environ, home=home)
+    if location.source != HOME_VARIABLE:
         raise LiveStoreRefusedError(
             f"live IQM data needs its own store: set {HOME_VARIABLE} to a folder of its own, "
             "outside any git repository. Nothing was read."
         )
-    directory = Path(value).expanduser().absolute().resolve()
+    # The directory the store is opened in (``store_location``, as every command uses it),
+    # resolved only to compare: a "~" is not expanded there, so it is not expanded here.
+    directory = location.directory.resolve()
     home = home or Path.home()
     platform = sys.platform if platform is None else platform
     defaults = {

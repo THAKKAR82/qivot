@@ -39,6 +39,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from qivot.adapters.qiskit_ibm.adapter_ids import PROVIDER_ID
 from qivot.adapters.qiskit_ibm.live import build_captured_calibration
 from qivot.adapters.qiskit_ibm.redact import redact_payload
 from qivot.domain.backend import SnapshotSource
@@ -352,7 +353,11 @@ def fixture() -> str:
             service = SnapshotService(repository)
             outcome = service.record(result)
             exported = service.export_fixture(
-                outcome.snapshot.snapshot_id, redact=redact_payload, secrets=[], note=NOTE
+                outcome.snapshot.snapshot_id,
+                redact=redact_payload,
+                secrets=[],
+                exportable_providers=(PROVIDER_ID,),
+                note=NOTE,
             )
         finally:
             repository.close()

@@ -237,7 +237,11 @@ def synthetic_fake_fez_fixture_text() -> str:
             service = SnapshotService(repository)
             outcome = service.record(result)
             return service.export_fixture(
-                outcome.snapshot.snapshot_id, redact=redact_payload, secrets=[], note=note
+                outcome.snapshot.snapshot_id,
+                redact=redact_payload,
+                secrets=[],
+                exportable_providers=("qiskit_ibm",),
+                note=note,
             )
         finally:
             repository.close()

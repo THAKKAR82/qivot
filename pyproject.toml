@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "qivot"
 dynamic = ["version"]
-description = "Vendor-neutral reliability and execution intelligence for quantum workloads (V1: Quantum CI)."
+description = "Vendor-neutral reliability layer for quantum computing: a record of how each quantum result was made, and the evidence to judge whether it can be trusted (V1: Quantum CI)."
 readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]

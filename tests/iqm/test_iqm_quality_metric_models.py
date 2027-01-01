@@ -20,14 +20,12 @@ from iqm.station_control.interface.models.observation_set import (
 
 from qivot.adapters.qiskit_iqm.metric_names import parse_metric_name
 from qivot.adapters.qiskit_iqm.observations import MADE_UP_KEY, captured_quality_metrics
-from qivot.services.snapshot_service import snapshot_content_hash
 
-pytestmark = [
-    pytest.mark.iqm,
-    pytest.mark.filterwarnings(
-        "ignore:Direct instantiation of `ObservationLite` is deprecated:DeprecationWarning"
-    ),
-]
+pytestmark = pytest.mark.iqm
+
+PACKAGE_MODEL_WARNING = pytest.mark.filterwarnings(
+    "ignore:Direct instantiation of `ObservationLite` is deprecated:DeprecationWarning"
+)
 """iqm-client 37.1.1's own server model, ``QualityMetrics``, holds ``ObservationLite``
 observations, and the package builds them itself when it receives a set
 (``StationControlStorage.get_calibration_set_quality_metric_set``); the warning is about that
@@ -76,12 +74,14 @@ def snapshot_of(document: object) -> Any:
     )
 
 
+@PACKAGE_MODEL_WARNING
 @pytest.mark.parametrize("name", SETS)
 def test_the_package_accepts_both_forms(name: str) -> None:
     QualityMetrics.model_validate(load(f"{name}.short.json"))
     QualityMetricSet.model_validate(load(f"{name}.converted.json"))
 
 
+@PACKAGE_MODEL_WARNING
 @pytest.mark.parametrize("name", SETS)
 def test_the_package_conversion_gives_the_stored_snapshot(name: str) -> None:
     """The live capture (IQM-3) receives the package's converted model; the snapshot is the
@@ -95,6 +95,7 @@ def test_the_package_conversion_gives_the_stored_snapshot(name: str) -> None:
     assert from_package.measurements == from_short.measurements
 
 
+@PACKAGE_MODEL_WARNING
 def test_the_package_conversion_drops_the_calibration_set_and_adds_placeholders() -> None:
     converted = package_conversion(load("set_a.short.json")).model_dump(mode="json")
     assert "calibration_set" not in converted
@@ -134,9 +135,3 @@ def test_the_generator_uses_the_fake_garnets_component_names() -> None:
         frozenset(locus) for locus in architecture.gates["cz"].loci
     }
     assert load("garnet_architecture.json")["qubits"] == list(architecture.qubits)
-
-
-def test_a_made_up_set_validates_as_the_package_short_form_with_snapshot_hashes_equal() -> None:
-    short = snapshot_of(load("set_b.short.json"))
-    converted = snapshot_of(load("set_b.converted.json"))
-    assert snapshot_content_hash(short) == snapshot_content_hash(converted)

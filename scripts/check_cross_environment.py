@@ -18,10 +18,17 @@ The ``ibm`` and ``iqm`` extras cannot share an environment, so this drives both 
    renumbered pair, the Deneb pair, Garnet against Adonis, the IBM pair, and IQM-IBM pairs in
    both directions: Bell, the asymmetric circuit, the registers of different sizes, Bell with
    different shot counts, and Bell against the run with no measurements.
+6. the script stores Qivot's four made-up IQM quality-metric sets
+   (``tests/fixtures/iqm_quality_metrics/``, IQM-2) as snapshots of ``garnet``, and each
+   environment runs ``qivot snapshots``, ``snapshot show`` (text and ``--json``) on each,
+   ``snapshot compare`` of the first two with the Garnet footprint and the renumbered one
+   (with and without ``--allow-footprint-backend-mismatch``), ``snapshot compare-run``,
+   ``snapshot ages`` on a finalized and a not-finalized set, and ``qivot check`` with a value
+   check and an age check (summary, ``--json`` and ``--verbose`` where the command has them).
 
-Every output of step 5 must be byte-identical between the two environments, except the numpy
+Every output of steps 5 and 6 must be byte-identical between the two environments, except the numpy
 version a comparison's sampling floor records in ``rng`` (each environment records its own),
-and the store's bytes must not change during step 5. Offline: no network, no account. Run
+and the store's bytes must not change during the reads. Offline: no network, no account. Run
 from the checkout:
 
     .venv/bin/python scripts/check_cross_environment.py \\
@@ -43,13 +50,18 @@ BELL = ROOT / "examples" / "bell.py"
 CREDENTIAL_VARIABLES = ("IQM_TOKEN", "IQM_TOKENS_FILE", "IQM_SERVER_URL", "QISKIT_IBM_TOKEN")
 
 
+CHECK_EXIT_CODES = (0, 3, 4)
+"""``qivot check``: none met, a condition met, or none met with a check not evaluated."""
+
+
 def qivot(command: Path, store: Path, *args: str) -> str:
     env = {k: v for k, v in os.environ.items() if k not in CREDENTIAL_VARIABLES}
     env["QIVOT_HOME"] = str(store)
     out = subprocess.run(
         [str(command), *args], capture_output=True, text=True, env=env, check=False
     )
-    if out.returncode != 0:
+    expected = CHECK_EXIT_CODES if args[:1] == ("check",) else (0,)
+    if out.returncode not in expected:
         raise SystemExit(f"{command} {' '.join(args)} exited {out.returncode}:\n{out.stderr}")
     return out.stdout
 
@@ -141,6 +153,82 @@ def store_renumbered(store: Path, run_id: str) -> str:
     return renumbered.run_id
 
 
+IQM_SETS = ("set_a", "set_b", "set_invalid", "set_not_finalized")
+
+
+def store_iqm_sets(store: Path) -> list[str]:
+    """Store the made-up IQM sets, each captured one hour after it was finalized (or
+    created); their snapshot IDs. Uses the checkout's own code, which needs no IQM SDK."""
+    sys.path.insert(0, str(ROOT / "src"))
+    import json
+    from datetime import UTC, datetime, timedelta
+
+    from qivot.adapters.qiskit_iqm.observations import captured_quality_metrics
+    from qivot.services.snapshot_service import SnapshotService
+    from qivot.storage.snapshots import SqliteSnapshotRepository
+
+    sets = ROOT / "tests" / "fixtures" / "iqm_quality_metrics"
+    architecture = json.loads((sets / "garnet_architecture.json").read_text(encoding="utf-8"))
+    repository = SqliteSnapshotRepository(store / "qci.db")
+    ids: list[str] = []
+    try:
+        for name in IQM_SETS:
+            document = json.loads((sets / f"{name}.short.json").read_text(encoding="utf-8"))
+            when = document["end_timestamp"] or document["created_timestamp"]
+            captured = datetime.fromisoformat(when).astimezone(UTC) + timedelta(hours=1)
+            outcome = SnapshotService(repository).record(
+                captured_quality_metrics(
+                    document,
+                    architecture,
+                    quantum_computer="garnet",
+                    captured_at=captured,
+                    environment={"note": "made-up IQM quality-metric set"},
+                )
+            )
+            ids.append(outcome.snapshot.snapshot_id)
+    finally:
+        repository.close()
+    return ids
+
+
+def checks_file(directory: Path, footprint_run: str) -> Path:
+    path = directory / "iqm_checks.toml"
+    common = (
+        f'device = "garnet"\nfootprint_run = "{footprint_run}"\n'
+        'snapshot_max_age_hours = "no_limit"\n'
+    )
+    path.write_text(
+        'schema = "qivot.checks.1"\n\n'
+        '[[check]]\nname = "t1"\nkind = "calibration_value"\n'
+        + common
+        + 'parameter = "t1_time"\nunit = "s"\nwhen = "any_below"\nlimit = 2e-5\n\n'
+        '[[check]]\nname = "age"\nkind = "calibration_age"\n'
+        + common
+        + 'parameter = "t1_time"\nolder_than_hours = 24\n',
+        encoding="utf-8",
+    )
+    return path
+
+
+def iqm_snapshot_reads(
+    sets: list[str], garnet: str, renumbered: str, checks: Path
+) -> list[list[str]]:
+    a, b, _, not_finalized = sets
+    reads: list[list[str]] = [["snapshots"], ["snapshots", "--backend", "garnet"]]
+    for snapshot in sets:
+        reads += [["snapshot", "show", snapshot], ["snapshot", "show", snapshot, "--json"]]
+    as_of = ["--as-of", "2030-01-08T08:00:02+00:00"]
+    for extra in ([], ["--json"], ["--verbose"]):
+        for footprint in (garnet, renumbered):
+            compare = ["snapshot", "compare", a, b, "--footprint-run", footprint]
+            reads += [compare + extra, [*compare, "--allow-footprint-backend-mismatch", *extra]]
+        reads.append(["snapshot", "compare-run", garnet, b, *extra])
+        for snapshot in (b, not_finalized):
+            reads.append(["snapshot", "ages", snapshot, "--footprint-run", garnet, *as_of, *extra])
+        reads.append(["check", str(checks), *as_of, *extra])
+    return reads
+
+
 def digest(store: Path) -> str:
     return hashlib.sha256((store / "qci.db").read_bytes()).hexdigest()
 
@@ -171,6 +259,8 @@ def main() -> int:
         no_measurements = record(args.iqm, store, "iqm_fake_garnet", workloads["no_measurements"])
         iqm_runs += [asymmetric[1], registers[1], more_shots, no_measurements]
         ibm_runs += [asymmetric[0], registers[0]]
+        iqm_sets = store_iqm_sets(store)
+        checks = checks_file(Path(tmp), garnet[0])
         reads: list[list[str]] = [["runs"]]
         for run_id in (*iqm_runs, *ibm_runs):
             reads += [["show", run_id], ["show", run_id, "--json"]]
@@ -195,6 +285,7 @@ def main() -> int:
         for (baseline, candidate), observables in pairs:
             for extra in ([], ["--json"], ["--verbose"]):
                 reads.append(["compare", baseline, candidate, *observables, *extra])
+        reads += iqm_snapshot_reads(iqm_sets, garnet[0], renumbered, checks)
         before = digest(store)
         differ: list[list[str]] = []
         numpy_only: list[list[str]] = []
@@ -216,6 +307,7 @@ def main() -> int:
                 print("\n".join(f"         {line}" for line in list(diff)[:40]))
         unchanged = digest(store) == before
         print(f"IQM runs: {', '.join(iqm_runs)}; IBM runs: {', '.join(ibm_runs)}")
+        print(f"IQM snapshots (made up): {', '.join(iqm_sets)}")
         print(
             f"{len(reads) - len(differ)} of {len(reads)} reads identical in both environments, "
             f"{len(numpy_only)} of them except the numpy version a comparison records"

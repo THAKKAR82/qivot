@@ -2,7 +2,7 @@
 
 **Current step: Release 0.4.0 part 1 (section "Release 0.4.0"): done on branch
 `chore/release-0.4.0` (2027-01-01): prepared and rehearsed, with two byte-identical builds
-from `5fadcab`; not merged. Next: release 0.4.0 part 2 (the release build from `main` and the
+from `a364a12` after the `doctor` wording fix; not merged. Next: release 0.4.0 part 2 (the release build from `main` and the
 upload), which is the user's to approve; then the order after 0.4.0 (section "Order after
 0.4.0"), each step with its own design and approval. IQM-3, live read-only capture (section "IQM-3" below): done on branch
 `feat/iqm-3-live-capture` (2027-01-01): built and tested offline, the user's one live capture
@@ -2700,8 +2700,8 @@ Rehearsal (files in a temporary folder; not the release):
       `site/index.html` if it is still there, without editing `site/`.
 
 Results (2027-01-01; ADR 0009, "Release 0.4.0 part 1 rehearsal"): built twice from
-`5fadcab`, byte-identical: wheel `89829c1f…a798fa7dc`, sdist `5bb3f3be…ae8f` (in full in ADR
-0009); archive test 11 passed; `twine check --strict` passed; no device data, local path,
+`5fadcab`, byte-identical: wheel `89829c1f…a798fa7dc`, sdist `5bb3f3be…ae8f` (superseded:
+see the rebuild below); archive test 11 passed; `twine check --strict` passed; no device data, local path,
 account name or token. README commands from the wheel on Python 3.13.18 and 3.12.16 with the
 same exit codes (`snapshot capture --backend ibm_fez` not run: an IBM call); the IBM-IQM
 comparison equal in the `ibm`, `iqm` and core-only environments; the made-up IQM sets read
@@ -2711,6 +2711,21 @@ snapshots and same-provider comparison IDs unchanged; IBM-IQM pairs now under
 `qci.compare.v4`). 0.3.0 reads a 0.4.0 store without an error, with the limits the changelog
 states. Gates: ruff and mypy `--strict` in both environments, pytest 1726 passed (IBM) and
 1397 passed (IQM), the cross-environment script 108 of 108 identical.
+
+User answers of 2027-01-01 to the part 1 questions: (1) fix the `doctor` wording that says
+IBM's capture needs the `ibm` extra; (2) the changelog date stays 2027-01-01; (3) the
+website's "shared standard" step goes on the website list as a future idea, not a feature;
+`site/` is not edited.
+
+- [x] `qivot doctor` says that IBM's `snapshot capture` needs the `ibm` extra and does not
+      imply that `snapshot capture --provider iqm` does; the saved-IBM-account line says the
+      same (commit `a364a12`); tests updated; no other behavior change.
+- [x] Rebuilt twice from fresh clones of `a364a12` with the pinned tools, byte-identical:
+      wheel `e60439c7…e4fcbd6a8`, sdist `94415ea2…3bea8f68991` (in full in ADR 0009, "Release
+      0.4.0 part 1: rebuild after the doctor wording fix"); archive test 11 passed; `twine
+      check --strict` passed; clean installs of core, `ibm` and `iqm` on Python 3.12 and 3.13
+      with `doctor`, one run per provider and the IBM-IQM comparison, all exit 0. The upgrade
+      and reverse tests are not repeated: no store or comparison code changed.
 
 ## Deferred backlog (unplanned order)
 

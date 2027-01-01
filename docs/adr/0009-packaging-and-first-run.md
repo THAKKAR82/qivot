@@ -1628,7 +1628,9 @@ and the published 0.2.0 and 0.3.0 wheels, from PyPI only.
   `pip list` exactly the nine pinned packages; `pip check` clean. Run twice, each time from
   its own new clone and build environment, from commit
   `5fadcabf4a496f26ca8cce9ff2f1d68400889c13` (tree
-  `2e755b7dfadd0f56405c0588b1ed7aee1a65915a`). The two builds are byte-identical:
+  `2e755b7dfadd0f56405c0588b1ed7aee1a65915a`). The two builds are byte-identical.
+  **Superseded 2027-01-01** by the rebuild after the `doctor` wording fix (below): these two
+  files are not the release candidates.
   - `qivot-0.4.0-py3-none-any.whl`, 273988 bytes, SHA-256
     `89829c1fd73817979db9c98db2f365b12f2135e0819e80944218835a798fa7dc`
   - `qivot-0.4.0.tar.gz`, 240780 bytes, SHA-256
@@ -1752,10 +1754,51 @@ and the published 0.2.0 and 0.3.0 wheels, from PyPI only.
   `test_no_account_file_is_never_created` failed; reinstalling the editable package (no
   dependency change) fixed both. (3) `qivot doctor` in an environment with only the `iqm`
   extra says the `ibm` extra is needed by "qivot snapshot capture", although `snapshot
-  capture --provider iqm` is not; reported to the user, not changed. (4) `qivot run` leaves a
+  capture --provider iqm` is not; reported to the user, then fixed with the user's approval
+  (below). (4) `qivot run` leaves a
   `__pycache__` folder beside the workload file, because Python writes bytecode when it
   imports the workload; 0.3.0 does the same (checked), so the 0.3.0 record's "nothing was
   written in the working directory but the workload…" was not exact.
+
+### Release 0.4.0 part 1: rebuild after the doctor wording fix (2027-01-01)
+
+The user approved fixing finding 3 above (answers of 2027-01-01: the changelog date stays
+2027-01-01; the website's "shared standard" step is listed as a future idea). Same rules: no
+service call, token, upload, tag, push or merge.
+
+- **The fix (commit `a364a12`).** Text only, in `qivot doctor`: the `ibm` extra note now names
+  "qivot snapshot capture for IBM (--provider iqm needs the iqm extra instead)", and the
+  missing-account note says "qivot snapshot capture and backfill for IBM need an account saved
+  with QiskitRuntimeService.save_account (IQM uses no saved account)". Outcomes and exit
+  codes are unchanged. `tests/test_doctor.py` and `tests/iqm/test_iqm_environment.py` check
+  both texts; the changelog's 0.4.0 entry says so.
+- **Build, twice,** with the same script and pinned environment, each from its own fresh clone
+  of commit `a364a1207d90faf09f301dcedad9f315a1f20fdf` (tree
+  `5947ed937c6c8782740be7095eda3995b2fbe6e9`). The two builds are byte-identical:
+  - `qivot-0.4.0-py3-none-any.whl`, 274024 bytes, SHA-256
+    `e60439c7fb5b4b071adedd63a21cf054ae519785c397304367be905e4fcbd6a8`
+  - `qivot-0.4.0.tar.gz`, 240936 bytes, SHA-256
+    `94415ea2fe06f269ae8891f84ba2a23a9a77cb7ce927fc1a822e3bfea8f68991`
+
+  These replace the hashes of the rehearsal above (wheel `89829c1f…a798fa7dc`, sdist
+  `5bb3f3be…ae8f`), which are superseded.
+- **Checks on these files.** Archive test (`QIVOT_DIST_DIR`): 11 passed. `twine check
+  --strict`: passed for both. 113 and 115 members, the same kinds as above; the same scans
+  found the same results: only `.qci-live/` in `.gitignore`; none of the 4374 IBM and 88 IQM
+  fake values; of the made-up IQM sets only the set-type name `quality-metric-set` in code.
+- **Clean installs,** on Python 3.13.18 and 3.12.16, each in a cleared environment with a new
+  empty `HOME` and the per-user default store inside it, outside the repository: core, `ibm`
+  and `iqm` from the wheel, `qivot doctor` in each, `qivot run bell.py --backend fake_fez
+  --seed 7` in the `ibm` environment, `qivot run bell.py --backend iqm_fake_garnet --seed 7`
+  in the `iqm` environment, and `qivot compare fake_fez:latest iqm_fake_garnet:latest` (text
+  and `--json`) in all three. Every command exited 0. `doctor` showed the new texts (the `ibm`
+  extra note in the `iqm` and core environments, the account note in the `ibm` environment).
+  The comparison used `qci.compare.v4`; its JSON was equal in the three environments apart
+  from the recorded numpy version, with one `comparison_id` per session.
+- **Not repeated:** the README command run, the made-up IQM sets, the capture without a token,
+  the upgrade from 0.2.0 and 0.3.0, and 0.3.0 and 0.2.0 reading a 0.4.0 store. The fix
+  changes no store, record, comparison or capture code, only two `doctor` texts and the
+  changelog, so their results above hold for these files.
 
 ## Consequences
 

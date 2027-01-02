@@ -156,6 +156,12 @@ h3 { font-size: var(--fs-body); line-height: 1.25; }
 .hero-install { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin-top: 32px; padding: 6px 6px 6px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .hero-install code { overflow-x: auto; color: var(--ink); font: 500 15px/1.4 var(--mono); white-space: nowrap; scrollbar-width: none; }
 .install-prompt { color: var(--ink-3); user-select: none; }
+/* Provider switch in the install box: one command per extra, since the extras cannot share an environment. */
+.install-providers { display: flex; flex: none; gap: 2px; margin: 0 12px 0 -10px; padding: 2px; border-radius: 7px; background: var(--tint); }
+.install-providers button { height: 30px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: var(--ink-3); font: 500 12px var(--mono); letter-spacing: .04em; cursor: pointer; }
+.install-providers button:hover { color: var(--ink); }
+.install-providers button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+@media (max-width: 480px) { .hero-install { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "providers copy" "command command"; align-items: center; gap: 10px 0; width: 100%; padding: 6px 6px 12px; } .install-providers { grid-area: providers; margin: 0; } .hero-install .copy-button { grid-area: copy; justify-self: end; margin: 0; } .hero-install code { grid-area: command; padding: 0 6px; } }
 .copy-button { flex: none; height: 34px; margin-left: 12px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--tint); color: var(--ink-2); font: 500 13px var(--sans); }
 .copy-button:hover { color: var(--ink); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }

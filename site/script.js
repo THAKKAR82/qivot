@@ -44,6 +44,19 @@ desktopNav.addEventListener("change", (event) => {
   if (event.matches) setMenu(false);
 });
 
+// The provider switch in the hero sets the install command and what "Copy" copies.
+const installCommand = document.querySelector("[data-install-command]");
+const installCopy = document.querySelector(".hero-install .copy-button");
+const providerButtons = document.querySelectorAll(".install-providers [data-provider]");
+for (const button of providerButtons) {
+  button.addEventListener("click", () => {
+    const command = `pip install "qivot[${button.dataset.provider}]"`;
+    installCommand.textContent = command;
+    installCopy.dataset.copy = command;
+    for (const other of providerButtons) other.setAttribute("aria-pressed", String(other === button));
+  });
+}
+
 // "Copy" on the install command shows "Copied" for 1.5 s.
 const copyStatus = document.querySelector("[data-copy-status]");
 for (const button of document.querySelectorAll(".copy-button")) {

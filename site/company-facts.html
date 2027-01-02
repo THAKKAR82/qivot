@@ -47,7 +47,7 @@
               { "@type": "Question", "name": "What does Qivot do?", "acceptedAnswer": { "@type": "Answer", "text": "Qivot records each run of a quantum program: the code, the compiler settings, the physical qubits, the calibration and the results. It compares two runs section by section and calculates how large a difference chance alone produces." } },
               { "@type": "Question", "name": "Does Qivot use quantum machine time?", "acceptedAnswer": { "@type": "Answer", "text": "No. Qivot runs workloads on local simulators and reads published calibration data. Nothing it does today uses time on a quantum computer." } },
               { "@type": "Question", "name": "Which quantum providers does Qivot support?", "acceptedAnswer": { "@type": "Answer", "text": "IBM Quantum and IQM, through Qiskit. Workloads run on local simulators of IBM devices and on IQM's simulated devices. The core of Qivot does not depend on one provider." } },
-              { "@type": "Question", "name": "Is Qivot free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Qivot is open source under the Apache License 2.0. Install it with pip install \"qivot[ibm]\"." } },
+              { "@type": "Question", "name": "Is Qivot free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Qivot is open source under the Apache License 2.0. Install it with pip install \"qivot[ibm]\" for IBM or pip install \"qivot[iqm]\" for IQM." } },
               { "@type": "Question", "name": "Can quantum vendors build this themselves?", "acceptedAnswer": { "@type": "Answer", "text": "For their own machines, yes. A vendor cannot give a neutral comparison of its machines against a competitor's. Qivot does not sell or recommend machines." } }
             ]
           }
@@ -166,7 +166,7 @@
           <h3>Will error correction make this unnecessary?</h3>
           <p>No. Error correction moves the problem. Decoders can rely on calibration data that goes out of date, and teams still need to track logical error rates over time.</p>
           <h3>Is Qivot free?</h3>
-          <p>Yes. Qivot is open source under the Apache License 2.0. <a href="./docs.html#install">Install it</a> with <code>pip install "qivot[ibm]"</code>.</p>
+          <p>Yes. Qivot is open source under the Apache License 2.0. <a href="./docs.html#install">Install it</a> with <code>pip install "qivot[ibm]"</code> for IBM or <code>pip install "qivot[iqm]"</code> for IQM.</p>
         </div>
       </section>
 

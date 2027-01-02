@@ -305,7 +305,7 @@ qivot compare 'latest~1' latest --observable ghz=00000,11111 --observable all_ze
 
           <section id="snapshots">
             <h2>Calibration snapshots</h2>
-            <p>A snapshot is the calibration document a device publishes, stored as an immutable record next to your runs. Reading it runs nothing on the device. Capturing needs an IBM Quantum account, free or paid. Save it once in an interactive Python session, so the token stays out of your shell history:</p>
+            <p>A snapshot is the calibration document a device publishes, stored as an immutable record next to your runs. Reading it runs nothing on the device. Capturing from IBM needs an IBM Quantum account, free or paid. For IQM devices, see <a href="#iqm-live">Live IQM quality metrics</a>. Save it once in an interactive Python session, so the token stays out of your shell history:</p>
             <div class="code" data-lang="python"><pre><code><span class="k">from</span> qiskit_ibm_runtime <span class="k">import</span> QiskitRuntimeService
 
 QiskitRuntimeService.save_account(token=<span class="s">"..."</span>, instance=<span class="s">"..."</span>, name=<span class="s">"default-ibm-quantum-platform"</span>)</code></pre></div>

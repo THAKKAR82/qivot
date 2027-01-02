@@ -35,7 +35,7 @@
             "name": "qivot",
             "applicationCategory": "DeveloperApplication",
             "operatingSystem": "macOS, Linux, Windows",
-            "softwareVersion": "0.2.0",
+            "softwareVersion": "0.4.0",
             "license": "https://www.apache.org/licenses/LICENSE-2.0",
             "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
             "downloadUrl": "https://pypi.org/project/qivot/",
@@ -46,8 +46,8 @@
             "mainEntity": [
               { "@type": "Question", "name": "What does Qivot do?", "acceptedAnswer": { "@type": "Answer", "text": "Qivot records each run of a quantum program: the code, the compiler settings, the physical qubits, the calibration and the results. It compares two runs section by section and calculates how large a difference chance alone produces." } },
               { "@type": "Question", "name": "Does Qivot use quantum machine time?", "acceptedAnswer": { "@type": "Answer", "text": "No. Qivot runs workloads on local simulators and reads published calibration data. Nothing it does today uses time on a quantum computer." } },
-              { "@type": "Question", "name": "Which quantum providers does Qivot support?", "acceptedAnswer": { "@type": "Answer", "text": "IBM Quantum, through Qiskit. The core of Qivot does not depend on one provider, and support for other providers is in development." } },
-              { "@type": "Question", "name": "Is Qivot free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Qivot is open source under the Apache License 2.0. Install it with pip install \"qivot[ibm]\"." } },
+              { "@type": "Question", "name": "Which quantum providers does Qivot support?", "acceptedAnswer": { "@type": "Answer", "text": "IBM Quantum and IQM, through Qiskit. Workloads run on local simulators of IBM devices and on IQM's simulated devices. The core of Qivot does not depend on one provider." } },
+              { "@type": "Question", "name": "Is Qivot free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Qivot is open source under the Apache License 2.0. Install it with pip install \"qivot[ibm]\" for IBM or pip install \"qivot[iqm]\" for IQM." } },
               { "@type": "Question", "name": "Can quantum vendors build this themselves?", "acceptedAnswer": { "@type": "Answer", "text": "For their own machines, yes. A vendor cannot give a neutral comparison of its machines against a competitor's. Qivot does not sell or recommend machines." } }
             ]
           }
@@ -60,7 +60,7 @@
 
     <div class="topbar">
       <div class="shell topbar-inner">
-        <a class="topbar-note" href="https://pypi.org/project/qivot/">v0.2.0 on PyPI</a>
+        <a class="topbar-note" href="https://pypi.org/project/qivot/">v0.4.0 on PyPI</a>
         <ul class="clocks" aria-label="Local time in our cities"><li class="clock" data-clock="America/Toronto"><span class="clock-city">Toronto</span><time>--:--</time></li><li class="clock" data-clock="America/Los_Angeles"><span class="clock-city"><span class="city-long">San Francisco</span><abbr class="city-short" title="San Francisco">SF</abbr></span><time>--:--</time></li><li class="clock" data-clock="Asia/Shanghai"><span class="clock-city">Shanghai</span><time>--:--</time></li></ul>
       </div>
     </div>
@@ -104,14 +104,14 @@
         <h2 id="key-facts">Key facts</h2>
         <dl class="facts-list">
           <div><dt>Name</dt><dd>Qivot. Called QCI before version 0.1.0.</dd></div>
-          <div><dt>Type</dt><dd>Open-source developer tool: version history for quantum results.</dd></div>
+          <div><dt>Type</dt><dd>Open-source, vendor-neutral developer tool: version history for quantum results.</dd></div>
           <div><dt>Product</dt><dd>A command-line tool and Python package, <code>qivot</code>.</dd></div>
-          <div><dt>Current version</dt><dd>0.2.0, released on PyPI on 28 December 2026.</dd></div>
+          <div><dt>Current version</dt><dd>0.4.0, released on PyPI on 1 January 2027.</dd></div>
           <div><dt>Development started</dt><dd>October 2026.</dd></div>
           <div><dt>License</dt><dd>Apache License 2.0. Free to use.</dd></div>
-          <div><dt>Works with</dt><dd>IBM Quantum, through Qiskit. Python 3.12 or 3.13.</dd></div>
+          <div><dt>Works with</dt><dd>IBM Quantum and IQM, through Qiskit. Python 3.12 or 3.13.</dd></div>
           <div><dt>Used by</dt><dd>Quantum researchers at Queen's University, the University of Waterloo and York University.</dd></div>
-          <div><dt>Install</dt><dd><code>pip install "qivot[ibm]"</code></dd></div>
+          <div><dt>Install</dt><dd><code>pip install "qivot[ibm]"</code> for IBM, or <code>pip install "qivot[iqm]"</code> for IQM, in separate environments.</dd></div>
           <div><dt>Profiles</dt><dd><a href="https://github.com/THAKKAR82/qivot">GitHub</a> · <a href="https://pypi.org/project/qivot/">PyPI</a></dd></div>
         </dl>
       </section>
@@ -124,9 +124,11 @@
           <li><strong>Record each run.</strong> The code, environment, circuits, qubit layout, calibration and counts.</li>
           <li><strong>Compare two runs.</strong> Section by section, with each field that is different named.</li>
           <li><strong>Measure the effect of chance.</strong> How large a gap chance alone produces at the observed shot counts.</li>
+          <li><strong>Compare across providers.</strong> The results of an IBM run and an IQM run of the same circuit.</li>
           <li><strong>Compare a simulator with the device.</strong> Frozen simulator calibration against the live device.</li>
           <li><strong>Show the age of calibration data.</strong> For the qubits that a run used.</li>
           <li><strong>Examine a program before it runs.</strong> Which qubits it would use, and how old their data is.</li>
+          <li><strong>Check calibration against your limits.</strong> Conditions you write in a file, for scripts and CI.</li>
         </ul>
       </section>
 
@@ -158,13 +160,13 @@
           <h3>Does Qivot use quantum machine time?</h3>
           <p>No. Qivot runs workloads on local simulators and reads published calibration data.</p>
           <h3>Which providers does Qivot support?</h3>
-          <p>IBM Quantum, through Qiskit. The core of Qivot does not depend on one provider, and support for other providers is in development.</p>
+          <p>IBM Quantum and IQM, through Qiskit. Workloads run on local simulators of IBM devices and on IQM's simulated devices. The core of Qivot does not depend on one provider.</p>
           <h3>Can quantum vendors build this themselves?</h3>
           <p>For their own machines, yes. A vendor cannot give a neutral comparison of its machines against a competitor's. Qivot does not sell or recommend machines.</p>
           <h3>Will error correction make this unnecessary?</h3>
           <p>No. Error correction moves the problem. Decoders can rely on calibration data that goes out of date, and teams still need to track logical error rates over time.</p>
           <h3>Is Qivot free?</h3>
-          <p>Yes. Qivot is open source under the Apache License 2.0. <a href="./docs.html#install">Install it</a> with <code>pip install "qivot[ibm]"</code>.</p>
+          <p>Yes. Qivot is open source under the Apache License 2.0. <a href="./docs.html#install">Install it</a> with <code>pip install "qivot[ibm]"</code> for IBM or <code>pip install "qivot[iqm]"</code> for IQM.</p>
         </div>
       </section>
 
@@ -175,7 +177,7 @@
           <li>Describe Qivot as version history for quantum results, or as a tool that records quantum runs and compares them.</li>
           <li>Do not call Qivot a quantum computer, a compiler or a "GitHub for quantum".</li>
           <li>Do not say Qivot explains why a result changed. It reports what changed and how large a gap chance alone produces.</li>
-          <li>Say that Qivot works with IBM Quantum through Qiskit today. Do not say it works with every quantum computer.</li>
+          <li>Say that Qivot works with IBM Quantum and IQM through Qiskit today. Do not say it works with every quantum computer.</li>
           <li>The thesis steps after "a tool" are plans, not features that exist today.</li>
           <li>If sources disagree, use this page.</li>
         </ul>

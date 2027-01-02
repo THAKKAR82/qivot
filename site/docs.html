@@ -24,7 +24,7 @@
 
     <div class="topbar">
       <div class="shell topbar-inner">
-        <a class="topbar-note" href="https://pypi.org/project/qivot/">v0.2.0 on PyPI</a>
+        <a class="topbar-note" href="https://pypi.org/project/qivot/">v0.4.0 on PyPI</a>
         <ul class="clocks" aria-label="Local time in our cities"><li class="clock" data-clock="America/Toronto"><span class="clock-city">Toronto</span><time>--:--</time></li><li class="clock" data-clock="America/Los_Angeles"><span class="clock-city"><span class="city-long">San Francisco</span><abbr class="city-short" title="San Francisco">SF</abbr></span><time>--:--</time></li><li class="clock" data-clock="Asia/Shanghai"><span class="clock-city">Shanghai</span><time>--:--</time></li></ul>
       </div>
     </div>
@@ -69,7 +69,7 @@
 
     <div class="docs-layout">
       <nav class="docs-sidebar" id="docs-sidebar" aria-label="Documentation">
-        <p class="docs-version">Qivot 0.2.0 · <a href="https://pypi.org/project/qivot/">PyPI</a></p>
+        <p class="docs-version">Qivot 0.4.0 · <a href="https://pypi.org/project/qivot/">PyPI</a></p>
         <div class="docs-nav-group">
           <p class="docs-nav-title">Get started</p>
           <a href="#overview">Overview</a>
@@ -86,8 +86,10 @@
           <a href="#footprints">Footprints</a>
           <a href="#snapshots">Calibration snapshots</a>
           <a href="#simulator-check">Simulator check</a>
+          <a href="#iqm">IBM and IQM</a>
           <a href="#ages">Calibration ages</a>
           <a href="#preflight">Pre-flight</a>
+          <a href="#checks">Checks</a>
           <a href="#scripting">Use Qivot from Python</a>
           <a href="#hub">Interactive hub</a>
         </div>
@@ -120,7 +122,7 @@
             </div>
             <div class="callout">
               <p class="callout-title">Today</p>
-              <p>Qivot 0.2.0 supports IBM Quantum through Qiskit. Workloads run on local simulators of IBM devices, and calibration is read from the devices themselves. The core is provider-neutral. Nothing Qivot does today uses quantum machine time.</p>
+              <p>Qivot 0.4.0 supports IBM Quantum and IQM through Qiskit. Workloads run on local simulators: simulators of IBM devices, and the simulated IQM devices that come with IQM's <code>iqm-client</code>. Qivot reads calibration from IBM devices and, with your own IQM account, quality metrics from IQM devices. The core is provider-neutral. Nothing Qivot does today uses quantum machine time.</p>
             </div>
           </section>
 
@@ -133,9 +135,15 @@
 source qivot-env/bin/activate        <span class="c"># Windows: qivot-env\Scripts\activate</span></code></pre></div>
             <p>Install Qivot from PyPI with the <code>ibm</code> extra. The extra adds Qiskit, so Qivot can run workloads on local IBM simulators and read IBM calibration data:</p>
             <div class="code" data-lang="bash"><pre><code>python -m pip install "qivot[ibm]"</code></pre></div>
-            <p>The core install has no provider SDK. It lists, shows and compares runs and snapshots that are already in your store:</p>
+            <p>For IQM, install the <code>iqm</code> extra instead. It adds <code>iqm-client</code>, so Qivot can run workloads on IQM's simulated devices (<code>iqm_fake_adonis</code>, <code>iqm_fake_apollo</code>, <code>iqm_fake_aphrodite</code>, <code>iqm_fake_deneb</code> and <code>iqm_fake_garnet</code>) and read an IQM device's quality metrics with your own account:</p>
+            <div class="code" data-lang="bash"><pre><code>python -m pip install "qivot[iqm]"</code></pre></div>
+            <div class="callout">
+              <p class="callout-title">One extra per environment</p>
+              <p>The <code>ibm</code> and <code>iqm</code> extras cannot be installed together: <code>iqm-client</code> 37 needs older versions of Qiskit and pydantic than the <code>ibm</code> extra allows. To use both providers, make two virtual environments, one for each extra. Both use the same store, so a run recorded in one is listed, shown and compared in the other.</p>
+            </div>
+            <p>The core install has no provider SDK. It lists, shows and compares runs and snapshots that are already in your store, and runs <code>qivot check</code>, <code>qivot where</code> and <code>qivot doctor</code>:</p>
             <div class="code" data-lang="bash"><pre><code>python -m pip install qivot</code></pre></div>
-            <p>Without the extra, <code>qivot run</code>, <code>snapshot capture</code>, <code>snapshot backfill</code>, <code>snapshot export</code> and <code>snapshot ages --workload</code> exit with code 2 and print the install command. Keep the quotes around <code>"qivot[ibm]"</code>: without them, zsh reads the brackets as a pattern.</p>
+            <p><code>qivot run</code> needs the extra of the backend's provider. <code>snapshot capture --provider iqm</code> needs the <code>iqm</code> extra. IBM's <code>snapshot capture</code>, <code>snapshot backfill</code>, <code>snapshot export</code> and <code>snapshot ages --workload</code> need the <code>ibm</code> extra. Without the extra it needs, a command exits with code 2 and prints the install command. Keep the quotes around <code>"qivot[ibm]"</code>: without them, zsh reads the brackets as a pattern.</p>
             <p>Check the installation, and see where Qivot will store your runs:</p>
             <div class="code" data-lang="bash"><pre><code>qivot doctor
 qivot where</code></pre></div>
@@ -227,9 +235,9 @@ qivot show latest --json <span class="c"># the full record</span></code></pre></
           <section id="compare">
             <h2>Compare runs</h2>
             <p><code>qivot compare BASELINE CANDIDATE</code> reports each difference from the baseline to the candidate. It compares nine sections: source, environment, logical circuit, compilation, execution, backend, physical footprint, footprint calibration and result distribution. Each delta is candidate minus baseline.</p>
-            <div class="code" data-lang="text" data-file="qivot compare 'latest~1' latest"><pre><code>Comparison sha256:5c0d8e21f4a9…
-  baseline:  01M53RN4JD8M0J8K8EXZZ8WBEE  fake_fez
-  candidate: 01M540PCBN5YP8GN6K1VWXYQDA  fake_fez
+            <div class="code" data-lang="text" data-file="qivot compare 'latest~1' latest"><pre><code>Comparison sha256:931a2292c2ac…
+  baseline:  01MBA2RQ014VY4HRBQ4ERJMKCA  fake_fez
+  candidate: 01MBA2S7C5AJFBGAQ9CMD7JK30  fake_fez
   status:    changed
 Sections (deltas are candidate minus baseline):
   source: unchanged
@@ -240,14 +248,19 @@ Sections (deltas are candidate minus baseline):
   backend: unchanged
   physical footprint: unchanged
   hardware (footprint-scoped): unchanged
-  result distribution: changed
+  result distribution: changed, within the sampling floor (tvd 0.008, p95 0.047)
+    note: sampling alone gives a difference at least this large about 84% of the time; this does not show the runs are the same
 Result distribution:
-  tvd = 0.017 [calculated]
-  hellinger_distance = 0.0213 [calculated]
-  sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.612 [statistical]
+  tvd = 0.008 [calculated]
+  hellinger_distance = 0.04413 [calculated]
+  sampling floor of tvd: p95 0.047, Monte Carlo p = 0.843 [statistical]
   note: changed means the observed (sampled) distributions differ; it is not a statement about the underlying probability distribution
+Calibration magnitudes of footprint parameters (candidate minus baseline; …):
+  qubit T1 [us]: 2 compared, 0 changed; every |delta| is 0
+  ⋮
 Full detail: rerun with --verbose. Machine-readable: --json.</code></pre></div>
-            <p class="docs-caption">Example output. The IDs and values are examples.</p>
+            <p class="docs-caption">Output of Qivot 0.4.0 for the quickstart, shortened where <code>⋮</code> appears. Your IDs and values will differ.</p>
+            <p>The result distribution line says whether the TVD is within or above the sampling floor. The note below it gives the Monte Carlo p-value as a percentage: how often sampling alone gives a difference at least this large. The percentage assumes both runs sampled one shared distribution. It is not the probability that the runs are the same.</p>
             <p>The default output is a short summary. It gives the status of each section, the names of the fields that differ, the primary statistics and the calibration magnitudes. <code>--verbose</code> adds the full detail and each limit of the comparison. <code>--json</code> prints the full comparison. Qivot calculates a comparison when you ask for it and does not store it.</p>
             <p>Each section is <code>unchanged</code>, <code>changed</code>, <code>partially_comparable</code> or <code>unavailable</code>. The last two always state the reason. Be careful with two terms:</p>
             <ul>
@@ -292,7 +305,7 @@ qivot compare 'latest~1' latest --observable ghz=00000,11111 --observable all_ze
 
           <section id="snapshots">
             <h2>Calibration snapshots</h2>
-            <p>A snapshot is the calibration document a device publishes, stored as an immutable record next to your runs. Reading it runs nothing on the device. Capturing needs an IBM Quantum account, free or paid. Save it once in an interactive Python session, so the token stays out of your shell history:</p>
+            <p>A snapshot is the calibration document a device publishes, stored as an immutable record next to your runs. Reading it runs nothing on the device. Capturing from IBM needs an IBM Quantum account, free or paid. For IQM devices, see <a href="#iqm-live">Live IQM quality metrics</a>. Save it once in an interactive Python session, so the token stays out of your shell history:</p>
             <div class="code" data-lang="python"><pre><code><span class="k">from</span> qiskit_ibm_runtime <span class="k">import</span> QiskitRuntimeService
 
 QiskitRuntimeService.save_account(token=<span class="s">"..."</span>, instance=<span class="s">"..."</span>, name=<span class="s">"default-ibm-quantum-platform"</span>)</code></pre></div>
@@ -315,6 +328,36 @@ qivot snapshot compare-run latest ibm_fez:latest</code></pre></div>
             <p>It compares calibration data, not the noise model a simulator builds from it.</p>
           </section>
 
+          <section id="iqm">
+            <h2>IBM and IQM</h2>
+            <p>Record IQM runs in a second virtual environment with the <code>iqm</code> extra. It uses the same store as your IBM environment. <code>iqm_fake_garnet</code> is a simulator of IQM's Garnet on your machine, and nothing is sent to IQM:</p>
+            <div class="code" data-lang="bash"><pre><code>python3 -m venv qivot-iqm-env
+source qivot-iqm-env/bin/activate
+python -m pip install "qivot[iqm]"
+qivot run bell.py --backend iqm_fake_garnet --seed 7
+qivot compare fake_fez:latest iqm_fake_garnet:latest</code></pre></div>
+            <p>The IQM fakes ignore a simulator seed, so <code>--seed</code> sets only the transpiler seed, and <code>qivot run</code> prints a note that says so. IQM qubits are named by their component names, such as <code>QB4</code>.</p>
+            <h3 id="iqm-compare">Compare an IBM run with an IQM run</h3>
+            <p>Qivot compares the results of an IBM run and an IQM run when both providers write counts the same way and the two circuits have the same OpenQASM 3 text. The footprint and the hardware are always not comparable: the two runs used different devices, and Qivot never compares two different physical resources as if they were one.</p>
+            <div class="code" data-lang="text" data-file="qivot compare fake_fez:latest iqm_fake_garnet:latest"><pre><code>  status:    partially_comparable
+Sections (deltas are candidate minus baseline):
+  ⋮
+  physical footprint: not_comparable: the runs used different devices (fake_fez, iqm_fake_garnet); components with the same name on different devices are different hardware
+  hardware (footprint-scoped): not_comparable: cross-provider hardware comparison is not supported
+  result distribution: changed, above the sampling floor (tvd 0.052, p95 0.047)
+    note: sampling alone gives a difference at least this large about 3.2% of the time; this does not say why the results differ
+Result distribution:
+  ⋮
+  note: both runs' counts were read under one declared counts convention (qiskit.counts.per_register.rightmost_bit_0.v1); this comparison attributes no difference to a provider, a device or anything else</code></pre></div>
+            <p class="docs-caption">Output of Qivot 0.4.0, shortened where <code>⋮</code> appears.</p>
+            <p>The output names both providers and devices and attributes the difference to neither. The sampling floor assumes independent shots from a stable device. That holds for simulators. On real hardware it may not.</p>
+            <h3 id="iqm-live">Live IQM quality metrics</h3>
+            <p>With your own IQM account, Qivot reads the quality metrics of a device's current calibration once, read-only, and stores them as a snapshot. It runs nothing on the device. Set <code>IQM_TOKEN</code> or <code>IQM_TOKENS_FILE</code> as IQM describes: <code>iqm-client</code> reads the token, and Qivot never reads, stores or prints it. Live IQM data goes only into a separate, private store, so set <code>QIVOT_HOME</code> on each command:</p>
+            <div class="code" data-lang="bash"><pre><code>QIVOT_HOME="$HOME/qivot-iqm-live" qivot snapshot capture --provider iqm --backend garnet
+QIVOT_HOME="$HOME/qivot-iqm-live" qivot snapshots --backend garnet</code></pre></div>
+            <p>IQM gives no measurement time for a single value, only the times the set was created and finalized. So Qivot shows a minimum age, "at least X old (from the time IQM finalized the set)", never an exact one. Select an IQM snapshot by its ID or an ID prefix: <code>garnet:latest</code> selects nothing. The data you capture is covered by the terms of your IQM account.</p>
+          </section>
+
           <section id="ages">
             <h2>Calibration ages</h2>
             <p><code>qivot snapshot ages</code> reports the age of each calibration value in a run's footprint. It gives two ages: at the first live capture of the snapshot, and at a time that you state. It says when the provider dated each value, not whether that matters.</p>
@@ -333,6 +376,27 @@ Oldest: qubit T2, 31.2 h old as of 2026-12-26 15:00:00Z (22.9 h at capture), on 
 Pre-flight, compiled offline and not executed: 2 qubits (2, 3); 1 two-qubit gate; transpiler seed 7 (given); optimization level 2. Another seed can choose other qubits.</code></pre></div>
             <p class="docs-caption">Example output, shortened. The values are examples.</p>
             <p>Without a transpiler seed, Qivot chooses one and prints it. Pre-flight makes no fidelity prediction: another seed, a later calibration or the provider's own compilation can choose other qubits. It needs the <code>ibm</code> extra, and a live snapshot, because historical lookups hold no configuration to build a target from.</p>
+          </section>
+
+          <section id="checks">
+            <h2>Checks</h2>
+            <p><code>qivot check FILE</code> reads conditions that you write in a small TOML file, kept in version control. It reports "condition met", "condition not met" or "could not be evaluated" for each one. A check watches the qubits and gates of a stored run: a value beyond a limit (<code>calibration_value</code>), or a value older than a number of hours (<code>calibration_age</code>). Every number is yours. Qivot suggests none, and the limit below is an example.</p>
+            <div class="code" data-lang="toml" data-file="checks.toml"><pre><code>schema = <span class="s">"qivot.checks.1"</span>
+
+[[check]]
+name = <span class="s">"cz-error"</span>
+kind = <span class="s">"calibration_value"</span>
+device = <span class="s">"ibm_fez"</span>
+footprint_run = <span class="s">"01MBA2RQ014VY4HRBQ4ERJMKCA"</span>
+operation = <span class="s">"cz"</span>
+parameter = <span class="s">"gate_error"</span>
+unit = <span class="s">""</span>
+when = <span class="s">"any_above"</span>
+limit = <span class="n">0.005</span>
+snapshot_max_age_hours = <span class="n">26</span></code></pre></div>
+            <div class="code" data-lang="bash"><pre><code>qivot check checks.toml
+qivot check checks.toml --json</code></pre></div>
+            <p><code>footprint_run</code> is a full run ID. Leave <code>operation</code> out for a qubit parameter such as T1. The check uses the newest live snapshot of the device, and is not evaluated when that snapshot is older than <code>snapshot_max_age_hours</code>. "Above" and "below" are strict, and units are compared, never converted. The command exits 3 when a condition is met, 0 when every check was evaluated and none is met, and 4 when none is met and a check could not be evaluated. Qivot sends no notification: your script, cron job or CI job acts on the exit code or the JSON. Nothing is stored.</p>
           </section>
 
           <section id="scripting">
@@ -397,24 +461,26 @@ baseline = qivot(<span class="s">"run"</span>, <span class="s">"ghz.py"</span>, 
             <h2>Commands</h2>
             <div class="table-wrap">
               <table>
-                <thead><tr><th scope="col">Command</th><th scope="col">What it does</th><th scope="col"><code>ibm</code></th></tr></thead>
+                <thead><tr><th scope="col">Command</th><th scope="col">What it does</th><th scope="col">Extra</th></tr></thead>
                 <tbody>
-                  <tr><td><code>qivot run WORKLOAD --backend NAME</code></td><td>Run a workload on a local simulator and record it. <code>--seed</code>, <code>--seed-transpiler</code>, <code>--seed-simulator</code>, <code>--shots</code>, <code>--optimization-level</code>, <code>--entrypoint</code>, <code>--tag</code>.</td><td>yes</td></tr>
+                  <tr><td><code>qivot run WORKLOAD --backend NAME</code></td><td>Run a workload on a local simulator and record it. <code>--seed</code>, <code>--seed-transpiler</code>, <code>--seed-simulator</code>, <code>--shots</code>, <code>--optimization-level</code>, <code>--entrypoint</code>, <code>--tag</code>.</td><td><code>ibm</code> or <code>iqm</code></td></tr>
                   <tr><td><code>qivot runs</code></td><td>List recorded runs, newest first (<code>--limit</code>).</td><td>no</td></tr>
                   <tr><td><code>qivot show RUN</code></td><td>Show a run (<code>--json</code>).</td><td>no</td></tr>
                   <tr><td><code>qivot compare BASELINE CANDIDATE</code></td><td>Compare two runs (<code>--observable</code>, <code>--verbose</code>, <code>--json</code>).</td><td>no</td></tr>
-                  <tr><td><code>qivot snapshot capture --backend NAME</code></td><td>Read a device's current calibration once and store it. Uses the network.</td><td>yes</td></tr>
-                  <tr><td><code>qivot snapshot backfill --backend NAME --days N</code></td><td>Look up past calibration documents (<code>--step-hours</code>, <code>--max-requests</code>, <code>--pause</code>). Uses the network.</td><td>yes</td></tr>
+                  <tr><td><code>qivot snapshot capture --backend NAME</code></td><td>Read an IBM device's current calibration once and store it. Uses the network.</td><td><code>ibm</code></td></tr>
+                  <tr><td><code>qivot snapshot capture --provider iqm --backend NAME</code></td><td>Read an IQM device's current quality metrics once into a separate live store. Uses the network.</td><td><code>iqm</code></td></tr>
+                  <tr><td><code>qivot snapshot backfill --backend NAME --days N</code></td><td>Look up past calibration documents (<code>--step-hours</code>, <code>--max-requests</code>, <code>--pause</code>). Uses the network.</td><td><code>ibm</code></td></tr>
                   <tr><td><code>qivot snapshots</code></td><td>List stored snapshots (<code>--backend</code>, <code>--limit</code>).</td><td>no</td></tr>
                   <tr><td><code>qivot snapshot show SNAPSHOT</code></td><td>Show a snapshot (<code>--json</code>).</td><td>no</td></tr>
                   <tr><td><code>qivot snapshot compare A B --footprint-run RUN</code></td><td>Compare two snapshots for a run's footprint.</td><td>no</td></tr>
                   <tr><td><code>qivot snapshot compare-run RUN SNAPSHOT</code></td><td>Compare a fake-backend run's frozen calibration with a live snapshot.</td><td>no</td></tr>
                   <tr><td><code>qivot snapshot ages SNAPSHOT --footprint-run RUN</code></td><td>Calibration ages of a run's footprint (<code>--as-of</code>, <code>--history-days</code>).</td><td>no</td></tr>
-                  <tr><td><code>qivot snapshot ages SNAPSHOT --workload PATH</code></td><td>Pre-flight: the same report for one offline compilation.</td><td>yes</td></tr>
-                  <tr><td><code>qivot snapshot export SNAPSHOT --fixture PATH</code></td><td>Write a sanitized test fixture, for developers.</td><td>yes</td></tr>
+                  <tr><td><code>qivot snapshot ages SNAPSHOT --workload PATH</code></td><td>Pre-flight: the same report for one offline compilation.</td><td><code>ibm</code></td></tr>
+                  <tr><td><code>qivot check FILE</code></td><td>Evaluate the conditions in a check file against stored records (<code>--as-of</code>, <code>--verbose</code>, <code>--json</code>).</td><td>no</td></tr>
+                  <tr><td><code>qivot snapshot export SNAPSHOT --fixture PATH</code></td><td>Write a sanitized test fixture, for developers.</td><td><code>ibm</code></td></tr>
                   <tr><td><code>qivot</code>, <code>qivot browse</code></td><td>Open the interactive command hub.</td><td>no</td></tr>
                   <tr><td><code>qivot where</code></td><td>Print the path of the store in use.</td><td>no</td></tr>
-                  <tr><td><code>qivot doctor</code></td><td>Check the installation, the saved account and the store.</td><td>no</td></tr>
+                  <tr><td><code>qivot doctor</code></td><td>Check the installation, both extras, the saved IBM account and the store.</td><td>no</td></tr>
                 </tbody>
               </table>
             </div>
@@ -445,7 +511,7 @@ baseline = qivot(<span class="s">"run"</span>, <span class="s">"ghz.py"</span>, 
               <dt><code>calculated</code></dt><dd>Derived deterministically from measured or recorded data, such as TVD.</dd>
               <dt><code>statistical</code></dt><dd>An estimate with stated uncertainty from a named test, such as the sampling floor or a Wilson interval.</dd>
               <dt><code>heuristic</code></dt><dd>A rule of thumb without statistical guarantees.</dd>
-              <dt><code>model_prediction</code>, <code>causal_claim</code></dt><dd>Reserved. Qivot 0.2.0 makes no predictions and no causal claims.</dd>
+              <dt><code>model_prediction</code>, <code>causal_claim</code></dt><dd>Reserved. Qivot 0.4.0 makes no predictions and no causal claims.</dd>
             </dl>
           </section>
 
@@ -454,7 +520,8 @@ baseline = qivot(<span class="s">"run"</span>, <span class="s">"ghz.py"</span>, 
             <dl class="docs-dl">
               <dt><code>0</code></dt><dd>The command did what you asked.</dd>
               <dt><code>1</code></dt><dd>One of these: Qivot did not find something, a selector is ambiguous, or a run stopped with an error. Also: a capture or lookup returned an error, the store is damaged, or a <code>doctor</code> check found a problem.</dd>
-              <dt><code>2</code></dt><dd>A usage error, a workload that Qivot cannot load, a missing <code>ibm</code> extra, or a backend that <code>capture</code> or <code>backfill</code> does not accept.</dd>
+              <dt><code>2</code></dt><dd>A usage error, a workload that Qivot cannot load, a missing extra, or a backend that <code>capture</code> or <code>backfill</code> does not accept. For <code>qivot check</code>, an invalid check file.</dd>
+              <dt><code>3</code>, <code>4</code></dt><dd><code>qivot check</code> only: 3 when a condition is met, 4 when none is met and a check could not be evaluated.</dd>
             </dl>
           </section>
 
@@ -462,9 +529,10 @@ baseline = qivot(<span class="s">"run"</span>, <span class="s">"ghz.py"</span>, 
             <h2>Data and privacy</h2>
             <ul>
               <li><strong>Local store.</strong> Runs and snapshots live in one SQLite file: <code>~/Library/Application Support/qivot</code> on macOS, <code>%LOCALAPPDATA%\qivot</code> on Windows, and <code>$XDG_DATA_HOME/qivot</code> or <code>~/.local/share/qivot</code> elsewhere. <code>QIVOT_HOME</code> overrides it, and <code>qivot where</code> prints the file in use.</li>
-              <li><strong>No telemetry.</strong> No accounts, no hosted service, no update check. <code>snapshot capture</code> and <code>snapshot backfill</code> are the only commands that use the network, and they only read from IBM.</li>
-              <li><strong>Credentials.</strong> Only accounts saved with <code>QiskitRuntimeService.save_account</code>, by name. Qivot removes credential-like values from calibration payloads before it stores anything.</li>
+              <li><strong>No telemetry.</strong> No accounts, no hosted service, no update check. <code>snapshot capture</code> and <code>snapshot backfill</code> are the only commands that use the network, and they only read, from IBM or IQM.</li>
+              <li><strong>Credentials.</strong> For IBM, only accounts saved with <code>QiskitRuntimeService.save_account</code>, by name. For IQM, <code>iqm-client</code> reads <code>IQM_TOKEN</code> or <code>IQM_TOKENS_FILE</code> itself, and Qivot never reads the token. Qivot removes credential-like values from calibration payloads before it stores anything.</li>
               <li><strong>IBM data stays local.</strong> Calibration you capture is IBM's data under IBM's terms. Qivot never uploads it, and <code>snapshot export</code> refuses backfilled data.</li>
+              <li><strong>IQM data stays private.</strong> Live IQM quality metrics go only into a separate store that only you can read, and are covered by the terms of your IQM account. <code>snapshot export</code> refuses them.</li>
             </ul>
           </section>
 
@@ -473,7 +541,7 @@ baseline = qivot(<span class="s">"run"</span>, <span class="s">"ghz.py"</span>, 
             <ul>
               <li><strong>It does not judge.</strong> It reports what differs and by how much, and never labels a run, device or change as good or bad.</li>
               <li><strong>It does not explain why.</strong> If a calibration difference and a result difference occur together, Qivot reports two facts, not a cause and an effect.</li>
-              <li><strong>It does not run on quantum hardware.</strong> <code>qivot run</code> executes on local simulators. Snapshots read published calibration and run nothing on a device.</li>
+              <li><strong>It does not run on quantum hardware.</strong> <code>qivot run</code> executes on local simulators of IBM and IQM devices. Snapshots read published calibration and run nothing on a device.</li>
               <li><strong>It is not a compiler, a job router or a way to rent machines.</strong> It is an independent record of what happened.</li>
             </ul>
             <p class="docs-end">Do you have a question, or a result that you cannot explain? <a href="#" data-link="contact">Open an issue on GitHub</a>.</p>

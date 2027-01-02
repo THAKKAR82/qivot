@@ -1,6 +1,6 @@
 // "Try it." terminal demo: click a qivot command, watch it type, then step through notes that
 // fade in under the line they explain, one at a time, before a one-line summary.
-// Every screen follows the plain-text output of Qivot 0.2.0 line for line: the `qivot compare`
+// Every screen follows the plain-text output of Qivot 0.4.0 line for line: the `qivot compare`
 // summary (render_summary.py, as in tests/golden/cli/compare/*.summary.txt) and the pre-flight
 // `qivot snapshot ages --workload` report (render_ages.py, tests/golden/ages/*.summary.txt).
 // Long outputs are shortened where a `⋮` line appears. The IDs, hashes and values are made up.
@@ -65,7 +65,7 @@ if (section) {
 
   // `qivot compare 'latest~1' latest`: the default summary. Each scenario sets the sections.
   const sectionLine = (name, status, detail = "", hi = false) => ({
-    parts: [t(`  ${name}: `), t(status, status === "unchanged" ? "muted" : "changed"), t(detail ? ` ${detail}` : "")],
+    parts: [t(`  ${name}: `), t(status, status === "unchanged" ? "muted" : "changed"), t(detail ? `${detail.startsWith(",") ? "" : " "}${detail}` : "")],
     hi,
     wrap: true,
   });
@@ -80,8 +80,9 @@ if (section) {
         compilation: ["changed", "(transpiled.size, transpiled.op_counts, transpiled.qasm3_sha256)"],
         execution: ["changed", "(seed_simulator)"],
         "physical footprint": ["changed", "(operation counts)"],
-        "result distribution": ["changed"],
+        "result distribution": ["changed", ", above the sampling floor (tvd 0.113, p95 0.040)"],
       },
+      floorNote: "sampling alone gives a difference at least this large less than 0.1% of the time; this does not say why the results differ",
       hi: ["source", "logical circuit"],
       result: ["  tvd = 0.1125 [calculated]", "  hellinger_distance = 0.1047 [calculated]", "  sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.0005 [statistical]"],
       resultHi: [2],
@@ -99,8 +100,9 @@ if (section) {
         execution: ["changed", "(seed_simulator)"],
         "physical footprint": ["changed", "(qubits, measured_qubits, initial_layout, final_layout, operations)"],
         "hardware (footprint-scoped)": ["partially_comparable:", "physical footprints differ: relevant_hardware_changed is undetermined; calibration is compared only for physical resources present on both sides"],
-        "result distribution": ["changed"],
+        "result distribution": ["changed", ", within the sampling floor (tvd 0.031, p95 0.040)"],
       },
+      floorNote: "sampling alone gives a difference at least this large about 20% of the time; this does not show the runs are the same",
       hi: ["compilation", "physical footprint", "hardware (footprint-scoped)"],
       hardwareNote: true,
       result: ["  tvd = 0.031 [calculated]", "  hellinger_distance = 0.0362 [calculated]", "  sampling floor of tvd: p95 0.0401, Monte Carlo p = 0.204 [statistical]"],
@@ -116,8 +118,9 @@ if (section) {
       status: "changed",
       changed: {
         execution: ["changed", "(seed_simulator)"],
-        "result distribution": ["changed"],
+        "result distribution": ["changed", ", within the sampling floor (tvd 0.017, p95 0.040)"],
       },
+      floorNote: "sampling alone gives a difference at least this large about 61% of the time; this does not show the runs are the same",
       hi: ["execution"],
       result: ["  tvd = 0.017 [calculated]", "  hellinger_distance = 0.0213 [calculated]", "  sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.612 [statistical]"],
       resultHi: [0, 2],
@@ -127,6 +130,37 @@ if (section) {
         { at: "Monte Carlo p", text: "A gap this size is common from chance alone." },
       ],
       callout: "Only the sampling seed was different, and chance alone often produces a gap this size.",
+    },
+    provider: {
+      typed: "qivot compare fake_fez:latest iqm_fake_garnet:latest",
+      baselineSel: "fake_fez:latest",
+      candidateSel: "iqm_fake_garnet:latest",
+      candidateBackend: "iqm_fake_garnet",
+      status: "partially_comparable",
+      changed: {
+        environment: ["changed", "(packages, environment_hash)"],
+        "logical circuit": ["changed", "(qasm3_exporter)"],
+        compilation: ["changed", "(compiler, initial_layout, final_layout, transpiled.depth, transpiled.size, transpiled.op_counts, transpiled.qasm3_sha256)"],
+        execution: ["changed", "(seed_simulator, primitive)"],
+        backend: ["changed", "(provider, name, version, num_qubits, calibrated_at, basis_gates, coupling_edges)"],
+        "physical footprint": ["not_comparable:", "the runs used different devices (fake_fez, iqm_fake_garnet); components with the same name on different devices are different hardware"],
+        "hardware (footprint-scoped)": ["not_comparable:", "cross-provider hardware comparison is not supported"],
+        "result distribution": ["changed", ", above the sampling floor (tvd 0.052, p95 0.047)"],
+      },
+      floorNote: "sampling alone gives a difference at least this large about 3.2% of the time; this does not say why the results differ",
+      hi: ["backend", "physical footprint", "hardware (footprint-scoped)"],
+      result: [
+        "  tvd = 0.052 [calculated]",
+        "  sampling floor of tvd: p95 0.047, Monte Carlo p = 0.032 [statistical]",
+        "  note: both runs' counts were read under one declared counts convention (qiskit.counts.per_register.rightmost_bit_0.v1); this comparison attributes no difference to a provider, a device or anything else",
+      ],
+      resultHi: [2],
+      notes: [
+        { at: "backend: changed", text: "One run on an IBM simulator, one on an IQM simulator." },
+        { at: "physical footprint: not_comparable", text: "Different devices: Qivot never compares their qubits as if they were one." },
+        { at: "declared counts convention", text: "The results are compared. The difference is not blamed on either provider." },
+      ],
+      callout: "The same circuit on IBM and IQM. Qivot compares the results and says why it cannot compare the hardware.",
     },
     missing: {
       status: "partially_comparable",
@@ -158,21 +192,22 @@ if (section) {
       return sectionLine(key, status, detail, s.hi.includes(key));
     });
     const lines = [
-      muted(`baseline: latest~1 -> ${RUN_A}`),
-      muted(`candidate: latest -> ${RUN_B}`),
+      muted(`baseline: ${s.baselineSel || "latest~1"} -> ${RUN_A}`),
+      muted(`candidate: ${s.candidateSel || "latest"} -> ${RUN_B}`),
       plain("Comparison sha256:5c0d8e21f4a9b7c3e6d1f08a2b4c9e7d3a1f6b8c0e2d4f9a7b3c5e1d8f0a2c46"),
       plain(`  baseline:  ${RUN_A}  ${BACKEND}`),
       plain(`  candidate: ${RUN_B}  ${s.candidateBackend || BACKEND}`),
       { parts: [t("  status:    "), t(s.status, "changed")] },
       plain("Sections (deltas are candidate minus baseline):"),
       ...sections,
+      ...(s.floorNote ? [wrap(muted(`    note: ${s.floorNote}`))] : []),
       ...(s.hardwareNote ? [wrap(muted("  note: relevant hardware is the calibration of the physical resources the workload used; it is not a claim that a parameter affects the result"))] : []),
       plain("Result distribution:"),
       ...s.result.map((text, i) => wrap(plain(text, "", s.resultHi.includes(i)))),
       ...(s.result.length > 1 ? [more] : []),
       muted("Full detail: rerun with --verbose. Machine-readable: --json."),
     ];
-    return { typed: "qivot compare 'latest~1' latest", lines, notes: s.notes, callout: s.callout };
+    return { typed: s.typed || "qivot compare 'latest~1' latest", lines, notes: s.notes, callout: s.callout };
   }
 
   const buttons = [...section.querySelectorAll("[data-cmd]")];

@@ -1,6 +1,6 @@
 // "Try it." terminal demo: click a qivot command, watch it type, then step through notes that
 // fade in under the line they explain, one at a time, before a one-line summary.
-// Every screen follows the plain-text output of Qivot 0.2.0 line for line: the `qivot compare`
+// Every screen follows the plain-text output of Qivot 0.4.0 line for line: the `qivot compare`
 // summary (render_summary.py, as in tests/golden/cli/compare/*.summary.txt) and the pre-flight
 // `qivot snapshot ages --workload` report (render_ages.py, tests/golden/ages/*.summary.txt).
 // Long outputs are shortened where a `⋮` line appears. The IDs, hashes and values are made up.
@@ -65,7 +65,7 @@ if (section) {
 
   // `qivot compare 'latest~1' latest`: the default summary. Each scenario sets the sections.
   const sectionLine = (name, status, detail = "", hi = false) => ({
-    parts: [t(`  ${name}: `), t(status, status === "unchanged" ? "muted" : "changed"), t(detail ? ` ${detail}` : "")],
+    parts: [t(`  ${name}: `), t(status, status === "unchanged" ? "muted" : "changed"), t(detail ? `${detail.startsWith(",") ? "" : " "}${detail}` : "")],
     hi,
     wrap: true,
   });
@@ -80,8 +80,9 @@ if (section) {
         compilation: ["changed", "(transpiled.size, transpiled.op_counts, transpiled.qasm3_sha256)"],
         execution: ["changed", "(seed_simulator)"],
         "physical footprint": ["changed", "(operation counts)"],
-        "result distribution": ["changed"],
+        "result distribution": ["changed", ", above the sampling floor (tvd 0.113, p95 0.040)"],
       },
+      floorNote: "sampling alone gives a difference at least this large less than 0.1% of the time; this does not say why the results differ",
       hi: ["source", "logical circuit"],
       result: ["  tvd = 0.1125 [calculated]", "  hellinger_distance = 0.1047 [calculated]", "  sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.0005 [statistical]"],
       resultHi: [2],
@@ -99,8 +100,9 @@ if (section) {
         execution: ["changed", "(seed_simulator)"],
         "physical footprint": ["changed", "(qubits, measured_qubits, initial_layout, final_layout, operations)"],
         "hardware (footprint-scoped)": ["partially_comparable:", "physical footprints differ: relevant_hardware_changed is undetermined; calibration is compared only for physical resources present on both sides"],
-        "result distribution": ["changed"],
+        "result distribution": ["changed", ", within the sampling floor (tvd 0.031, p95 0.040)"],
       },
+      floorNote: "sampling alone gives a difference at least this large about 20% of the time; this does not show the runs are the same",
       hi: ["compilation", "physical footprint", "hardware (footprint-scoped)"],
       hardwareNote: true,
       result: ["  tvd = 0.031 [calculated]", "  hellinger_distance = 0.0362 [calculated]", "  sampling floor of tvd: p95 0.0401, Monte Carlo p = 0.204 [statistical]"],
@@ -116,8 +118,9 @@ if (section) {
       status: "changed",
       changed: {
         execution: ["changed", "(seed_simulator)"],
-        "result distribution": ["changed"],
+        "result distribution": ["changed", ", within the sampling floor (tvd 0.017, p95 0.040)"],
       },
+      floorNote: "sampling alone gives a difference at least this large about 61% of the time; this does not show the runs are the same",
       hi: ["execution"],
       result: ["  tvd = 0.017 [calculated]", "  hellinger_distance = 0.0213 [calculated]", "  sampling floor of tvd: p95 0.0398, Monte Carlo p = 0.612 [statistical]"],
       resultHi: [0, 2],
@@ -166,6 +169,7 @@ if (section) {
       { parts: [t("  status:    "), t(s.status, "changed")] },
       plain("Sections (deltas are candidate minus baseline):"),
       ...sections,
+      ...(s.floorNote ? [wrap(muted(`    note: ${s.floorNote}`))] : []),
       ...(s.hardwareNote ? [wrap(muted("  note: relevant hardware is the calibration of the physical resources the workload used; it is not a claim that a parameter affects the result"))] : []),
       plain("Result distribution:"),
       ...s.result.map((text, i) => wrap(plain(text, "", s.resultHi.includes(i)))),
